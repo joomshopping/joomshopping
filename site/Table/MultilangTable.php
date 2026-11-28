@@ -29,7 +29,7 @@ abstract class MultilangTable extends ShopbaseTable{
     }
 	
 	public function getNameForId($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
         $lang = JSFactory::getLang();		
         $query = "SELECT `".$lang->get("name")."` as name FROM `".$this->_tbl."` WHERE `".$this->_tbl_key."` = '".$db->escape($id)."'";
         $db->setQuery($query);

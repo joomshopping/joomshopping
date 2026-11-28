@@ -44,7 +44,7 @@ class ShippingsPricesModel extends BaseadminModel{
 
     function deleteList(array $cid, $msg = 1){
         $app = Factory::getApplication();
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveShippingPrice', array(&$cid));
 		foreach($cid as $value) {

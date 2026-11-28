@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.8.0 18.01.2025
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Model\Productlist;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\Component\Jshopping\Site\Helper\Pagination;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
@@ -78,7 +79,7 @@ class ListModel{
 	}
 
     function getLoadProducts($filters = [], $order = null, $orderby = null, $limitstart = 0, $limit = 0, $listProductUpdateData = 1){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $adv_query = $this->default_adv_query;
         $adv_from = $this->default_adv_from;
         $adv_result = $this->getBuildQueryListProductDefaultResult();
@@ -108,7 +109,7 @@ class ListModel{
     }
 
     function getLoadCountProducts($filters = [], $order = null, $orderby = null){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $adv_query = $this->default_adv_query;
         $adv_from = $this->default_adv_from;
         $adv_result = "COUNT(distinct prod.product_id)";
@@ -137,7 +138,7 @@ class ListModel{
         $jshopConfig = JSFactory::getConfig();
         $user = Factory::getUser();
         $app = Factory::getApplication();
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $originaladvres = $adv_result;
 
         $groups = implode(',', $user->getAuthorisedViewLevels());
@@ -173,7 +174,7 @@ class ListModel{
             $adv_query .= " AND prod.vendor_id in (".implode(",",$filters['vendors']).")";
         }
         if (isset($filters['extra_fields']) && is_array($filters['extra_fields'])){
-            $ef_all = JSFactory::getAllProductExtraField();
+            $ef_all = JSFactory::getAllProductExtraField(1);
             foreach($filters['extra_fields'] as $f_id=>$vals){
                 if (!isset($ef_all[$f_id])) continue;
                 if (is_array($vals) && count($vals)){
@@ -192,7 +193,7 @@ class ListModel{
             }
         }
 		if (isset($filters['extra_fields_t']) && is_array($filters['extra_fields_t'])){
-            $ef_all = JSFactory::getAllProductExtraField();
+            $ef_all = JSFactory::getAllProductExtraField(1);
             foreach($filters['extra_fields_t'] as $f_id=>$vals){
                 if (!isset($ef_all[$f_id])) continue;
                 if (is_array($vals) && count($vals)){

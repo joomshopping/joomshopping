@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 18.10.2026
+* @version      5.10.0 26.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -8,7 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Table;
 use Joomla\CMS\Table\Table;
-use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 defined('_JEXEC') or die();
@@ -28,9 +28,17 @@ abstract class ShopbaseTable extends Table{
             $this->access = null;
         }
 	}
-    
+
+    // Joomla 4 Table has no getDatabase() (added in 5.4)
+    protected function getDatabase(): DatabaseInterface{
+        if (method_exists(parent::class, 'getDatabase')){
+            return parent::getDatabase();
+        }
+        return $this->getDbo();
+    }
+
     public function move($delta, $where = '', $field = 'ordering'){
-    	$db = Factory::getDBO();
+    	$db = $this->getDatabase();
 		if (empty($delta)){
 			return true;
 		}
@@ -81,7 +89,7 @@ abstract class ShopbaseTable extends Table{
 	}
     
     public function reorder($where = '', $fieldordering = 'ordering'){
-    	$db = Factory::getDBO();
+    	$db = $this->getDatabase();
 		$k = $this->_tbl_key;
 		$query = $db->getQuery(true)
 			->select(implode(',', $this->_tbl_keys) . ', '.$fieldordering)

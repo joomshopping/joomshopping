@@ -5,7 +5,7 @@ use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -74,7 +74,7 @@ if ($saveOrder){
                         <?php echo HTMLHelper::_('grid.sort', $this->filter_order!='ordering' ? '#' : '', 'ordering', $this->filter_order_Dir, $this->filter_order); ?>
                     </th>
                     <th width="20">
-                        <input type="checkbox" name="checkall-toggle" value=""
+                        <input class="form-check-input" type="checkbox" name="checkall-toggle" value=""
                             title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
                     </th>
                     <th width="93" align="left">
@@ -152,7 +152,7 @@ if ($saveOrder){
                         <?php }?>
                     </td>
                     <td class="center">
-                        <?php echo HTMLHelper::_('jgrid.published', $category->category_publish, $i);?>
+                        <?php echo HTMLHelper::_('jgrid.published', $category->category_publish == -1 ? -2 : $category->category_publish, $i);?>
                     </td>
                     <td class="center">
                         <a class="btn btn-micro btn-nopad"

@@ -5,7 +5,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -23,6 +23,9 @@ $i=0;
 <?php print $this->tmp_html_start?>
 <div class="js-filters">
     <?php print $this->tmp_html_filter ?? ''?>
+    <div>
+        <?php print $this->filterinput['publish']?>
+    </div>
     <div>
         <input name="filter[text_search]" value="<?php echo htmlspecialchars($this->filter['text_search'] ?? '');?>" class="form-control" placeholder="<?php print Text::_('JSHOP_SEARCH')?>" type="text">
     </div>
@@ -44,7 +47,7 @@ $i=0;
       #
     </th>
     <th width="20">
-	  <input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
+	  <input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
     </th>
     <th align="left">
       <?php echo HTMLHelper::_('grid.sort', Text::_('JSHOP_TITLE'), 'name', $this->filter_order_Dir, $this->filter_order); ?>
@@ -52,6 +55,9 @@ $i=0;
     <th align="left">
       <?php echo Text::_('JSHOP_IMAGE')?>
     </th>    
+    <th width="50" class="center">
+        <?php echo Text::_('JSHOP_PUBLISH')?>
+    </th>
     <th width="50" class="center">
     	<?php print Text::_('JSHOP_EDIT')?>
     </th>
@@ -76,6 +82,9 @@ $i=0;
         <img class="productlabels" src="<?php echo $this->config->image_labels_live_path."/".$row->image?>" alt=""/>
     <?php }?>
    </td>
+    <td class="center">
+        <?php echo HTMLHelper::_('jgrid.published', $row->publish == -1 ? -2 : $row->publish, $i);?>
+    </td>
 	<td class="center">
 		<a class="btn btn-micro btn-nopad"  href='index.php?option=com_jshopping&controller=productlabels&task=edit&id=<?php print $row->id;?>'>
             <i class="icon-edit"></i>

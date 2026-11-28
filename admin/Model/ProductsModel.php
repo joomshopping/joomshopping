@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Administrator\Model;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
+use Joomla\Component\Jshopping\Site\Helper\SelectOptions;
 use Joomla\CMS\Factory;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\Application\ApplicationHelper;
@@ -22,19 +23,12 @@ defined('_JEXEC') or die();
 class ProductsModel extends BaseadminModel{
     
     protected $nameTable = 'product';
-
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllProducts($filters, $limit['limitstart'] ?? null, $limit['limit'] ?? null, $orderBy['order'] ?? null, $orderBy['dir'] ?? null,$params);
-	}
-
-	public function getCountItems(array $filters = [], array $params = []) {
-		return $this->getCountAllProducts($filters);
-	}
+    protected $softDelete = ['table' => '#__jshopping_products', 'key' => 'product_id', 'field' => 'product_publish'];
 
     function _getAllProductsQueryForFilter($filter){
         $jshopConfig = JSFactory::getConfig();
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = "";
         if (isset($filter['without_product_id']) && $filter['without_product_id']){
             $where .= " AND pr.product_id <> ".$db->q($filter['without_product_id'])." ";
@@ -97,15 +91,56 @@ class ProductsModel extends BaseadminModel{
         if (isset($filter['label_id']) && $filter['label_id']){
             $where .= " AND pr.label_id = ".$db->q(intval($filter['label_id']))." ";
         }
-        if (isset($filter['publish']) && $filter['publish']){
-            if ($filter['publish']==1) $_publish = 1; else $_publish = 0;
+        $_publish = SelectOptions::getPublishFilterValue($filter['publish'] ?? 0);
+        if (isset($_publish)){
             $where .= " AND pr.product_publish = ".$db->q($_publish)." ";
+        }else{
+            $where .= " AND pr.product_publish >= 0 ";
         }
         if (isset($filter['vendor_id']) && $filter['vendor_id'] >= 0){
             $where .= " AND pr.vendor_id = ".$db->q($filter['vendor_id'])." ";
         }
+        if (!empty($filter['attr_id'])){
+            $where .= $this->getAttributeFilterWhere((int)$filter['attr_id'], (int)($filter['attr_value_id'] ?? 0));
+        }
+        if (!empty($filter['extra_field_id'])){
+            $where .= $this->getExtraFieldFilterWhere((int)$filter['extra_field_id'], (int)($filter['extra_field_value_id'] ?? 0));
+        }
 		extract(Helper::js_add_trigger(get_defined_vars(), "after"));
     return $where;
+    }
+
+    protected function getAttributeFilterWhere($attr_id, $attr_value_id = 0){
+        $db = $this->getDatabase();
+        $attribut = JSFactory::getTable('attribut');
+        if (!$attribut->load($attr_id)){
+            return " AND 0 ";
+        }
+        if ($attribut->independent){
+            $cond = "f_pa2.attr_id = ".(int)$attr_id;
+            if ($attr_value_id){
+                $cond .= " AND f_pa2.attr_value_id = ".(int)$attr_value_id;
+            }
+            return " AND EXISTS (SELECT 1 FROM `#__jshopping_products_attr2` AS f_pa2 WHERE f_pa2.product_id = pr.product_id AND ".$cond.") ";
+        }
+        $field = "f_pa.".$db->qn('attr_'.(int)$attr_id);
+        $cond = $attr_value_id ? $field." = ".(int)$attr_value_id : $field." != 0";
+        return " AND EXISTS (SELECT 1 FROM `#__jshopping_products_attr` AS f_pa WHERE f_pa.product_id = pr.product_id AND ".$cond.") ";
+    }
+
+    protected function getExtraFieldFilterWhere($field_id, $value_id = 0){
+        $db = $this->getDatabase();
+        $productfield = JSFactory::getTable('productfield');
+        if (!$productfield->load($field_id) || $productfield->type == 1){
+            return " AND 0 ";
+        }
+        $field = "f_ef.".$db->qn('extra_field_'.(int)$field_id);
+        if ($value_id){
+            $cond = $productfield->multilist ? "FIND_IN_SET(".(int)$value_id.", ".$field.")" : $field." = ".(int)$value_id;
+        }else{
+            $cond = $field." != '' AND ".$field." != '0'";
+        }
+        return " AND EXISTS (SELECT 1 FROM `#__jshopping_products_to_extra_fields` AS f_ef WHERE f_ef.product_id = pr.product_id AND ".$cond.") ";
     }
 
     function _allProductsOrder($order = null, $orderDir = null, $category_id = 0){
@@ -121,10 +156,19 @@ class ProductsModel extends BaseadminModel{
         }
     }
 
-    function getAllProducts($filter, $limitstart = null, $limit = null, $order = null, $orderDir = null, $options = array()){
+    /**
+     * $params: label_image, vendor_name - load label images / vendor names for the list
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $filter = $filters;
+        $limitstart = $limit['limitstart'] ?? null;
+        $limit = $limit['limit'] ?? null;
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $options = $params;
         $jshopConfig = JSFactory::getConfig();
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         if ($limit > 0){
             $limit_query = " LIMIT ".$limitstart.", ".$limit;
         }else{
@@ -147,7 +191,7 @@ class ProductsModel extends BaseadminModel{
 			$query_filed .= ", pr.real_ean";
 		}
         if (($filter['text_search'] ?? '') && $jshopConfig->admin_products_search_in_attribute){
-            $query_join .= " left join `#__jshopping_products_attr` as PA on PA.product_id=pr.product_id ";
+            $query_join .= " left join `#__jshopping_products_attr` as PA on PA.product_id=pr.product_id and PA.publish>=0 ";
             $show_cat_name_uniq = 1;
         }
         
@@ -196,9 +240,10 @@ class ProductsModel extends BaseadminModel{
         return $rows;
     }
 
-    function getCountAllProducts($filter){
+    public function getCountItems(array $filters = [], array $params = []){
+        $filter = $filters;
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         if (isset($filter['category_id']))
             $category_id = $filter['category_id'];
         else
@@ -211,7 +256,7 @@ class ProductsModel extends BaseadminModel{
             $query_join .= " LEFT JOIN `#__jshopping_products_to_categories` AS pr_cat USING (product_id) ";
         }
         if (($filter['text_search'] ?? '') && $jshopConfig->admin_products_search_in_attribute){
-            $query_join .= " left join `#__jshopping_products_attr` as PA on PA.product_id=pr.product_id ";
+            $query_join .= " left join `#__jshopping_products_attr` as PA on PA.product_id=pr.product_id and PA.publish>=0 ";
             $query_select_fields = "count(distinct pr.product_id)";
         }
         
@@ -228,8 +273,22 @@ class ProductsModel extends BaseadminModel{
         return $db->loadResult();
     }
 
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllProducts($filter, $limitstart = null, $limit = null, $order = null, $orderDir = null, $options = array()){
+        return $this->getListItems((array)$filter, ['order' => $order, 'dir' => $orderDir], ['limitstart' => $limitstart, 'limit' => $limit], (array)$options);
+    }
+
+    /**
+     * @deprecated use getCountItems()
+     */
+    function getCountAllProducts($filter){
+        return $this->getCountItems((array)$filter);
+    }
+
     function productInCategory($product_id, $category_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT prod_cat.category_id FROM `#__jshopping_products_to_categories` AS prod_cat
                    WHERE prod_cat.product_id = '".$db->escape($product_id)."' AND prod_cat.category_id = '".$db->escape($category_id)."'";
         $db->setQuery($query);
@@ -238,7 +297,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function getMaxOrderingInCategory($category_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT MAX(product_ordering) as k FROM `#__jshopping_products_to_categories` WHERE category_id = '".$db->escape($category_id)."'";
         $db->setQuery($query);
         return $db->loadResult();
@@ -260,14 +319,14 @@ class ProductsModel extends BaseadminModel{
     }
 
     function addNewCategoryToProduct($product_id, $cat_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $ordering = $this->getMaxOrderingInCategory($cat_id)+1;
         $data = (object)['product_id' => $product_id, 'category_id' => $cat_id, 'product_ordering' => $ordering];
         $db->insertObject('#__jshopping_products_to_categories', $data);        
     }
 
     function getCategorysIdInProduct($product_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select($db->qn('category_id'))
             ->from($db->qn('#__jshopping_products_to_categories'))
@@ -277,7 +336,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function deleteCategoryIdFromProduct($product_id, $cat_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->delete($db->qn('#__jshopping_products_to_categories'))
             ->where($db->qn('product_id') . '=' . $db->q($product_id))
@@ -287,7 +346,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function getRelatedProducts($product_id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "SELECT relation.product_related_id AS product_id, prod.`".$lang->get('name')."` as name, prod.image as image, prod.product_ean as ean
                 FROM `#__jshopping_products_relations` AS relation
@@ -303,7 +362,7 @@ class ProductsModel extends BaseadminModel{
         $jshopConfig = JSFactory::getConfig();
         $_alias = JSFactory::getModel("alias");
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         foreach($languages as $lang){
             $post['name_'.$lang->language] = trim($post['name_'.$lang->language] ?? '');
             if ($jshopConfig->create_alias_product_category_auto && $post['alias_'.$lang->language]==""){
@@ -397,7 +456,7 @@ class ProductsModel extends BaseadminModel{
         }
         if ($jshopConfig->admin_show_product_extra_field){
             $_productfields = JSFactory::getModel("productfields");
-            $list_productfields = $_productfields->getList(1);
+            $list_productfields = $_productfields->getListItems([], [], [], ['groupordering' => 1]);
             if (isset($post['category_id'])) {
                 $ch_active = array_keys($_productfields->getListForCats($post['category_id']));
             }
@@ -459,6 +518,7 @@ class ProductsModel extends BaseadminModel{
         }
 
         $this->saveAttributes($product, $product_id, $post);
+        $this->updateProductFromAttributes($product, $post);
 
         if ($jshopConfig->admin_show_freeattributes){
             $this->saveFreeAttributes($product_id, $post['freeattribut']);
@@ -488,7 +548,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function saveAditionalPrice($product_id, $product_add_discount, $quantity_start, $quantity_finish){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_products_prices` WHERE `product_id` = '".$db->escape($product_id)."'";
         $db->setQuery($query);
         $db->execute();
@@ -515,8 +575,86 @@ class ProductsModel extends BaseadminModel{
         $product->store();
     }
 
+    // attributes to remove from all combinations: columns of the table, at least one attribute is left
+    protected function getAttributeColumnsRemove($product, $productAttribut, $post){
+        $attr_columns = $productAttribut->getAttrColumnIds();
+        $remove = array_values(array_intersect(array_unique(array_map('intval', (array)($post['attr_column_remove'] ?? []))), $attr_columns));
+        if (!count($remove)){
+            return [];
+        }
+        $active = $this->getAttribsDependentActiveByAttrList($product->getAttributes());
+        $add = array_keys($this->getAttributeColumnsAdd($productAttribut, $post));
+        $left = array_diff(array_unique(array_merge(array_map('intval', $active), $add)), $remove);
+        if (!count($left)){
+            return [];
+        }
+        return $remove;
+    }
+
+    // attributes added to all combinations: attr_id => value_id of this attribute
+    protected function getAttributeColumnsAdd($productAttribut, $post){
+        $attr_columns = $productAttribut->getAttrColumnIds();
+        $add = [];
+        foreach((array)($post['attr_column_add'] ?? []) as $attr_id => $value_id){
+            $attr_id = (int)$attr_id;
+            $value_id = (int)$value_id;
+            if (in_array($attr_id, $attr_columns) && $value_id && $productAttribut->isValueOfAttribute($attr_id, $value_id)){
+                $add[$attr_id] = $value_id;
+            }
+        }
+        return $add;
+    }
+
+    // read mode: the form sends only edited attribute rows, so the values depending on all of them are calculated from the DB
+    // min_price, different_prices, product_quantity of the product from the published combinations in the DB (as on the frontend)
+    // $post - data of the product form (quantity discounts), without it the discounts are read from the DB
+    public function updateProductFromAttributes($product, $post = null){
+        $jshopConfig = JSFactory::getConfig();
+        $db = $this->getDatabase();
+        $count_all = count($product->getAttributes());
+        $attribs = $product->getAttributes(1);
+        $attribs2 = $product->getAttributes2();
+        $attrib_prices = count($attribs) ? array_column($attribs, 'price') : null;
+        if (count($attribs2)){
+            $attrib_ind_price_data = [array_column($attribs2, 'attr_id'), array_column($attribs2, 'price_mod'), array_column($attribs2, 'addprice')];
+        }else{
+            $attrib_ind_price_data = [null, null, null];
+        }
+        if (isset($post)){
+            $add_discounts = $post['product_add_discount'] ?? [];
+        }else{
+            $db->setQuery("SELECT `discount` FROM `#__jshopping_products_prices` WHERE `product_id`=".(int)$product->product_id);
+            $add_discounts = $db->loadColumn();
+        }
+        $product->min_price = $this->getMinimalPrice($product->product_price, $attrib_prices, $attrib_ind_price_data, $product->product_is_add_price, $add_discounts);
+
+        $different_prices = $product->product_is_add_price ? 1 : 0;
+        if (is_array($attrib_prices) && count(array_unique(array_map('floatval', $attrib_prices))) > 1){
+            $different_prices = 1;
+        }
+        $tmp_attr_ind_price = [];
+        foreach($attribs2 as $v){
+            $tmp_attr_ind_price[] = $v->price_mod.floatval($v->addprice);
+        }
+        if (count(array_unique($tmp_attr_ind_price)) > 1){
+            $different_prices = 1;
+        }
+        $product->different_prices = $different_prices;
+
+        // all combinations unpublished - nothing to buy
+        if ($jshopConfig->stock && $count_all && !$product->unlimited){
+            $qty = 0;
+            foreach($attribs as $v){
+                if ($v->count > 0) $qty += $v->count;
+            }
+            $product->product_quantity = $qty;
+        }
+        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        return $product->store();
+    }
+
     function saveFreeAttributes($product_id, $attribs){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_products_free_attr` WHERE `product_id` = '".$db->escape($product_id)."'";
         $db->setQuery($query);
         $db->execute();
@@ -539,7 +677,7 @@ class ProductsModel extends BaseadminModel{
 	}
 
     function saveProductOptions($product_id, $options){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         foreach($options as $key=>$value){
             $query = "DELETE FROM `#__jshopping_products_option` WHERE `product_id` = '".$db->escape($product_id)."' AND `key`='".$db->escape($key)."'";
             $db->setQuery($query);
@@ -605,7 +743,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function copyProductBuildQuery($table, $array, $product_id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "INSERT INTO `#__jshopping_products_".$table."` SET ";
         $array_keys = array('image_id', 'price_id', 'review_id', 'video_id', 'product_attr_id', 'value_id', 'id');
         foreach ($array as $key=>$value){
@@ -670,7 +808,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function addToProductVideo($product_id, $name_video, $preview_image = '') {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "INSERT INTO `#__jshopping_products_videos`
                    SET `product_id` = '" . $db->escape($product_id) . "', `video_name` = '" . $db->escape($name_video) . "', `video_preview` = '" . $db->escape($preview_image) . "'";
         $db->setQuery($query);
@@ -678,7 +816,7 @@ class ProductsModel extends BaseadminModel{
     }
 
 	function addToProductVideoCode($product_id, $code_video, $preview_image = '') {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "INSERT INTO `#__jshopping_products_videos`
                    SET `product_id` = '" . $db->escape($product_id) . "', `video_code` = '" . $db->escape($code_video) . "', `video_preview` = '" . $db->escape($preview_image) . "'";
         $db->setQuery($query);
@@ -848,7 +986,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function renameProductImageOld($image_descr, $image_ordering, $title = null, $attrs = null){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         foreach($image_descr as $id=>$v){
             $ext_query = '';
             if (isset($title[$id])) {
@@ -992,18 +1130,30 @@ class ProductsModel extends BaseadminModel{
 
     function saveAttributes($product, $product_id, $post){
         $app = Factory::getApplication();
+        $softDelete = JSFactory::getConfig()->soft_delete;
         $productAttribut = JSFactory::getTable('productAttribut');
         $productAttribut->set("product_id", $product_id);
-        $list_exist_attr = $product->getAttributes();
-        if (isset($post['product_attr_id'])){
-            $list_saved_attr = $post['product_attr_id'];
-        }else{
-            $list_saved_attr = array();
-        }
-        foreach($list_exist_attr as $v){
-            if (!in_array($v->product_attr_id, $list_saved_attr)){
-                $productAttribut->deleteAttribute($v->product_attr_id);
+        // only the combinations explicitly removed in the form (and belonging to this product)
+        $delete_ids = array_filter(array_unique(array_map('intval', (array)($post['delete_product_attr_id'] ?? []))));
+        if (count($delete_ids)){
+            $exist_ids = array_map('intval', array_column($product->getAttributes(), 'product_attr_id'));
+            foreach(array_intersect($delete_ids, $exist_ids) as $id){
+                if ($softDelete){
+                    $productAttribut->trashAttribute($id);
+                }else{
+                    $productAttribut->deleteAttribute($id);
+                }
             }
+        }
+
+        // attributes removed from / added to all combinations (columns of the table in the form)
+        $columns_remove = $this->getAttributeColumnsRemove($product, $productAttribut, $post);
+        $columns_add = $this->getAttributeColumnsAdd($productAttribut, $post);
+        foreach($columns_remove as $attr_id){
+            $productAttribut->setColumnValue($product_id, $attr_id, 0);
+        }
+        foreach($columns_add as $attr_id => $value_id){
+            $productAttribut->setColumnValue($product_id, $attr_id, $value_id);
         }
 
         if (is_array($post['attrib_price'])){
@@ -1019,11 +1169,34 @@ class ProductsModel extends BaseadminModel{
                 $a_real_ean = $post['attr_real_ean'][$k] ?? '';
                 $a_weight_volume_units = $post['attr_weight_volume_units'][$k] ?? 0;
                 $a_weight = $post['attr_weight'][$k] ?? 0;
+                $values = [];
+                foreach($post['attrib_id'] as $field_id=>$val){
+                    $values[(int)$field_id] = (int)$val[$k];
+                }
+                $set_values = 1;
+                $trashed_id = 0;
+                if (!$post['product_attr_id'][$k] && $softDelete){
+                    // the same combination is in the trash - restore it instead of creating a duplicate
+                    $trashed_id = $productAttribut->getTrashedIdByValues($product_id, $values);
+                }
                 if ($post['product_attr_id'][$k]){
                     $productAttribut->load($post['product_attr_id'][$k]);
+                    $values_changed = 0;
+                    foreach($values as $field_id=>$val){
+                        if ((int)$productAttribut->{"attr_".$field_id} != $val) $values_changed = 1;
+                    }
+                    if ($values_changed && $productAttribut->getExistIdByValues($product_id, $values, $productAttribut->product_attr_id)){
+                        // changed values of the row give an existing combination - keep the old values
+                        $set_values = 0;
+                        JSError::raiseWarning('', Text::_('JSHOP_ATTRIBUTE_EXIST'));
+                    }
+                }elseif ($trashed_id){
+                    $productAttribut->load($trashed_id);
+                    $productAttribut->set("publish", 1);
                 }else{
                     $productAttribut->set("product_attr_id", 0);
                     $productAttribut->set("ext_attribute_product_id", 0);
+                    $productAttribut->set("publish", 1);
                 }
                 $productAttribut->set("price", $a_price);
                 if (isset($post['attrib_old_price'][$k])) {
@@ -1050,8 +1223,10 @@ class ProductsModel extends BaseadminModel{
                 if (isset($post['attr_weight'][$k])) {
                     $productAttribut->set("weight", $a_weight);
                 }
-                foreach($post['attrib_id'] as $field_id=>$val){
-                    $productAttribut->set("attr_".intval($field_id), $val[$k]);
+                if ($set_values){
+                    foreach($values as $field_id=>$val){
+                        $productAttribut->set("attr_".$field_id, $val);
+                    }
                 }
                 $app->triggerEvent('onBeforeProductAttributStore', array(&$productAttribut, &$product, &$product_id, &$post, $k));
                 if ($productAttribut->check()){
@@ -1060,23 +1235,63 @@ class ProductsModel extends BaseadminModel{
             }
         }
 
-        $productAttribut2 = JSFactory::getTable('productAttribut2');
-        $productAttribut2->set("product_id", $product_id);
-        $productAttribut2->deleteAttributeForProduct();
+        if (count($columns_remove)){
+            // the same combinations after removing an attribute: the first row is kept
+            $productAttribut = JSFactory::getTable('productAttribut');
+            $duplicate_ids = $productAttribut->getDuplicateIds($product_id);
+            $app->triggerEvent('onBeforeProductAttributDeleteDuplicates', array(&$product_id, &$duplicate_ids));
+            foreach($duplicate_ids as $id){
+                if ($softDelete){
+                    $productAttribut->trashAttribute($id);
+                }else{
+                    $productAttribut->deleteAttribute($id);
+                }
+            }
+        }
+
+        // independent attributes: delete only the rows explicitly removed in the form
+        $delete_ids2 = array_filter(array_unique(array_map('intval', (array)($post['delete_attr2_id'] ?? []))));
+        if (count($delete_ids2)){
+            $exist_ids2 = array_map('intval', array_column($product->getAttributes2(), 'id'));
+            $productAttribut2 = JSFactory::getTable('productAttribut2');
+            foreach(array_intersect($delete_ids2, $exist_ids2) as $id){
+                $productAttribut2->deleteAttribute($id);
+            }
+        }
 
         if (is_array($post['attrib_ind_id'])){
+            // existing rows by id and by attr_id + attr_value_id (rows posted without id must not be duplicated)
+            $exist_attr2 = [];
+            $exist_attr2_values = [];
+            foreach($product->getAttributes2() as $v){
+                $exist_attr2[(int)$v->id] = (int)$v->attr_id.'_'.(int)$v->attr_value_id;
+                $exist_attr2_values[(int)$v->attr_id.'_'.(int)$v->attr_value_id] = (int)$v->id;
+            }
             foreach($post['attrib_ind_id'] as $k=>$v){
                 $a_id = intval($post['attrib_ind_id'][$k]);
                 $a_value_id = intval($post['attrib_ind_value_id'][$k]);
                 $a_price = Helper::saveAsPrice($post['attrib_ind_price'][$k]);
                 $a_mod_price = $post['attrib_ind_price_mod'][$k];
+                // the id is taken only when it is the row of the same value (rows added by addons have no id, the list of ids can be shifted)
+                $row_id = (int)($post['attrib_ind_row_id'][$k] ?? 0);
+                if (($exist_attr2[$row_id] ?? '') !== $a_id.'_'.$a_value_id){
+                    $row_id = $exist_attr2_values[$a_id.'_'.$a_value_id] ?? 0;
+                }
 
-                $productAttribut2->set("id", 0);
+                $productAttribut2 = JSFactory::getTable('productAttribut2');
+                if ($row_id){
+                    $productAttribut2->load($row_id);
+                }else{
+                    $productAttribut2->set("id", 0);
+                }
                 $productAttribut2->set("product_id", $product_id);
                 $productAttribut2->set("attr_id", $a_id);
                 $productAttribut2->set("attr_value_id", $a_value_id);
                 $productAttribut2->set("price_mod", $a_mod_price);
                 $productAttribut2->set("addprice", $a_price);
+                if (isset($post['attrib_ind_old_price'])){
+                    $productAttribut2->set("old_price", Helper::saveAsPrice($post['attrib_ind_old_price'][$k] ?? 0));
+                }
                 $app->triggerEvent('onBeforeProductAttribut2Store', array(&$productAttribut2, &$product, &$product_id, &$post, $k));
                 if ($productAttribut2->check()){
                     $productAttribut2->store();
@@ -1087,7 +1302,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function saveRelationProducts($product, $product_id, $post){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 
         if ($post['edit']) {
             $query = "DELETE FROM `#__jshopping_products_relations` WHERE `product_id` = '".$db->escape($product_id)."'";
@@ -1106,7 +1321,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function getExistRelationProduct($product_id, $product_related_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT id FROM `#__jshopping_products_relations` 
         WHERE `product_id`=".$db->q($product_id)." AND `product_related_id`=".$db->q($product_related_id);
         $db->setQuery($query);
@@ -1138,39 +1353,74 @@ class ProductsModel extends BaseadminModel{
     return $result;
     }
 
+    public function getModPriceSql($field, $value, $mod){
+        $value = (float)$value;
+        $field = "`".$field."`";
+        switch($mod){
+            case '=':
+                return " ".$field."='".$value."' ";
+            case '%':
+                return " ".$field."=".$field." * '".$value."' / 100 ";
+            case '/':
+                if ($value == 0){
+                    return '';
+                }
+                return " ".$field."=".$field." / '".$value."' ";
+            case '+':
+            case '-':
+            case '*':
+                return " ".$field."=".$field." ".$mod." '".$value."' ";
+        }
+        return '';
+    }
+
     function updatePriceAndQtyDependAttr($product_id, $post){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $_adv_query = array();
-        if ($post['product_price']!=""){
-            $price = Helper::saveAsPrice($post['product_price']);
-            if ($post['mod_price']=='%')
-                $_adv_query[] = " `price`=`price` * '".$price."' / 100 ";
-            elseif($post['mod_price']=='=')
-                $_adv_query[] = " `price`= '".$price."' ";
-            else
-                $_adv_query[] = " `price`=`price` ".$post['mod_price']." '".$price."' ";
+        $apply_price = $post['price_attr_depend'] ?? 1;
+        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+
+        if ($apply_price && isset($post['product_price']) && $post['product_price']!=""){
+            if (isset($post['use_old_val_price']) && $post['use_old_val_price']==1){
+                $_adv_query[] = " `old_price`=`price` ";
+            }
+            $_adv_query[] = $this->getModPriceSql('price', Helper::saveAsPrice($post['product_price']), $post['mod_price'] ?? '');
         }
 
-        if ($post['product_old_price']!=""){
-            $price = Helper::saveAsPrice($post['product_old_price']);
-            if ($post['mod_old_price']=='%')
-                $_adv_query[] = " `old_price`=`old_price` * '".$price."' / 100 ";
-            elseif($post['mod_old_price']=='=')
-                $_adv_query[] = " `old_price`= '".$price."' ";
-            else
-                $_adv_query[] = " `old_price`=`old_price` ".$post['mod_old_price']." '".$price."' ";
+        if ($apply_price && isset($post['product_old_price']) && $post['product_old_price']!=""){
+            $_adv_query[] = $this->getModPriceSql('old_price', Helper::saveAsPrice($post['product_old_price']), $post['mod_old_price'] ?? '');
         }
 
-        if ($post['product_quantity']!=""){
+        if (isset($post['product_quantity']) && $post['product_quantity']!=""){
             $_adv_query[] = " `count`= '".$db->escape($post['product_quantity'])."' ";
         }
 
+        $_adv_query = array_filter($_adv_query);
         if (count($_adv_query)>0){
             $adv_query = implode(" , ", $_adv_query);
-            $query = "update `#__jshopping_products_attr` SET ".$adv_query." where product_id='".$db->escape($product_id)."'";
+            $query = "update `#__jshopping_products_attr` SET ".$adv_query." where product_id='".(int)$product_id."'";
             $db->setQuery($query);
             $db->execute();
         }
+    }
+
+    public function updatePriceIndependAttr($product_id, $post){
+        $db = $this->getDatabase();
+        $apply_price = $post['price_attr_independ'] ?? 0;
+        $price_mods = ['+', '-', '='];
+        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+
+        if (!$apply_price || !isset($post['product_price']) || $post['product_price']==""){
+            return;
+        }
+        $set = $this->getModPriceSql('addprice', Helper::saveAsPrice($post['product_price']), $post['mod_price'] ?? '');
+        if ($set == ''){
+            return;
+        }
+        $price_mods = array_map([$db, 'quote'], $price_mods);
+        $query = "update `#__jshopping_products_attr2` SET ".$set." where product_id='".(int)$product_id."' and `price_mod` IN (".implode(",", $price_mods).")";
+        $db->setQuery($query);
+        $db->execute();
     }
 
 	function productGroupUpdate($id, $post){
@@ -1244,7 +1494,7 @@ class ProductsModel extends BaseadminModel{
 		}
 		if ($jshopConfig->admin_show_product_extra_field){
 			$_productfields = JSFactory::getModel("productfields");
-			$list_productfields = $_productfields->getList(1);
+			$list_productfields = $_productfields->getListItems([], [], [], ['groupordering' => 1]);
 			$product_ef = [];
 			foreach($list_productfields as $v) {
 				$_nef = 'extra_field_'.$v->id;
@@ -1266,6 +1516,7 @@ class ProductsModel extends BaseadminModel{
 			}
 		}
 		$this->updatePriceAndQtyDependAttr($id, $post);
+		$this->updatePriceIndependAttr($id, $post);
 		$product->store();
         if ((isset($post['related_products']) && count($post['related_products'])) || $post['add_new_related'] == 2 ) {
 			$post['related_products'] = $post['related_products'] ?? [];
@@ -1308,7 +1559,7 @@ class ProductsModel extends BaseadminModel{
 			return 0;
 		}
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 
         $product = JSFactory::getTable('product');
         $product->load($pid);
@@ -1404,7 +1655,7 @@ class ProductsModel extends BaseadminModel{
 
     function deleteImage($image_id){
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 
         $query = "SELECT * FROM `#__jshopping_products_images` WHERE image_id = '".$db->escape($image_id)."'";
         $db->setQuery($query);
@@ -1436,7 +1687,7 @@ class ProductsModel extends BaseadminModel{
 
     function deleteVideo($video_id){
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 
         $query = "SELECT * FROM `#__jshopping_products_videos` WHERE video_id = '".$db->escape($video_id)."'";
         $db->setQuery($query);
@@ -1458,7 +1709,7 @@ class ProductsModel extends BaseadminModel{
 
     function deleteFile($id, $type){
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 
         $query = "SELECT * FROM `#__jshopping_products_files` WHERE `id` = '".$db->escape($id)."'";
         $db->setQuery($query);
@@ -1516,7 +1767,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function publishProduct($id, $flag){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "UPDATE `#__jshopping_products` SET `product_publish`=".(int)$flag." "
                 . "WHERE `product_id`=".(int)$id;
         $db->setQuery($query);
@@ -1537,8 +1788,8 @@ class ProductsModel extends BaseadminModel{
     }
 
     function copyProduct($pid){
-        $db = Factory::getDBO();
-        $languages = JSFactory::getModel("languages")->getAllLanguages(1);
+        $db = $this->getDatabase();
+        $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
         $tables = array('attr', 'attr2', 'images', 'prices', 'relations', 'to_categories', 'videos', 'files', 'free_attr', 'to_extra_fields');
         Factory::getApplication()->triggerEvent('onBeforeStartCopyProduct', array(&$pid, &$tables, &$languages));
 
@@ -1570,6 +1821,9 @@ class ProductsModel extends BaseadminModel{
         foreach($array as $value2){
             if (count($value2)){
                 foreach($value2 as $value3){
+                    if ($tables[$i] == 'attr' && ($value3['publish'] ?? 1) < 0){
+                        continue;
+                    }
                     $value3 = $this->prepareCopyProductRow($tables[$i], $value3, $product->product_id);
                     $db->setQuery($this->copyProductBuildQuery($tables[$i], $value3, $product->product_id));
                     $db->execute();
@@ -1617,14 +1871,14 @@ class ProductsModel extends BaseadminModel{
     }
 	
 	function getListExtAttributeProductId($product_id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "select product_attr_id, ext_attribute_product_id from #__jshopping_products_attr where product_id=".(int)$product_id." and ext_attribute_product_id!=0";
         $db->setQuery($query);
         return $db->loadObjectList();
 	}
 
     function orderProductInCategory($product_id, $category_id, $number, $order){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         switch($order){
             case 'up':
                 $query = "SELECT a.*
@@ -1657,7 +1911,7 @@ class ProductsModel extends BaseadminModel{
     }
 
     function saveOrderProductInCategory(array $cid, $order, $category_id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         foreach($cid as $k=>$product_id){
             $query = "UPDATE `#__jshopping_products_to_categories`
                      SET product_ordering = '".intval($order[$k])."'

@@ -6,7 +6,7 @@ use Joomla\CMS\Installer\Installer;
 use Joomla\CMS\Factory;
 
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -23,6 +23,7 @@ class pm_sofortueberweisung extends PaymentRoot{
 	  	if (!isset($params[$key])) $params[$key] = '';
 	  }
 	  $orders = JSFactory::getModel('orders'); //admin model
+	  $orderstatus = JSFactory::getModel('orderstatus'); //admin model
       include(dirname(__FILE__)."/adminparamsform.php");
 	}
 

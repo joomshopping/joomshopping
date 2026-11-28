@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 18.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -30,7 +30,7 @@ class ImportExportController extends BaseadminController{
         }
     	$importexport = JSFactory::getModel("importexport");
         
-		$rows = $importexport->getList();
+		$rows = $importexport->getListItems();
         $view = $this->getView("import_export_list", 'html');
 		$view->rows = $rows;
         $view->tmp_html_start = "";

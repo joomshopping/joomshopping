@@ -17,7 +17,7 @@ class ProductToFieldTable extends ShopbaseTable{
     }
 	
 	public function store($updateNulls = false) {
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$this->delete();
 		return $db->insertObject($this->_tbl, $this, $this->_tbl_keys[0]);
 	}

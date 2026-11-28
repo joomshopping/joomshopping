@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 23.10.2026
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -22,11 +22,11 @@ class CategoryTable extends MultilangTable{
     }
     
     function getSubCategories($parentId, $order = 'id', $ordering = 'asc', $publish = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $jshopConfig = JSFactory::getConfig();
         $lang = JSFactory::getLang();
         $user = Factory::getUser();
-        $add_where = ($publish)?(" AND category_publish = '1' "):("");
+        $add_where = ($publish)?(" AND category_publish = '1' "):(" AND category_publish >= 0 ");
         $groups = implode(',', $user->getAuthorisedViewLevels());
         $add_where .=' AND access IN ('.$groups.')';
         if ($order=="id") $orderby = "category_id";
@@ -108,12 +108,14 @@ class CategoryTable extends MultilangTable{
     }
 
     function getAllCategories($publish = 1, $access = 1, $listType = 'id') {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $user = Factory::getUser();
 		$lang = JSFactory::getLang();
         $where = array();
         if ($publish){
             $where[] = "category_publish = '1'";
+        }else{
+            $where[] = "category_publish >= 0";
         }
         if ($access){
             $groups = implode(',', $user->getAuthorisedViewLevels());
@@ -142,13 +144,15 @@ class CategoryTable extends MultilangTable{
     }
 
     function getTreeParentCategories($publish = 1, $access = 1){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $user = Factory::getUser();
         $cats_tree = array(); 
         $category_parent = $this->category_id;
         $where = array();
         if ($publish){
             $where[] = "category_publish = '1'";
+        }else{
+            $where[] = "category_publish >= 0";
         }
         if ($access){
             $groups = implode(',', $user->getAuthorisedViewLevels());
@@ -187,7 +191,7 @@ class CategoryTable extends MultilangTable{
         $JshopConfig = JSFactory::getConfig();
         $user = Factory::getUser();
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $adv_query = "";
         $groups = implode(',', $user->getAuthorisedViewLevels());
         $adv_query .=' AND prod.access IN ('.$groups.')';
@@ -218,7 +222,7 @@ class CategoryTable extends MultilangTable{
     }
     
     function checkView($user){
-        if (!$this->category_id || $this->category_publish==0 || !in_array($this->access, $user->getAuthorisedViewLevels())){
+        if (!$this->category_id || $this->category_publish<1 || !in_array($this->access, $user->getAuthorisedViewLevels())){
             return 0;
         }else{
             return 1;

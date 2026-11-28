@@ -3,7 +3,7 @@ use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.10.0 17.10.2026
+* @version      5.11.0 27.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -154,6 +154,8 @@ $config->display_tax_id_in_pdf = 0;
 $config->image_quality = 100;
 $config->image_fill_color = 0xffffff;
 $config->image_interlace = 1;
+$config->image_category_save_full = 1;
+$config->image_manufacturer_save_full = 1;
 $config->product_price_qty_discount = 2; // (1 - price, 2 - percent)
 $config->rating_starparts = 2; //star is divided to {2} part
 $config->show_list_price_shipping_weight = 0;
@@ -343,6 +345,14 @@ $config->config_service_disable = 0;
 $config->server_files_select_disable = 0;
 $config->install_url_allowed_hosts = []; // empty - any host, e.g. ["www.webdesigner-profi.de"]
 $config->install_paid_addon_set_key = 1;
+$config->addons_show_joomla_extensions = 1; // show catalog modules / plugins in the addons list
+$config->soft_delete = 0; // 1 - deleted items get publish = -1 (trash) instead of being deleted
+$config->product_attribute_read_mode = 0; // 1 - product edit: dependent attributes are shown as text, a row is edited by the button
+
+$config->pdf_header_left = 1;
+$config->pdf_header_top = 1;
+$config->pdf_footer_left = 1;
+$config->pdf_footer_top = 265;
 
 $config->default_template_block_list_product = 'list_products/list_products.php';
 $config->default_template_no_list_product = 'list_products/no_products.php';
@@ -453,8 +463,128 @@ $other_config = array(
     'user_discount_not_apply_prod_old_price',
     'admin_products_search_by_words',
     'admin_products_search_in_attribute',
+    'order_notfinished_default',
     'update_username_joomla',
-    'frontend_csrf_strict'
+    'frontend_csrf_strict',
+    // orders
+    'send_order_email',
+    'send_admin_mail_order_status',
+    'send_admin_mail_order_status_appadmin',
+    'order_status_notify_user_default',
+    'order_status_notify_inc_com_default',
+    'order_list_status_notify_user_default',
+    'orderchangestatus_email_html',
+    'order_change_status_reload_global_lang',
+    'ordernumberlength',
+    'order_stock_removed_only_paid_status',
+    'admin_order_edit_more',
+    // order statuses
+    'payment_status_paid',
+    'payment_status_for_cancel_client',
+    'payment_status_enable_download_sale_file',
+    'payment_status_return_product_in_stock',
+    'payment_status_disable_cancel_client',
+    'payment_status_no_create_order',
+    'payment_status_no_send_mail_status',
+    'user_registered_download_sale_file',
+    'productDownloadFilePart8kb',
+    // registration
+    'register_mail_html_format',
+    'register_mail_admin_html_format',
+    'activation_mail_html_format',
+    'activation_mail_admin_html_format',
+    'user_password_gen_in_shop',
+    'not_update_user_joomla',
+    'show_client_id_in_my_account',
+    'field_birthday_format',
+    'registration_select_class_css',
+    // checkout
+    'check_php_agb',
+    'step5_check_coupon',
+    'checkout_step5_show_email',
+    'checkout_step5_show_phone',
+    'checkout_step3_show_error_payment_config',
+    'checkout_step4_show_error_shipping_config',
+    'checkout_form_finish_multipart',
+    'free_shipping_calc_from_total_and_discount',
+    'use_summ_for_calcule_payment_with_discount',
+    // cart
+    'show_cart_clear',
+    'hide_weight_in_cart_weight0',
+    'attribut_in_cart_show_empty_val',
+    'real_ean_in_cart',
+    'wishlist_add_to_basket_del_prod',
+    'use_limit_request_cart_to',
+    'allow_limit_request_cart_to',
+    // product
+    'hide_product_rating',
+    'rating_star_width',
+    'hide_text_product_available',
+    'hide_delivery_time_out_of_stock',
+    'show_short_descr_insted_of',
+    'product_list_pagination_result_counter',
+    'product_hide_img_without_attrs',
+    'product_img_show_all_if_no_attr',
+    'prod_attr_load_data_by_partial_selection',
+    'check_valid_productpage_attribute',
+    'attr_display_addprice_all_sign',
+    'multi_charactiristic_separator',
+    'product_related_order_by',
+    'category_sorting_direction',
+    'manufacturer_sorting_direction',
+    'search_form_method',
+    'frontend_select_class_css',
+    'frontend_attribute_select_class_css',
+    'frontend_attribute_select_size',
+    // prices
+    'display_tax_0',
+    'display_null_package_price',
+    'price_product_round',
+    'no_fix_brutoprice_to_tax',
+    'formatprice_style_currency_span',
+    'product_add_price_default_unit',
+    // admin
+    'adm_prod_list_default_sorting',
+    'adm_prod_list_default_sorting_dir',
+    'admin_product_list_manufacture_code',
+    'admin_product_list_real_ean',
+    'admin_products_search_by_prod_id_range',
+    'admin_count_related_search',
+    'admin_list_related_show_prod_code',
+    'admin_default_cat_dtype',
+    'admin_display_extra_field_values_in_list_max',
+    'admin_display_attribute_values_in_list_max',
+    'admin_display_values_in_list_show_first',
+    'admin_display_values_in_list_name_length',
+    'admin_ordering_extra_field_values_in_select',
+    'admin_extra_field_prod_medit_filed_calc',
+    'admin_shop_lang_as_admin_lang',
+    'product_admin_demo_file',
+    'product_admin_sale_file',
+    'meta_data_save_as_raw',
+    'addons_show_joomla_extensions',
+    // files, images
+    'image_product_max_size_file',
+    'product_imagename_lowercase',
+    'image_interlace',
+    'allow_image_upload',
+    'allow_video_upload',
+    'file_extension_video',
+    'file_extension_audio',
+    'audio_html5_type'
+);
+
+// header of a group, printed before the key
+$other_config_header = array(
+    'send_order_email' => 'JSHOP_OC_GROUP_ORDERS',
+    'payment_status_paid' => 'JSHOP_OC_GROUP_ORDER_STATUSES',
+    'register_mail_html_format' => 'JSHOP_OC_GROUP_REGISTRATION',
+    'check_php_agb' => 'JSHOP_OC_GROUP_CHECKOUT',
+    'show_cart_clear' => 'JSHOP_OC_GROUP_CART',
+    'hide_product_rating' => 'JSHOP_OC_GROUP_PRODUCT',
+    'display_tax_0' => 'JSHOP_OC_GROUP_PRICES',
+    'adm_prod_list_default_sorting' => 'JSHOP_OC_GROUP_ADMIN',
+    'image_product_max_size_file' => 'JSHOP_OC_GROUP_FILES'
 );
 
 $other_config_checkbox = array(
@@ -482,7 +612,69 @@ $other_config_checkbox = array(
     'admin_products_search_by_words',
     'admin_products_search_in_attribute',
     'update_username_joomla',
-    'frontend_csrf_strict'
+    'frontend_csrf_strict',
+    'send_order_email',
+    'send_admin_mail_order_status',
+    'send_admin_mail_order_status_appadmin',
+    'order_status_notify_user_default',
+    'order_status_notify_inc_com_default',
+    'order_list_status_notify_user_default',
+    'orderchangestatus_email_html',
+    'order_change_status_reload_global_lang',
+    'order_stock_removed_only_paid_status',
+    'admin_order_edit_more',
+    'user_registered_download_sale_file',
+    'productDownloadFilePart8kb',
+    'register_mail_html_format',
+    'register_mail_admin_html_format',
+    'activation_mail_html_format',
+    'activation_mail_admin_html_format',
+    'user_password_gen_in_shop',
+    'not_update_user_joomla',
+    'show_client_id_in_my_account',
+    'check_php_agb',
+    'step5_check_coupon',
+    'checkout_step5_show_email',
+    'checkout_step5_show_phone',
+    'checkout_step3_show_error_payment_config',
+    'checkout_step4_show_error_shipping_config',
+    'checkout_form_finish_multipart',
+    'free_shipping_calc_from_total_and_discount',
+    'use_summ_for_calcule_payment_with_discount',
+    'show_cart_clear',
+    'hide_weight_in_cart_weight0',
+    'attribut_in_cart_show_empty_val',
+    'real_ean_in_cart',
+    'wishlist_add_to_basket_del_prod',
+    'use_limit_request_cart_to',
+    'hide_product_rating',
+    'hide_text_product_available',
+    'hide_delivery_time_out_of_stock',
+    'show_short_descr_insted_of',
+    'product_list_pagination_result_counter',
+    'product_hide_img_without_attrs',
+    'product_img_show_all_if_no_attr',
+    'prod_attr_load_data_by_partial_selection',
+    'check_valid_productpage_attribute',
+    'attr_display_addprice_all_sign',
+    'display_tax_0',
+    'display_null_package_price',
+    'price_product_round',
+    'no_fix_brutoprice_to_tax',
+    'formatprice_style_currency_span',
+    'admin_product_list_manufacture_code',
+    'admin_product_list_real_ean',
+    'admin_products_search_by_prod_id_range',
+    'admin_list_related_show_prod_code',
+    'admin_display_values_in_list_show_first',
+    'admin_extra_field_prod_medit_filed_calc',
+    'admin_shop_lang_as_admin_lang',
+    'product_admin_demo_file',
+    'product_admin_sale_file',
+    'meta_data_save_as_raw',
+    'addons_show_joomla_extensions',
+    'product_imagename_lowercase',
+    'image_interlace'
 );
 $other_config_select = array(
     'cart_back_to_shop'=>array(
@@ -499,6 +691,55 @@ $other_config_select = array(
         0=>'upload_file',
         1=>'set_name_file',
         2=>'upload_file_or_set_name_file'
+    ),
+    'order_notfinished_default'=>array(
+        0=>'hide',
+        2=>'show',
+        1=>'all'
+    ),
+    'product_related_order_by'=>array(
+        'relation.id'=>'relation_id',
+        'prod.product_id'=>'product_id',
+        'name'=>'name',
+        'prod.product_price'=>'price',
+        'prod.product_date_added'=>'date',
+        'prod.hits'=>'hits'
+    ),
+    'category_sorting_direction'=>array(
+        'asc'=>'asc',
+        'desc'=>'desc'
+    ),
+    'manufacturer_sorting_direction'=>array(
+        'asc'=>'asc',
+        'desc'=>'desc'
+    ),
+    'search_form_method'=>array(
+        'post'=>'post',
+        'get'=>'get'
+    ),
+    'adm_prod_list_default_sorting'=>array(
+        'product_id'=>'product_id',
+        'name'=>'name',
+        'category'=>'category',
+        'manufacturer'=>'manufacturer',
+        'ean'=>'ean',
+        'qty'=>'qty',
+        'price'=>'price',
+        'hits'=>'hits',
+        'date'=>'date'
+    ),
+    'adm_prod_list_default_sorting_dir'=>array(
+        'asc'=>'asc',
+        'desc'=>'desc'
+    ),
+    'admin_default_cat_dtype'=>array(
+        0=>'tree',
+        1=>'list'
+    ),
+    'admin_ordering_extra_field_values_in_select'=>array(
+        'ordering'=>'ordering',
+        'name'=>'name',
+        'id'=>'id'
     )
 );
 

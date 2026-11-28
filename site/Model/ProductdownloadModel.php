@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 17.10.2026
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -45,7 +45,7 @@ class ProductDownloadModel{
 	}
 	
 	public function checkHash(){
-		return $this->order->file_hash==$this->hash;
+		return $this->order->file_hash==$this->hash && $this->order->publish >= 0;
 	}
     
 	public function checkOrderStatusPaid(){

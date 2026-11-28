@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.2 10.03.2025
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -39,10 +39,10 @@ class Order extends \TCPDF{
 		$jshopConfig = JSFactory::getConfig();
         $vendorinfo = $this->_vendorinfo;
 		if (file_exists($jshopConfig->path.'images/'.$this->img_header)){
-			$this->Image($jshopConfig->path.'images/'.$this->img_header, 1, 1, (int)$jshopConfig->pdf_header_width, (int)$jshopConfig->pdf_header_height);
+			$this->Image($jshopConfig->path.'images/'.$this->img_header, (int)$jshopConfig->pdf_header_left, (int)$jshopConfig->pdf_header_top, (int)$jshopConfig->pdf_header_width, (int)$jshopConfig->pdf_header_height);
 		}
 		if (file_exists($jshopConfig->path.'images/'.$this->img_footer)){
-			$this->Image($jshopConfig->path.'images/'.$this->img_footer, 1, 265, (int)$jshopConfig->pdf_footer_width, (int)$jshopConfig->pdf_footer_height);
+			$this->Image($jshopConfig->path.'images/'.$this->img_footer, (int)$jshopConfig->pdf_footer_left, (int)$jshopConfig->pdf_footer_top, (int)$jshopConfig->pdf_footer_width, (int)$jshopConfig->pdf_footer_height);
 		}
         $this->SetFont('freesans','',8);
         $this->SetXY(115,12);
@@ -379,7 +379,7 @@ class Order extends \TCPDF{
         
         if ($jshopConfig->show_delivery_time_checkout && ($order->delivery_times_id || $order->delivery_time)){
             if ($y > 250){ $pdf->addNewPage(); $y = 60; }
-            $deliverytimes = JSFactory::getAllDeliveryTime();
+            $deliverytimes = JSFactory::getAllDeliveryTime(1);
             $delivery = $deliverytimes[$order->delivery_times_id] ?? '';
             if ($delivery==""){
                 $delivery = $order->delivery_time;

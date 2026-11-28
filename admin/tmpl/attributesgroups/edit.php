@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\HTML\HTMLHelper;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,6 +17,21 @@ $row = $this->row;
 <div class="col100">
 <fieldset class="adminform">
 <table width="100%" class="admintable">
+   <tr>
+     <td class="key" style="width:250px;">
+        <?php echo Text::_('JSHOP_PUBLISH')?>
+     </td>
+     <td>
+        <?php if ($row->publish < 0){?>
+            <input type="hidden" name="publish" value="-1"><?php echo Text::_('JTRASHED')?>
+        <?php }else{?>
+            <input type="hidden" name="publish" value="0">
+            <div class="form-check form-switch">
+                <input role="switch" class="form-check-input" type="checkbox" name="publish" value="1" <?php if ($row->publish == 1) echo 'checked="checked"'?>>
+            </div>
+        <?php }?>
+     </td>
+   </tr>
 <?php 
 foreach($this->languages as $lang){
     $field = "name_".$lang->language;

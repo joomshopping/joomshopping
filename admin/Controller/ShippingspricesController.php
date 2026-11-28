@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Administrator\Controller;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\Component\Jshopping\Site\Helper\SelectOptions;
@@ -32,7 +33,7 @@ class ShippingsPricesController extends BaseadminController{
     }
     
     function display($cachable = false, $urlparams = false){
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
         $lang = JSFactory::getLang();
         $jshopConfig = JSFactory::getConfig();
         $app = Factory::getApplication();
@@ -70,16 +71,16 @@ class ShippingsPricesController extends BaseadminController{
         $sh_method_price->load($sh_pr_method_id);
         $sh_method_price->prices = $sh_method_price->getPrices();
         if ($jshopConfig->tax){
-            $list_tax = SelectOptions::getTaxs(0, 0, array('product_tax_rate'=>1));
+            $list_tax = SelectOptions::getTaxs(0, 0, array('product_tax_rate'=>1, 'publish'=>1, 'current'=>[$sh_method_price->shipping_tax_id, $sh_method_price->package_tax_id]));
             $lists['taxes'] = HTMLHelper::_('select.genericlist', $list_tax, 'shipping_tax_id','class="inputbox form-select"','tax_id','tax_name',$sh_method_price->shipping_tax_id);
             $lists['package_taxes'] = HTMLHelper::_('select.genericlist', $list_tax, 'package_tax_id','class="inputbox form-select"','tax_id','tax_name',$sh_method_price->package_tax_id);
         }
         $actived = $sh_method_price->shipping_method_id;
         if (!$actived) $actived = $shipping_id_back;
-		$lists['shipping_methods'] = HTMLHelper::_('select.genericlist', SelectOptions::getShippings(0),'shipping_method_id','class = "inputbox form-select"','shipping_id','name', $actived);
-		$lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0), 'shipping_countries_id[]','class = "inputbox form-select" size = "10", multiple = "multiple"','country_id','name', $sh_method_price->getCountries());
+		$lists['shipping_methods'] = HTMLHelper::_('select.genericlist', SelectOptions::getShippings(0, $actived),'shipping_method_id','class = "inputbox form-select"','shipping_id','name', $actived);
+		$lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0, $sh_method_price->getCountries()), 'shipping_countries_id[]','class = "inputbox form-select" size = "10", multiple = "multiple"','country_id','name', $sh_method_price->getCountries());
         if ($jshopConfig->admin_show_delivery_time){
-            $lists['deliverytimes'] = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes(), 'delivery_times_id','class = "inputbox form-select"','id','name', $sh_method_price->delivery_times_id);
+            $lists['deliverytimes'] = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes(2, 0, 1, $sh_method_price->delivery_times_id), 'delivery_times_id','class = "inputbox form-select"','id','name', $sh_method_price->delivery_times_id);
         }
 
         $currency = JSFactory::getTable('currency');

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 17.10.2026
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Table;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\Installer\Installer;
@@ -23,18 +24,23 @@ class ConfigTable{
             $keys = $this->id;
         }
         $this->id = $keys;
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = $db->getQuery(true);
         $query->select([$db->qn('key'), $db->qn('value')])->from($db->qn('#__jshopping_configs'))->where([$db->qn('config_id') . '=' . $db->q($keys)]);        
         $db->setQuery($query);
         $fields = $db->loadObjectList();
         $protected = $this->getProtectedKeys();
         $prefixes = $this->getProtectedKeyPrefixes();
+        $array_keys = $this->getArrayKeys();
         foreach ($fields as $v) {
             if ($this->isProtectedKey($v->key, $protected, $prefixes)) {
                 continue;
             }
-            $this->{$v->key} = $v->value;
+            if (in_array($v->key, $array_keys)) {
+                $this->{$v->key} = $this->stringToArray($v->value);
+            } else {
+                $this->{$v->key} = $v->value;
+            }
         }
         if (empty($fields)) {
             return false;
@@ -49,16 +55,55 @@ class ConfigTable{
 
         $ignore = array_merge($ignore, $this->getProtectedKeys(), $this->getServiceKeysDisabled());
         $prefixes = $this->getProtectedKeyPrefixes();
+        $array_keys = $this->getArrayKeys();
         foreach ($src as $k => $v) {
 			if ($this->isValidKey($k) && !$this->isProtectedKey($k, $ignore, $prefixes)) {
 				if (isset($src[$k])) {
-					$this->$k = $src[$k];
+					$this->$k = in_array($k, $array_keys) ? $this->arrayToString($src[$k]) : $src[$k];
 				}
 			}
 		}
         $obj = $this;
         Factory::getApplication()->triggerEvent('onAfterBindConfigTable', array(&$obj, &$src, &$ignore));
         return true;
+    }
+
+    // keys with array values, stored in the DB as a comma separated string
+    public function getArrayKeys() {
+        $keys = [
+            'payment_status_enable_download_sale_file',
+            'payment_status_return_product_in_stock',
+            'payment_status_disable_cancel_client',
+            'payment_status_no_create_order',
+            'payment_status_no_send_mail_status',
+            'allow_limit_request_cart_to',
+            'allow_image_upload',
+            'allow_video_upload',
+            'file_extension_video',
+            'file_extension_audio',
+        ];
+        Factory::getApplication()->triggerEvent('onConfigTableGetArrayKeys', array(&$keys));
+        return $keys;
+    }
+
+    public function stringToArray($value) {
+        if (is_array($value)) {
+            $list = $value;
+        } else {
+            $list = explode(',', (string)$value);
+        }
+        $res = [];
+        foreach ($list as $v) {
+            $v = trim((string)$v);
+            if ($v !== '' && preg_match('/^[A-Za-z0-9_.\-]+$/', $v) && !in_array($v, $res, true)) {
+                $res[] = $v;
+            }
+        }
+        return $res;
+    }
+
+    public function arrayToString($value) {
+        return implode(',', $this->stringToArray($value));
     }
 
     // keys with serialize() data, checked before store
@@ -169,7 +214,7 @@ class ConfigTable{
     }
 
     protected function getFieldFromKey($key, $config_id = 1) {
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = $db->getQuery(true);
         $query->select('*')->from($db->qn('#__jshopping_configs'))->where([$db->qn('key') . '=' . $db->q($key), $db->qn('config_id') . '=' . $db->q($config_id)]);
         $db->setQuery($query);
@@ -177,7 +222,7 @@ class ConfigTable{
     }
 
     protected function updateRow($id, $key, $value, $config_id = 1) {
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = $db->getQuery(true);
         $query->update($db->qn('#__jshopping_configs'))
             ->set([$db->qn('key') . '=' . $db->q($key), $db->qn('value') . '=' . $db->q($value), $db->qn('config_id') . '=' . $db->q($config_id)])
@@ -187,7 +232,7 @@ class ConfigTable{
     }
     
     protected function insertRow($key, $value, $config_id = 1) {
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = $db->getQuery(true);
         $query->insert($db->qn('#__jshopping_configs'))
             ->columns($db->qn(['key', 'value', 'config_id']))
@@ -402,14 +447,14 @@ class ConfigTable{
     }
     
     function updateNextOrderNumber(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "update `#__jshopping_configs` set `value`=`value`+1 where `key`='next_order_number' and `config_id`=".intval($this->id);
         $db->setQuery($query);
         $db->execute();
     }
 	
     function getNextOrderNumber($update = 0){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $where = "`key`='next_order_number' and `config_id`=".intval($this->id);
         if ($update){
             $db->setQuery("update `#__jshopping_configs` set `value`=LAST_INSERT_ID(`value`)+1 where ".$where);

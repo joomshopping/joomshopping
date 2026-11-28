@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -8,11 +8,51 @@
 */
 namespace Joomla\Component\Jshopping\Administrator\Model; defined('_JEXEC') or die();
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
+use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 
 class OrderstatusModel extends BaseadminModel{
-	
+
+    protected $nameTable = 'orderstatus';
+    protected $softDelete = ['table' => '#__jshopping_order_status', 'key' => 'status_id', 'field' => 'publish'];
+
+    /**
+    * @param array $filters publish (exact value, without it the trash is excluded),
+    *   with_trash (1 - include the trash, e.g. for names of statuses of existing orders),
+    *   current (id or ids, always included)
+    */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
+        $lang = JSFactory::getLang();
+        $ordering = "ordering, status_id";
+        if ($order && $orderDir){
+            $ordering = $order." ".$orderDir;
+        }
+        $where = '';
+        if (isset($filter['publish'])) {
+            $where = "`publish` = ".(int)$filter['publish'];
+        } elseif (empty($filter['with_trash'])) {
+            $where = "`publish` >= 0";
+        }
+        $current = array_filter(array_map('intval', (array)($filter['current'] ?? [])));
+        if ($where && count($current)) {
+            $where = "(".$where." OR `status_id` IN (".implode(',', $current)."))";
+        }
+        if ($where) {
+            $where = " WHERE ".$where;
+        }
+        $query = "SELECT status_id, status_code, `".$lang->get('name')."` as name, ordering, publish FROM `#__jshopping_order_status`".$where." ORDER BY ".$ordering;
+        // legacy event name of OrdersModel::getAllOrderStatus()
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllOrderStatus', OrdersModel::class));
+        $db->setQuery($query);
+        return $db->loadObjectList();
+    }
+
 	public function save(array $post){
         $order_status = JSFactory::getTable('orderStatus');        
         $dispatcher = Factory::getApplication();
@@ -43,7 +83,7 @@ class OrderstatusModel extends BaseadminModel{
     }
     
     public function delete($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_order_status` WHERE `status_id`=".(int)$id;
         $db->setQuery($query);
         return $db->execute();

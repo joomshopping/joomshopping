@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 10.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Site\Model;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\Language\Text;
@@ -676,6 +677,33 @@ class CartModel{
         $this->saveToSession();
     }
 
+    // selected attribute values must not belong to an unpublished / trashed attribute and must not be unpublished / trashed
+    public function checkAttributesPublished($attr_id){
+        if (!is_array($attr_id) || !count($attr_id)){
+            return true;
+        }
+        $allattribs = JSFactory::getAllAttributes(1);
+        $value_ids = [];
+        foreach($attr_id as $k => $v){
+            if (!(int)$v){
+                continue;
+            }
+            if (isset($allattribs[$k]) && $allattribs[$k]->publish != 1){
+                return false;
+            }
+            $value_ids[] = (int)$v;
+        }
+        if (!count($value_ids)){
+            return true;
+        }
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = "SELECT COUNT(*) FROM `#__jshopping_attr_values` WHERE `publish`<>1 AND `value_id` IN (".implode(',', array_unique($value_ids)).")";
+        $db->setQuery($query);
+        $res = !$db->loadResult();
+        extract(Helper::js_add_trigger(get_defined_vars(), "after"));
+        return $res;
+    }
+
     function add($product_id, $quantity, $attr_id, $freeattributes, $additional_fields = array(), $usetriggers = 1, &$errors = array(), $displayErrorMessage = 1){
         $jshopConfig = JSFactory::getConfig();
         if ($this->type_cart == 'wishlist') {
@@ -714,6 +742,13 @@ class CartModel{
             }
             return 0;
         }
+        if ($this->type_cart != 'wishlist' && !$this->checkAttributesPublished($attr_id)){
+            $errors['101'] = Text::_('JSHOP_SELECT_PRODUCT_OPTIONS');
+            if ($displayErrorMessage){
+                JSError::raiseNotice(101, $errors['101']);
+            }
+            return 0;
+        }
 
         //check free attributes
         if ($this->type_cart != 'wishlist' && $jshopConfig->admin_show_freeattributes){
@@ -734,6 +769,11 @@ class CartModel{
             }
             if ($error){
                 return 0;
+            }
+            // only the published free attributes of the product
+            if (is_array($freeattributes)){
+                $freeattributes = array_intersect_key($freeattributes, array_flip(array_column($allfreeattributes, 'id')));
+                $free_attr_serialize = serialize($freeattributes);
             }
         }
 
@@ -1051,7 +1091,7 @@ class CartModel{
         $dispatcher = Factory::getApplication();
         $obj = $this;
         $dispatcher->triggerEvent('onBeforeCheckCouponStep5save', array(&$obj, &$coupon));
-        if (!$coupon->coupon_publish || $coupon->used || ($coupon->coupon_type == 1 && $coupon->coupon_value < $this->rabatt_value)){
+        if ($coupon->coupon_publish < 1 || $coupon->used || ($coupon->coupon_type == 1 && $coupon->coupon_value < $this->rabatt_value)){
             return 0;
         }else{
             return 1;
@@ -1181,7 +1221,8 @@ class CartModel{
         $min_days = 0;
         $max_days = 0;
         foreach($this->products as $prod){
-            if (isset($prod['delivery_times_id']) && $prod['delivery_times_id']){
+            // a trashed delivery time (product added to the cart before) is ignored
+            if (isset($prod['delivery_times_id']) && isset($deliverytimesdays[$prod['delivery_times_id']])){
                 if ($min_days==0){
                     $min_days = $deliverytimesdays[$prod['delivery_times_id']];
                     $min_id = $prod['delivery_times_id'];
@@ -1209,7 +1250,7 @@ class CartModel{
         $deliverytimesdays = JSFactory::getAllDeliveryTimeDays();
         $day = 0;
         foreach($this->products as $prod){
-            if (isset($prod['delivery_times_id']) && $prod['delivery_times_id']){
+            if (isset($prod['delivery_times_id']) && isset($deliverytimesdays[$prod['delivery_times_id']])){
                 if ($deliverytimesdays[$prod['delivery_times_id']]>$day){
                     $day = $deliverytimesdays[$prod['delivery_times_id']];
                 }
@@ -1319,7 +1360,7 @@ class CartModel{
 	}
     
     function deleteUnpublishedProducts() {
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $products = [];
         foreach($this->products as $v){
             $products[] = $v['product_id'];

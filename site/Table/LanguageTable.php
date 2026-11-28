@@ -19,7 +19,7 @@ class LanguageTable extends ShopbaseTable{
     
     function getAllLanguages($publish = 1){
         $JshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where_add = $publish ? "where `publish`='1'": ""; 
         $query = "SELECT * FROM `#__jshopping_languages` ".$where_add." order by `ordering`";
         $db->setQuery($query);

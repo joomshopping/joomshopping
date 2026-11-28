@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 19.09.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -33,7 +33,7 @@ class ProductTable extends MultilangTable{
     }
 
     function setAttributeActive($attribs){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
         $app = Factory::getApplication();
         $JshopConfig = JSFactory::getConfig();
         $obj = $this;
@@ -62,7 +62,7 @@ class ProductTable extends MultilangTable{
 						$where.=" and PA.attr_".(int)$k." = ".(int)$v;
 					}
                 }
-                $query = "select PA.* from `#__jshopping_products_attr` as PA where PA.product_id=".(int)$this->product_id." ".$where;
+                $query = "select PA.* from `#__jshopping_products_attr` as PA where PA.product_id=".(int)$this->product_id." and PA.publish=1 ".$where;
                 $db->setQuery($query);
                 $this->attribute_active_data = $db->loadObject();
 				if (!isset($this->attribute_active_data)) {
@@ -80,41 +80,42 @@ class ProductTable extends MultilangTable{
                 if (!isset($this->attribute_active_data->price)) $this->attribute_active_data->price = $this->getMainPrice();
                 if (!isset($this->attribute_active_data->old_price)) $this->attribute_active_data->old_price = $this->product_old_price;
                 foreach($independent_attr as $k=>$v){
-                    $query = "select addprice, price_mod from #__jshopping_products_attr2 where product_id=".(int)$this->product_id." and attr_id=".(int)$k." and attr_value_id=".(int)$v;
+                    $query = "select addprice, old_price, price_mod from #__jshopping_products_attr2 where product_id=".(int)$this->product_id." and attr_id=".(int)$k." and attr_value_id=".(int)$v;
                     $db->setQuery($query);
                     $attr_data2 = $db->loadObject();
                     $obj = $this;
                     $app->triggerEvent('onSetAddPriceIndependentAttr', array(&$independent_attr, &$k, &$v, &$attr_data2, &$obj));
                     if ($attr_data2) {
+                        $old_addprice = (isset($attr_data2->old_price) && $attr_data2->old_price > 0) ? $attr_data2->old_price : $attr_data2->addprice;
                         if ($attr_data2->price_mod=="+"){
                             $this->attribute_active_data->price += $attr_data2->addprice;
                             if ($this->attribute_active_data->old_price > 0){
-                                $this->attribute_active_data->old_price += $attr_data2->addprice;
+                                $this->attribute_active_data->old_price += $old_addprice;
                             }
                         }elseif ($attr_data2->price_mod=="-"){
                             $this->attribute_active_data->price -= $attr_data2->addprice;
                             if ($this->attribute_active_data->old_price > 0){
-                                $this->attribute_active_data->old_price -= $attr_data2->addprice;
+                                $this->attribute_active_data->old_price -= $old_addprice;
                             }
                         }elseif ($attr_data2->price_mod=="*"){
                             $this->attribute_active_data->price *= $attr_data2->addprice;
                             if ($this->attribute_active_data->old_price > 0){
-                                $this->attribute_active_data->old_price *= $attr_data2->addprice;
+                                $this->attribute_active_data->old_price *= $old_addprice;
                             }
                         }elseif ($attr_data2->price_mod=="/"){
                             $this->attribute_active_data->price /= $attr_data2->addprice;
-                            if ($this->attribute_active_data->old_price > 0){
-                                $this->attribute_active_data->old_price /= $attr_data2->addprice;
+                            if ($this->attribute_active_data->old_price > 0 && $old_addprice != 0){
+                                $this->attribute_active_data->old_price /= $old_addprice;
                             }
                         }elseif ($attr_data2->price_mod=="%"){
                             $this->attribute_active_data->price *= $attr_data2->addprice/100;
                             if ($this->attribute_active_data->old_price > 0){
-                                $this->attribute_active_data->old_price *= $attr_data2->addprice/100;
+                                $this->attribute_active_data->old_price *= $old_addprice/100;
                             }
                         }elseif ($attr_data2->price_mod=="="){
                             $this->attribute_active_data->price =  $attr_data2->addprice;
                             if ($this->attribute_active_data->old_price > 0){
-                                $this->attribute_active_data->old_price =  $attr_data2->addprice;
+                                $this->attribute_active_data->old_price =  $old_addprice;
                             }
                         }
                     }
@@ -160,7 +161,7 @@ class ProductTable extends MultilangTable{
         $dependent_attr = $allattribs['dependent'];
         $independent_attr = $allattribs['independent'];
 
-        $prodAttribVal = count($dependent_attr) ? $this->getAttributes() : [];
+        $prodAttribVal = count($dependent_attr) ? $this->getAttributes(1) : [];
         $prodAttribVal2 = count($independent_attr) ? $this->getAttributes2() : [];
 
         $value_ids = [];
@@ -217,7 +218,7 @@ class ProductTable extends MultilangTable{
         sort($value_ids);
         $key = implode(',', $value_ids);
         if (!isset($this->_published_attr_values[$key])){
-            $db = Factory::getDBO();
+            $db = $this->getDatabase();
             $query = "SELECT value_id FROM `#__jshopping_attr_values` WHERE publish=1 AND value_id IN (".$key.")";
             $db->setQuery($query);
             $this->_published_attr_values[$key] = array_flip($db->loadColumn());
@@ -226,16 +227,18 @@ class ProductTable extends MultilangTable{
     }
 
     //get dependent attributs
-    function getAttributes(){
-        $db = Factory::getDBO();
-        $query = "SELECT * FROM `#__jshopping_products_attr` WHERE product_id=".(int)$this->product_id." ORDER BY product_attr_id";
+    // $publish: null - all except trashed, 1 - only published
+    function getAttributes($publish = null){
+        $db = $this->getDatabase();
+        $where = isset($publish) ? " AND publish=".(int)$publish : " AND publish>=0";
+        $query = "SELECT * FROM `#__jshopping_products_attr` WHERE product_id=".(int)$this->product_id.$where." ORDER BY product_attr_id";
         $db->setQuery($query);
         return $db->loadObjectList();
     }
 
     //get independent attributs
     function getAttributes2(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT * FROM `#__jshopping_products_attr2` WHERE product_id=".(int)$this->product_id." ORDER BY id";
         $app = Factory::getApplication();
         $app->triggerEvent('onAfterQueryGetAttributes2', array(&$query));
@@ -245,7 +248,7 @@ class ProductTable extends MultilangTable{
 
     //get attrib values
 	function getAttribValue($attr_id, $other_attr = array(), $onlyExistProduct = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $jshopConfig = JSFactory::getConfig();
         $allattribs = JSFactory::getAllAttributes(1, 1);
         $lang = JSFactory::getLang();
@@ -269,7 +272,7 @@ class ProductTable extends MultilangTable{
             $query = "SELECT PA.$field as val_id, V.`".$lang->get("name")."` as value_name, V.image, SUM(PA.count) as count_stock
                       FROM `#__jshopping_products_attr` as PA
 					  INNER JOIN #__jshopping_attr_values as V ON PA.$field=V.value_id
-                      WHERE V.publish=1 AND PA.product_id=".(int)$this->product_id." ".$where."
+                      WHERE V.publish=1 AND PA.publish=1 AND PA.product_id=".(int)$this->product_id." ".$where."
 					  GROUP BY PA.$field
                       ORDER BY ".$sorting;
         }else{
@@ -346,7 +349,7 @@ class ProductTable extends MultilangTable{
 
     function getListFreeAttributes($publish = 1){
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = $publish ? " AND FA.publish=1" : "";
         $query = "SELECT FA.id, FA.required, FA.`".$lang->get("name")."` as name, FA.`".$lang->get("description")."` as description, FA.type
 				  FROM `#__jshopping_products_free_attr` as PFA
@@ -374,7 +377,7 @@ class ProductTable extends MultilangTable{
 
     function getCategories($type_result = 0){
         if (!isset($this->product_categories)){
-            $db = Factory::getDBO();
+            $db = $this->getDatabase();
             $query = "SELECT * FROM `#__jshopping_products_to_categories` WHERE product_id=".(int)$this->product_id;
             $db->setQuery($query);
             $this->product_categories = $db->loadObjectList();
@@ -514,7 +517,7 @@ class ProductTable extends MultilangTable{
     }
 
     protected function getImagesLoadAndEnrich($checkbyAttr, $active_attr_vals) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $jshopConfig = JSFactory::getConfig();
 
         $query = "SELECT I.*, IF(P.image=I.image_name,0,1) as sort
@@ -572,7 +575,7 @@ class ProductTable extends MultilangTable{
     }
 
     function getVideos(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $JshopConfig = JSFactory::getConfig();
         if (!$JshopConfig->admin_show_product_video){
 			return array();
@@ -583,7 +586,7 @@ class ProductTable extends MultilangTable{
     }
 
     function getFiles(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $JshopConfig = JSFactory::getConfig();
         if (!$JshopConfig->admin_show_product_files) return array();
 		if (isset($this->attribute_active_data->ext_data) && $this->attribute_active_data->ext_data){
@@ -599,7 +602,7 @@ class ProductTable extends MultilangTable{
     }
 
     function getDemoFiles(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $JshopConfig = JSFactory::getConfig();
         if (!$JshopConfig->admin_show_product_files) return array();
 		$list = array();
@@ -614,7 +617,7 @@ class ProductTable extends MultilangTable{
     }
 
     function getSaleFiles(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $JshopConfig = JSFactory::getConfig();
         if (!$JshopConfig->admin_show_product_files) return array();
 		$list = array();
@@ -651,7 +654,7 @@ class ProductTable extends MultilangTable{
     * get first catagory for product
     */
     function getCategory() {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $user = Factory::getUser();
         $groups = implode(',', $user->getAuthorisedViewLevels());
         $adv_query =' AND cat.access IN ('.$groups.')';
@@ -679,8 +682,8 @@ class ProductTable extends MultilangTable{
 
     function getFullQty(){
         if ($this->unlimited) return 1;
-        $db = Factory::getDBO();
-        $query = "select count(*) as countattr, SUM(count) AS qty from `#__jshopping_products_attr` where product_id=".(int)$this->product_id;
+        $db = $this->getDatabase();
+        $query = "select count(*) as countattr, SUM(count) AS qty from `#__jshopping_products_attr` where product_id=".(int)$this->product_id." and publish=1";
         $db->setQuery($query);
         $tmp = $db->loadObject();
         if ($tmp->countattr>0){
@@ -692,10 +695,10 @@ class ProductTable extends MultilangTable{
 
     function getMinimumPrice(){
         $JshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $min_price = $this->getMainPrice();
 
-        $query = "select count(*) as countattr, MIN(price) AS min_price from `#__jshopping_products_attr` where product_id=".(int)$this->product_id;
+        $query = "select count(*) as countattr, MIN(price) AS min_price from `#__jshopping_products_attr` where product_id=".(int)$this->product_id." and publish=1";
         $db->setQuery($query);
         $tmp = $db->loadObject();
         if ($tmp->countattr>0){
@@ -775,6 +778,10 @@ class ProductTable extends MultilangTable{
         }
         if ($JshopConfig->hide_delivery_time_out_of_stock && $qty<=0){
             $this->delivery_times_id = 0;
+        }
+        // a trashed delivery time is not shown and not used for the delivery date
+        if ($this->delivery_times_id && !isset(JSFactory::getAllDeliveryTime()[$this->delivery_times_id])){
+            return 0;
         }
         return $this->delivery_times_id;
     }
@@ -1089,7 +1096,7 @@ class ProductTable extends MultilangTable{
     }
 
     function getReviews($limitstart = 0, $limit = 20) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT * FROM `#__jshopping_products_reviews` WHERE product_id=".(int)$this->product_id." and publish=1 order by review_id desc";
         $db->setQuery($query, $limitstart, $limit);
         $rows = $db->loadObjectList();
@@ -1099,7 +1106,7 @@ class ProductTable extends MultilangTable{
     }
 
     function getReviewsCount(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT count(review_id) FROM `#__jshopping_products_reviews` WHERE product_id=".(int)$this->product_id." and publish=1";
         $db->setQuery($query);
         $row = $db->loadResult();
@@ -1109,7 +1116,7 @@ class ProductTable extends MultilangTable{
     }
 
     function getAverageRating() {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT ROUND(AVG(mark),2) FROM `#__jshopping_products_reviews` WHERE product_id=".(int)$this->product_id." and mark > 0 and publish=1";
         $db->setQuery($query);
         $row = $db->loadResult();
@@ -1265,7 +1272,7 @@ class ProductTable extends MultilangTable{
 	function checkView(&$category, &$user, &$category_id, &$listcategory){
         $obj = $this;
 		Factory::getApplication()->triggerEvent('onBeforeCheckProductPublish', array(&$obj, &$category, &$category_id, &$listcategory));
-		if ($category->category_publish==0 || $this->product_publish==0 || !in_array($this->access, $user->getAuthorisedViewLevels()) || !in_array($category_id, $listcategory)){
+		if ($category->category_publish<1 || $this->product_publish<1 || !in_array($this->access, $user->getAuthorisedViewLevels()) || !in_array($category_id, $listcategory)){
 			return 0;
 		}else{
 			return 1;

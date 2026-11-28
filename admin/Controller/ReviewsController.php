@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -64,9 +64,10 @@ class ReviewsController extends BaseadminController{
             $products_select = HTMLHelper::_('select.genericlist', $products, 'product_id', 'class="form-select" onchange="document.adminForm.submit();" ', 'product_id', 'name', $product_id);
         }
 
-        $total = $reviews_model->getAllReviews($category_id, $product_id, NULL, NULL, $text_search, "count", $id_vendor_cuser, $filter_order, $filter_order_Dir, $filter);
+        $reviews_params = ['category_id' => $category_id, 'product_id' => $product_id, 'text_search' => $text_search, 'vendor_id' => $id_vendor_cuser];
+        $total = $reviews_model->getCountItems($filter, $reviews_params);
         $pagination = new Pagination($total, $limitstart, $limit);
-        $reviews = $reviews_model->getAllReviews($category_id, $product_id, $pagination->limitstart, $pagination->limit, $text_search, "list", $id_vendor_cuser, $filter_order, $filter_order_Dir, $filter);
+        $reviews = $reviews_model->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir], ['limitstart' => $pagination->limitstart, 'limit' => $pagination->limit], $reviews_params);
         
         $filterinput = [];
         $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);

@@ -1,6 +1,6 @@
 <?php
 /**
- * @version      5.5.0 07.06.2024
+ * @version      5.11.0 23.11.2026
  * @author       MAXXmarketing GmbH
  * @package      Jshopping
  * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -24,7 +24,7 @@ class JshoppingorderstatusField extends ListField
 	{
 		$options = [];
 		require_once(JPATH_SITE . '/components/com_jshopping/bootstrap.php');
-		$list = JSFactory::getModel("orders")->getAllOrderStatus();
+		$list = JSFactory::getModel("orderstatus")->getListItems(['publish' => 1, 'current' => $this->value]);
 		
 		$default = $this->element['default'] ?? null;
         if (isset($default) && ((string)$default) === '') {

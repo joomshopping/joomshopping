@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -19,13 +19,18 @@ defined('_JEXEC') or die();
 class ProductlabelsModel extends BaseadminModel{
     
     protected $nameTable = 'productlabel';
+    protected $softDelete = ['table' => '#__jshopping_product_labels', 'key' => 'id', 'field' => 'publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getList($orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-
-    function getList($order = null, $orderDir = null, $filter = []){
-        $db = Factory::getDBO();
+    /**
+     * $filters['publish'] - publish value (1, 0, -1 trash), not set - all except the trash
+     * $filters['active_id'] - id (or array of ids) always listed, e.g. the current value of a select
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $ordering = "name";
         if ($order && $orderDir){
@@ -35,13 +40,34 @@ class ProductlabelsModel extends BaseadminModel{
         if (isset($filter['text_search'])) {
             $where .= " AND (`".$lang->get("name")."` LIKE ".$db->q('%'.$filter['text_search'].'%').")";
         }
-        $query = "SELECT id, image, `".$lang->get("name")."` as name 
+        if (isset($filter['publish'])) {
+            $where_publish = "publish=".(int)$filter['publish'];
+        } else {
+            $where_publish = "publish>=0";
+        }
+        $active_id = array_filter(array_map('intval', (array)($filter['active_id'] ?? [])));
+        if (count($active_id)) {
+            $where_publish = "(".$where_publish." OR id IN (".implode(',', $active_id)."))";
+        }
+        $where .= " AND ".$where_publish;
+        $query = "SELECT id, image, `".$lang->get("name")."` as name, publish 
         FROM `#__jshopping_product_labels`
         WHERE 1 ".$where." 
         ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    public function getCountItems(array $filters = [], array $params = []){
+        return count($this->getListItems($filters));
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getList($order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir]);
     }
     
     function save(array $post, $image = null){
@@ -89,7 +115,9 @@ class ProductlabelsModel extends BaseadminModel{
 		foreach($cid as $id){
             $table = $this->getDefaultTable();
             $table->load($id);
-            @unlink($jshopConfig->image_labels_path."/".Helper::getSafeFileName($productLabel->image));
+            if ($table->image){
+                @unlink($jshopConfig->image_labels_path."/".Helper::getSafeFileName($table->image));
+            }
             $table->delete();			
             if ($msg){
                 $app->enqueueMessage(Text::_('JSHOP_ITEM_DELETED'), 'message');

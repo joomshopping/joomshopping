@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.2 25.04.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -41,10 +41,20 @@ class ProductAttribut2Table extends ShopbaseTable{
     }
     
     function deleteAttributeForProduct(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_products_attr2` WHERE `product_id`=".intval($this->product_id);
         $db->setQuery($query);
         $db->execute();
     }
-    
+
+    public function deleteAttribute($id){
+        $db = $this->getDatabase();
+        $app = Factory::getApplication();
+        $app->triggerEvent('onBeforeDeleteProductAttribut2', array(&$id));
+        $query = "DELETE FROM `#__jshopping_products_attr2` WHERE `id`=".(int)$id;
+        $db->setQuery($query);
+        $db->execute();
+        $app->triggerEvent('onAfterDeleteProductAttribut2', array(&$id));
+    }
+
 }

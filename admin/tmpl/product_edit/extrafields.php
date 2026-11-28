@@ -2,7 +2,7 @@
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.4.2 09.05.2024
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -15,7 +15,10 @@ defined('_JEXEC') or die();
 
     <div class="float-end mt-2 ms-2">
         <input type="text" class="form-control prod_extrafields_search" placeholder="<?php print Text::_('JSHOP_SEARCH')?>">
-        <label><input type="checkbox" class="prod_extrafields_search_hide_unfilled"> <?php print Text::_('JSHOP_HIDE_UNFILLED')?></label>
+        <div class="form-check form-switch mt-1">
+            <input type="checkbox" class="form-check-input prod_extrafields_search_hide_unfilled" role="switch" id="prod_extrafields_search_hide_unfilled">
+            <label class="form-check-label" for="prod_extrafields_search_hide_unfilled"><?php print Text::_('JSHOP_HIDE_UNFILLED')?></label>
+        </div>
         <?php print $this->tmpl_extra_fields_right ?? '';?>
     </div>
 

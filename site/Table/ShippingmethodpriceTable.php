@@ -21,7 +21,7 @@ class ShippingMethodPriceTable extends ShopbaseTable{
     }
     
 	function getPricesWeight($sh_pr_method_id, $id_country, &$cart){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $JshopConfig = JSFactory::getConfig();
 
         $query = "SELECT (sh_pr_weight.shipping_price + sh_pr_weight.shipping_package_price) AS shipping_price, sh_pr_weight.shipping_weight_from, sh_pr_weight.shipping_weight_to, sh_price.shipping_tax_id
@@ -40,7 +40,7 @@ class ShippingMethodPriceTable extends ShopbaseTable{
     }
 
     function getPrices($orderdir = "asc") {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT * FROM `#__jshopping_shipping_method_price_weight` AS sh_price
                   WHERE sh_price.sh_pr_method_id = '" . $db->escape($this->sh_pr_method_id) . "'
                   ORDER BY sh_price.shipping_weight_from ".$orderdir;
@@ -49,7 +49,7 @@ class ShippingMethodPriceTable extends ShopbaseTable{
     }
 
     function getCountries() {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "SELECT sh_country.country_id, countries.`".$lang->get('name')."` as name
                   FROM `#__jshopping_shipping_method_price_countries` AS sh_country
@@ -197,7 +197,7 @@ class ShippingMethodPriceTable extends ShopbaseTable{
     }
     
     function isCorrectMethodForCountry($id_country) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT `sh_method_country_id` FROM `#__jshopping_shipping_method_price_countries` WHERE `country_id` = '".$db->escape($id_country)."' AND `sh_pr_method_id` = '".$db->escape($this->sh_pr_method_id)."'";
         $db->setQuery($query);
         $db->execute();

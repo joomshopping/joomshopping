@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Site\Model;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\CMS\Language\Text;
 defined('_JEXEC') or die();
 
@@ -20,7 +21,7 @@ class ImportexportstartModel{
 	}
 	
 	public function getListStart($time, $filterAlias = '', $id = 0){
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
         $adv_query = '';
         if ($filterAlias){
             $adv_query .= " and `alias`='".$db->escape($filterAlias)."'";

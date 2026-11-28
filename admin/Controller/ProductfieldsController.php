@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -32,19 +32,20 @@ class ProductFieldsController extends BaseadminController{
         $group = $app->getUserStateFromRequest($context.'group', 'group', 0, 'int');
         $category_id = $app->getUserStateFromRequest($context.'category_id', 'category_id', 0, 'int');
         $text_search = $app->getUserStateFromRequest($context.'text_search', 'text_search', '');
-        $fpublish = $app->getUserStateFromRequest($context.'fpublish', 'fpublish', 0, 'int');
+        $ifilter = $app->getUserStateFromRequest($context.'filter', 'filter', [], 'array');
         $fused = $app->getUserStateFromRequest($context.'fused', 'fused', 0, 'int');        
         
         $filter = array("group"=>$group, "text_search"=>$text_search, 'category_id'=>$category_id);
-        if ($fpublish) {
-            $filter['publish'] = $fpublish % 2;
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
         }
         if ($fused ?? 0) {
             $filter['used'] = $fused % 2;
         }
         
         $_productfields = JSFactory::getModel("productfields");
-		$rows = $_productfields->getList(0, $filter_order, $filter_order_Dir, $filter, 1, ['calculate_product_count' => 1]);	    
+		$rows = $_productfields->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir], [], ['printCatName' => 1, 'calculate_product_count' => 1]);	    
         
         $_productfieldvalues = JSFactory::getModel("productfieldvalues");
         $vals = $_productfieldvalues->getAllList(2);
@@ -66,12 +67,13 @@ class ProductFieldsController extends BaseadminController{
 		$lists = array();
         $lists['group'] = HTMLHelper::_('select.genericlist', SelectOptions::getProductFieldGroups(), 'group', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $group);
         $lists['treecategories'] = HTMLHelper::_('select.genericlist', SelectOptions::getCategories(), 'category_id', 'class="form-select" onchange="document.adminForm.submit();"', 'category_id', 'name', $category_id);
-        $lists['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'fpublish', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $fpublish ?? 0);
+        $lists['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
         $lists['used'] = HTMLHelper::_('select.genericlist', SelectOptions::getUsed(), 'fused', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $fused ?? 0);
         $types = $_productfields->getTypes(1);
 
         $view = $this->getView("product_fields", 'html');
         $view->setLayout("list");
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
 		$view->set('lists', $lists);
         $view->set('rows', $rows);
         $view->set('vals', $vals);
@@ -95,9 +97,12 @@ class ProductFieldsController extends BaseadminController{
         $id = $this->input->getInt("id");
         $productfield = JSFactory::getTable('productfield');
         $productfield->load($id);
+        if (!$id){
+            $productfield->publish = 1;
+        }
         
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
         $categories_selected = $productfield->getCategorys();
         $categories = SelectOptions::getCategories(0);
@@ -109,7 +114,7 @@ class ProductFieldsController extends BaseadminController{
         $lists['categories'] = HTMLHelper::_('select.genericlist', $categories, 'category_id[]', 'class="inputbox form-select" size="10" multiple = "multiple"', 'category_id', 'name', $categories_selected);
         $show_deprecated = $productfield->type == 1 ? 1 : 0;
         $lists['type'] = HTMLHelper::_('select.radiolist', SelectOptions::getProductFieldTypes($show_deprecated), 'type', 'class="form-select"', 'id', 'value', $productfield->type);
-        $lists['group'] = HTMLHelper::_('select.genericlist', SelectOptions::getProductFieldGroups('- - -'), 'group', 'class="inputbox form-select"', 'id', 'name', $productfield->group);
+        $lists['group'] = HTMLHelper::_('select.genericlist', SelectOptions::getProductFieldGroups('- - -', 1, $productfield->group), 'group', 'class="inputbox form-select"', 'id', 'name', $productfield->group);
         
         OutputFilter::objectHTMLSafe($productfield, ENT_QUOTES);
 

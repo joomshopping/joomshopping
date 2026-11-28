@@ -2,7 +2,7 @@
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.9.0 01.12.2015
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -21,11 +21,9 @@ defined('_JEXEC') or die();
                 <td>
                     <div class="values_list">
                         <?php foreach($_attr['vals'] as $_val) {?>
-                            <div>                       
-                            <label>
-                                <input type="checkbox" value="<?php echo $_val['id']?>">
-                                <?php echo $_val['name']?> 
-                            </label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="<?php echo $_val['id']?>" id="image_attr_val_<?php echo $_val['id']?>">
+                                <label class="form-check-label" for="image_attr_val_<?php echo $_val['id']?>"><?php echo $_val['name']?></label>
                             </div>
                         <?php } ?>
                     </div>

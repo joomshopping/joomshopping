@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.5.5 01.02.2015
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -16,28 +16,12 @@ defined('_JEXEC') or die();
 
 class LogsModel extends BaseadminModel{
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		$list = $this->getList();
-        usort($list, function($a, $b) use ($orderBy) {
-            if ($orderBy['order'] == 'date') {
-                $i = 1;
-            } else if ($orderBy['order'] == 'size') {
-                $i = 2;
-            } else {
-                $i = 0; // name
-            }
-            if ($orderBy['dir'] == 'desc') {
-                $ret = $b[$i] <=> $a[$i]; 
-            } else { // asc
-                $ret = $a[$i] <=> $b[$i]; 
-            }
-            return $ret;
-        });
-
-        return $list;
-	}
-
-    public function getList(){        
+    /**
+     * list of log files: [name, mtime, size]
+     * $orderBy['order']: name (default), date, size; $orderBy['dir']: asc (default), desc
+     * $params['no_sort'] = 1 - unsorted, in the order of the directory
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
         $jshopConfig = JSFactory::getConfig();
         $list = array();
         $dir = $jshopConfig->log_path;
@@ -50,7 +34,35 @@ class LogsModel extends BaseadminModel{
             }
         }
         closedir($dh);
+        if (!empty($params['no_sort'])) {
+            return $list;
+        }
+        $sortOrder = $orderBy['order'] ?? '';
+        $sortDir = $orderBy['dir'] ?? '';
+        usort($list, function($a, $b) use ($sortOrder, $sortDir) {
+            if ($sortOrder == 'date') {
+                $i = 1;
+            } else if ($sortOrder == 'size') {
+                $i = 2;
+            } else {
+                $i = 0; // name
+            }
+            if ($sortDir == 'desc') {
+                $ret = $b[$i] <=> $a[$i];
+            } else { // asc
+                $ret = $a[$i] <=> $b[$i];
+            }
+            return $ret;
+        });
+
         return $list;
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getList(){
+        return $this->getListItems([], [], [], ['no_sort' => 1]);
     }
     
     public function read($file){

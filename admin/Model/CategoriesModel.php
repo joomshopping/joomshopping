@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 27.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,6 +17,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\Component\Jshopping\Site\Lib\TreeObjectList;
 use Joomla\Component\Jshopping\Site\Lib\UploadFile;
 use Joomla\Component\Jshopping\Site\Lib\ImageLib;
+use Joomla\Component\Jshopping\Site\Helper\File;
 
 defined('_JEXEC') or die();
 
@@ -24,9 +25,10 @@ class CategoriesModel extends BaseadminModel{
     
     protected $nameTable = 'category';
     protected $tableFieldPublish = 'category_publish';
+    protected $softDelete = ['table' => '#__jshopping_categories', 'key' => 'category_id', 'field' => 'category_publish'];
     
     public function getAllList($display=0, $order = null, $orderDir = null, $limit = 0, $limitstart = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $orderby = '`'.$this->_resolveOrderField($order).'`';
         if (isset($orderDir)) {
@@ -48,7 +50,7 @@ class CategoriesModel extends BaseadminModel{
     }
 
     public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []) {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $tablename = '#__jshopping_categories';
 
@@ -80,7 +82,7 @@ class CategoriesModel extends BaseadminModel{
     }
 
     public function getCountItems(array $filters = [], array $params = []) {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $tablename = '#__jshopping_categories';
         $query = $db->getQuery(true);
         $query->select('count(*)');
@@ -91,7 +93,7 @@ class CategoriesModel extends BaseadminModel{
     }
 
     protected function _applyFilters($query, array $filters) {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         if (!empty($filters['text_search'])) {
             $search = $db->quote('%'.$db->escape($filters['text_search']).'%');
@@ -101,6 +103,8 @@ class CategoriesModel extends BaseadminModel{
         }
         if (isset($filters['publish']) && $filters['publish'] !== '') {
             $query->where('category_publish = '.(int)$filters['publish']);
+        } else {
+            $query->where('category_publish >= 0');
         }
         if (isset($filters['category_parent_id']) && $filters['category_parent_id'] !== '') {
             $query->where('category_parent_id = '.(int)$filters['category_parent_id']);
@@ -108,7 +112,7 @@ class CategoriesModel extends BaseadminModel{
     }
 
     function getSubCategories($parentId, $order = 'id', $ordering = 'asc') {
-        $db = Factory::getDBO();        
+        $db = $this->getDatabase();        
         $lang = JSFactory::getLang();
         $orderby = '`'.$this->_resolveOrderField($order).'`';
         $query = "SELECT `".$lang->get('name')."` as name,`".$lang->get('short_description')."` as short_description, category_id, category_publish, ordering, category_image FROM `#__jshopping_categories`
@@ -120,7 +124,7 @@ class CategoriesModel extends BaseadminModel{
     }
     
     function getAllCatCountSubCat() {
-        $db = Factory::getDBO();        
+        $db = $this->getDatabase();        
         $query = "SELECT C.category_id, count(C.category_id) as k FROM `#__jshopping_categories` as C
                    inner join  `#__jshopping_categories` as SC on C.category_id=SC.category_parent_id
                    group by C.category_id";
@@ -135,7 +139,7 @@ class CategoriesModel extends BaseadminModel{
     }
     
     function getAllCatCountProducts(){
-        $db = Factory::getDBO();    
+        $db = $this->getDatabase();    
         $query = "SELECT category_id, count(product_id) as k FROM `#__jshopping_products_to_categories` group by category_id";
         extract(Helper::js_add_trigger(get_defined_vars(), "before"));
         $db->setQuery($query);
@@ -148,7 +152,7 @@ class CategoriesModel extends BaseadminModel{
     }
     
     function deleteCategory($category_id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_categories` WHERE `category_id` = '" . $db->escape($category_id) . "'";
         extract(Helper::js_add_trigger(get_defined_vars(), "before"));
         $db->setQuery($query);
@@ -156,13 +160,15 @@ class CategoriesModel extends BaseadminModel{
     }
     
     function getTreeAllCategories($filter = array(), $order = null, $orderDir = null) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $user = Factory::getUser();
         $lang = JSFactory::getLang();
 
         $query_where = '';
         if (isset($filter['publish'])) {
             $query_where .= " AND  category_publish=".$db->q($filter['publish']);
+        } else {
+            $query_where .= " AND  category_publish>=0";
         }
         $query = "SELECT ordering, category_id, category_parent_id, `".$lang->get('name')."` as name, `".$lang->get('short_description')."` as short_description, `".$lang->get('description')."` as description, category_publish, category_image FROM `#__jshopping_categories`
                   WHERE 1 ".$query_where."
@@ -293,22 +299,34 @@ class CategoriesModel extends BaseadminModel{
         if ($upload->upload()){
             $name = $upload->getName();
             Factory::getApplication()->triggerEvent('onAfterUploadCategoryImage', array(&$post, &$name));
+            $dir = $jshopConfig->image_category_path;
             if ($post['old_image'] && $name!=$post['old_image']){
-                @unlink($jshopConfig->image_category_path."/".Helper::getSafeFileName($post['old_image']));
+                File::deleteImageWithFull($dir, $post['old_image']);
             }
-            @chmod($jshopConfig->image_category_path."/".$name, 0777);
-            
+            @chmod($dir."/".$name, 0777);
+
+            $path_thumb = $dir."/".$name;
+            $path_full = $path_thumb;
+            if ($jshopConfig->image_category_save_full){
+                if (copy($path_thumb, $dir."/full_".$name)){
+                    $path_full = $dir."/full_".$name;
+                    @chmod($path_full, 0777);
+                }else{
+                    Helper::saveToLog("error.log", "SaveCategory - Error copy full image");
+                }
+            }else{
+                @unlink($dir."/full_".$name);
+            }
+
             if ($post['size_im_category'] < 3){
                 if($post['size_im_category'] == 1){
-                    $category_width_image = $jshopConfig->image_category_width; 
+                    $category_width_image = $jshopConfig->image_category_width;
                     $category_height_image = $jshopConfig->image_category_height;
                 }else{
                     $category_width_image = $post['category_width_image'];
                     $category_height_image = $post['category_height_image'];
                 }
 
-                $path_full = $jshopConfig->image_category_path."/".$name;
-                $path_thumb = $jshopConfig->image_category_path."/".$name;
                 if ($category_width_image || $category_height_image){
                     if (!ImageLib::resizeImageMagic($path_full, $category_width_image, $category_height_image, $jshopConfig->image_cut, $jshopConfig->image_fill, $path_thumb, $jshopConfig->image_quality, $jshopConfig->image_fill_color, $jshopConfig->image_interlace)) {
                         JSError::raiseWarning("",Text::_('JSHOP_ERROR_CREATE_THUMBAIL'));
@@ -332,7 +350,7 @@ class CategoriesModel extends BaseadminModel{
     public function getPrepareDataSave($input){
         $jshopConfig = JSFactory::getConfig();
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $_alias = JSFactory::getModel("alias");
         $post = $input->post->getArray();
         foreach($languages as $lang){
@@ -387,11 +405,15 @@ class CategoriesModel extends BaseadminModel{
             }
         }
         if ((!isset($upload_image) || !$upload_image) && $category->category_image && $post['image_name']) {
-            $category->category_image = \Joomla\Component\Jshopping\Site\Helper\File::rename(
+            $old_category_image = $category->category_image;
+            $category->category_image = File::rename(
                 $jshopConfig->image_category_path,
                 $category->category_image,
                 $post['image_name']
             );
+            if ($category->category_image){
+                File::renameFull($jshopConfig->image_category_path, $old_category_image, $category->category_image);
+            }
         }
         $this->_reorderCategory($category);
  
@@ -406,7 +428,7 @@ class CategoriesModel extends BaseadminModel{
     }
     
     function _reorderCategory(&$category) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "UPDATE `#__jshopping_categories` SET `ordering` = ordering + 1
                     WHERE `category_parent_id` = '" . $category->category_parent_id . "' AND `ordering` > '" . $category->ordering . "'";
         $db->setQuery($query);
@@ -421,7 +443,52 @@ class CategoriesModel extends BaseadminModel{
         $currentOrdering = (!$currentOrdering) ? ($rows[count($rows) - 1]->ordering) : ($currentOrdering);
         return (HTMLHelper::_('select.genericlist', $rows,'ordering','class="inputbox form-select"','ordering','name', $currentOrdering));
     }
-    
+
+    // subcategories go to the trash together with the category
+    public function trashList(array $cid, $msg = 1){
+        parent::trashList($this->addSubCategoryIds($cid), $msg);
+    }
+
+    // restores the subcategories and the trashed parents too, so the tree stays complete
+    public function restoreList(array $cid, $msg = 1){
+        $cid = $this->addSubCategoryIds($this->getTrashedIds($cid));
+        $db = $this->getDatabase();
+        $parents = $db->setQuery("SELECT category_id, category_parent_id FROM `#__jshopping_categories`")->loadAssocList('category_id', 'category_parent_id');
+        foreach($cid as $id){
+            $parent_id = (int)($parents[$id] ?? 0);
+            $i = 0;
+            while ($parent_id && $i < 1000){
+                $cid[] = $parent_id;
+                $parent_id = (int)($parents[$parent_id] ?? 0);
+                $i++;
+            }
+        }
+        parent::restoreList(array_values(array_unique($cid)), $msg);
+    }
+
+    protected function addSubCategoryIds(array $cid){
+        $cid = array_map('intval', $cid);
+        $db = $this->getDatabase();
+        $list = $db->setQuery("SELECT category_id, category_parent_id FROM `#__jshopping_categories`")->loadObjectList();
+        $children = [];
+        foreach($list as $v){
+            $children[(int)$v->category_parent_id][] = (int)$v->category_id;
+        }
+        $res = [];
+        $stack = $cid;
+        while (count($stack)){
+            $id = array_pop($stack);
+            if (in_array($id, $res)){
+                continue;
+            }
+            $res[] = $id;
+            foreach($children[$id] ?? [] as $child){
+                $stack[] = $child;
+            }
+        }
+        return $res;
+    }
+
     public function deleteList(array $cid, $msg = 1){
         $jshopConfig = JSFactory::getConfig();
         $app = Factory::getApplication();
@@ -440,7 +507,7 @@ class CategoriesModel extends BaseadminModel{
                 continue;
             }
             $this->deleteCategory($value);
-            @unlink($jshopConfig->image_category_path.'/'.Helper::getSafeFileName($category->category_image));            
+            File::deleteImageWithFull($jshopConfig->image_category_path, $category->category_image);
             if ($msg){
                 $app->enqueueMessage(sprintf(Text::_('JSHOP_CATEGORY_DELETED'), $name_category), 'message');
             }
@@ -465,7 +532,7 @@ class CategoriesModel extends BaseadminModel{
         $jshopConfig = JSFactory::getConfig();
         $category = JSFactory::getTable("category", "jshop");
         $category->load($id);
-        @unlink($jshopConfig->image_category_path.'/'.Helper::getSafeFileName($category->category_image));
+        File::deleteImageWithFull($jshopConfig->image_category_path, $category->category_image);
         $category->category_image = "";
         $category->store();
     }
@@ -477,7 +544,7 @@ class CategoriesModel extends BaseadminModel{
         if (empty($ids)) {
             return [];
         }
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $nameField = '`' . $lang->get('name') . '`';
         $result = [];

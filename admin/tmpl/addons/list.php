@@ -1,6 +1,6 @@
 <?php 
 /**
-* @version      5.10.0 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -26,6 +26,11 @@ $i=0;
 
         <div class="js-filters">
             <?php print $this->tmp_html_filter ?? ''?>
+            <?php if ($this->filterinput['extension']) {?>
+            <div>
+                <?php print $this->filterinput['extension']?>
+            </div>
+            <?php }?>
             <div>
                 <?php print $this->filterinput['publish']?>
             </div>
@@ -43,13 +48,13 @@ $i=0;
             <?php print $this->tmp_html_filter_end ?? ''?>      
         </div>
 
-        <?php if (count($rows) > 0) {?>
+        <?php if (count($rows) > 0 || count($this->modules) || count($this->plugins)) {?>
         <table class="table table-striped">
             <thead>
                 <tr>
                     <th class="title" width="10">#</th>
                     <th width="10">
-                        <input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)">
+                        <input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)">
                     </th>
                     <th align="left">
                         <?php echo Text::_('JSHOP_TITLE')?>
@@ -169,10 +174,11 @@ $i=0;
                 </td>
             </tr>
             <?php $i++;}?>
+            <?php $num = $i; $ext_rows = array_merge($this->modules, $this->plugins); include(__DIR__."/list_extensions.php");?>
         </table>
         <?php }?>
 
-        <?php if ($this->config->disable_admin['addons_catalog'] == 0 && $count < 5) {?>
+        <?php if ($this->config->disable_admin['addons_catalog'] == 0 && $count < 5 && in_array($this->extension, ['', 'addons'])) {?>
             <div class="text-center mt-3">
                 <a class="btn btn-success" href="index.php?option=com_jshopping&controller=addonscatalog">
                     <span class="icon-folder" aria-hidden="true"></span>

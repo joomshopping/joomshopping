@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.3.2 15.09.2018
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,16 +18,18 @@ class UserGroupTable extends ShopbaseTable{
     }
      
     function getDefaultUsergroup(){
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $query = "SELECT `usergroup_id` FROM `#__jshopping_usergroups` WHERE `usergroup_is_default`= '1'";
         $db->setQuery($query);
         return $db->loadResult();
     }
     
-    function getList(){
-        $db = Factory::getDBO();
+    // $publish: 1 - only published, 0 - all except the trash
+    function getList($publish = 0){
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
-        $query = "SELECT *, `".$lang->get("name")."` as name, `".$lang->get("description")."` as description FROM `#__jshopping_usergroups`";
+        $where = $publish ? "publish = 1" : "publish >= 0";
+        $query = "SELECT *, `".$lang->get("name")."` as name, `".$lang->get("description")."` as description FROM `#__jshopping_usergroups` WHERE ".$where;
         $db->setQuery($query);
         $list = $db->loadObjectList();
         foreach($list as $k=>$v){

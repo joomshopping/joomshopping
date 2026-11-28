@@ -147,10 +147,10 @@ input.wide2, select.wide2, textarea.wide2, td .form-control.wide2, .inputbox.wid
     width:400px;
 	max-width: 100%;
 }
-.input-inline input, .input-inline select{
+.input-inline input:not(.form-check-input), .input-inline select{
     margin:0px !important;
 }
-.jshop_edit div.current select, .jshop_edit div.current input{
+.jshop_edit div.current select, .jshop_edit div.current input:not(.form-check-input){
     margin: 0px;
     float: none;
 }
@@ -313,6 +313,15 @@ span.icon-32-jshop_panel{
 table.admintable td.key{
     width: 180px;
 }
+/* configuration pages: wider labels (with the help icon) */
+form[action$="controller=config"]:not(.jshopfieldregister) table.admintable td.key{
+    width: 320px !important;
+}
+@media (max-width: 767.98px){
+    form[action$="controller=config"]:not(.jshopfieldregister) table.admintable td.key{
+        width: auto !important;
+    }
+}
 .helpbox{
     border-top: 1px solid #999;
     border-bottom: 1px solid #999;
@@ -440,7 +449,7 @@ div#element-box .jssubmenu div.m {
 .table.table-dependent-attribute td a{
     font-size: 0.9rem;
 }
-.table.table-dependent-attribute input{
+.table.table-dependent-attribute input:not(.form-check-input){
     font-size: 0.9rem;
     width: 85px;
     padding-left: 3px;
@@ -450,7 +459,7 @@ div#element-box .jssubmenu div.m {
     font-size: 0.9rem;
     padding-left: 5px;
 }
-.table.table-dependent-attribute input[type="checkbox"]{
+.table.table-dependent-attribute input[type="checkbox"]:not(.form-check-input){
     width: auto;
 }
 .table .inputordering{
@@ -771,3 +780,6 @@ a.no_blank[target="_blank"]:before{
       transform: rotate(360deg);
     }
 }
+.jshop_stat_cards .jshop_stat_icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;font-size:1.2rem;flex-shrink:0;}
+.jshop_stat_cards .jshop_stat_title{font-weight:600;line-height:1.3;margin-bottom:.35rem;overflow-wrap:anywhere;}
+.jshop_stat_cards{clear:both;}

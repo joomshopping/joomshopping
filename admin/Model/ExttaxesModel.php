@@ -42,7 +42,7 @@ class ExtTaxesModel extends BaseadminModel{
     }
     
     public function deleteList(array $cid, $msg = 1){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $app = Factory::getApplication();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveExtTax', array(&$cid));

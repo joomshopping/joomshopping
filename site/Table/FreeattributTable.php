@@ -19,7 +19,7 @@ class FreeAttributTable extends MultilangTable{
     
     function getAll() {
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $query = "SELECT id, `".$lang->get("name")."` as name, required, ordering FROM `#__jshopping_free_attr` ORDER BY `ordering`";
         $db->setQuery($query);
         return $db->loadObJectList();
@@ -28,7 +28,7 @@ class FreeAttributTable extends MultilangTable{
     function getAllNames(){
         $rows = array();
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $query = "SELECT id, `".$lang->get("name")."` as name FROM `#__jshopping_free_attr` ORDER BY `ordering`";
         $db->setQuery($query);
         $list = $db->loadObJectList();        

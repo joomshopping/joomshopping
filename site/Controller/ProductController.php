@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -297,7 +297,7 @@ class ProductController extends BaseController{
         $file->load($media_id);
         $product = JSFactory::getTable('product');
         $product->load((int)$file->product_id);
-        $access = $file->id && $file->demo != '' && $product->product_id && $product->product_publish
+        $access = $file->id && $file->demo != '' && $product->product_id && $product->product_publish == 1
             && in_array($product->access, Factory::getUser()->getAuthorisedViewLevels());
         Factory::getApplication()->triggerEvent('onBeforeShowMediaCheckAccess', array(&$access, &$file, &$product));
         if (!$access){

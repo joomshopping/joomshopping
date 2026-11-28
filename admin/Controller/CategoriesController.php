@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -44,8 +44,9 @@ class CategoriesController extends BaseadminController{
         if ($ifilter['text_search'] ?? '') {
             $filter['text_search'] = $ifilter['text_search'];
         }
-        if ($ifilter['publish'] ?? 0) {
-            $filter['publish'] = $ifilter['publish'] % 2;
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
         }
         $_categories = JSFactory::getModel("Categories");
 
@@ -69,7 +70,7 @@ class CategoriesController extends BaseadminController{
         $countproducts = $_categories->getAllCatCountProducts();
 
         $filterinput = [];
-        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
 
         foreach ($rows as $category) {
             $category->tmp_html_col_after_title = "";
@@ -92,6 +93,7 @@ class CategoriesController extends BaseadminController{
         $view->tmp_html_col_after_td_foot = "";
         $view->tmp_html_end = "";
         $view->dtype = $dtype;
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
         $view->config = $jshopConfig;
         Factory::getApplication()->triggerEvent('onBeforeDisplayListCategoryView', array(&$view));
         $view->displayList();
@@ -104,7 +106,7 @@ class CategoriesController extends BaseadminController{
         $category->load($cid);
         
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
 
         OutputFilter::objectHTMLSafe($category, ENT_QUOTES);

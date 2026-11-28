@@ -5,7 +5,7 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -36,12 +36,15 @@ $current_fields=$this->current_fields;
         <tr>
             <th class="key">
                 &nbsp;
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_REGISTER', Text::_('JSHOP_REGISTER'))?>
             </th>
             <th style="padding-right: 5px">
                 <?php echo Text::_('JSHOP_DISPLAY')?>
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_DISPLAY', Text::_('JSHOP_DISPLAY'))?>
             </th>
             <th>
                 <?php echo Text::_('JSHOP_REQUIRE')?>
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_REQUIRE', Text::_('JSHOP_REQUIRE'))?>
             </th>
         </tr>
         <?php foreach($fields['register'] as $field){?>
@@ -52,8 +55,8 @@ $current_fields=$this->current_fields;
                 
                 ?>
             </td>
-            <td align="center"><input type="checkbox" name="field[register][<?php print $field?>][display]" class="inputbox" value="1" <?php if (isset($current_fields['register'][$field]['display']) && $current_fields['register'][$field]['display']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['register'])){?>disabled="disabled"<?php }?> /></td>
-            <td align="center"><input type="checkbox" name="field[register][<?php print $field?>][require]" class="inputbox" value="1" <?php if (isset($current_fields['register'][$field]['require']) && $current_fields['register'][$field]['require']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['register'])){?>disabled="disabled"<?php }?> /></td>
+            <td align="center"><input type="checkbox" name="field[register][<?php print $field?>][display]" class="form-check-input" value="1" <?php if (isset($current_fields['register'][$field]['display']) && $current_fields['register'][$field]['display']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['register'])){?>disabled="disabled"<?php }?> /></td>
+            <td align="center"><input type="checkbox" name="field[register][<?php print $field?>][require]" class="form-check-input" value="1" <?php if (isset($current_fields['register'][$field]['require']) && $current_fields['register'][$field]['require']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['register'])){?>disabled="disabled"<?php }?> /></td>
         </tr>
         <?php } ?>
 
@@ -70,12 +73,15 @@ $current_fields=$this->current_fields;
         <tr>
             <th class="key">
                 &nbsp;
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_ADDRESS', Text::_('JSHOP_CHECKOUT_ADDRESS'))?>
             </th>
             <th style="padding-right: 5px">
                 <?php echo Text::_('JSHOP_DISPLAY')?>
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_DISPLAY', Text::_('JSHOP_DISPLAY'))?>
             </th>
             <th>
                 <?php echo Text::_('JSHOP_REQUIRE')?>
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_REQUIRE', Text::_('JSHOP_REQUIRE'))?>
             </th>
         </tr>
         <?php 
@@ -96,8 +102,8 @@ $current_fields=$this->current_fields;
                 print Text::_("JSHOP_FIELD_".strtoupper($field_c));        
                 ?>
             </td>
-            <td align="center"><input type="checkbox" name="field[address][<?php print $field?>][display]" class="inputbox" value="1" <?php if (isset($current_fields['address'][$field]['display']) && $current_fields['address'][$field]['display']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['address'])){?>disabled="disabled"<?php }?> /></td>
-            <td align="center"><input type="checkbox" name="field[address][<?php print $field?>][require]" class="inputbox" value="1" <?php if (isset($current_fields['address'][$field]['require']) && $current_fields['address'][$field]['require']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['address'])){?>disabled="disabled"<?php }?> /></td>
+            <td align="center"><input type="checkbox" name="field[address][<?php print $field?>][display]" class="form-check-input" value="1" <?php if (isset($current_fields['address'][$field]['display']) && $current_fields['address'][$field]['display']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['address'])){?>disabled="disabled"<?php }?> /></td>
+            <td align="center"><input type="checkbox" name="field[address][<?php print $field?>][require]" class="form-check-input" value="1" <?php if (isset($current_fields['address'][$field]['require']) && $current_fields['address'][$field]['require']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['address'])){?>disabled="disabled"<?php }?> /></td>
         </tr>
         <?php } ?>
 
@@ -114,12 +120,15 @@ $current_fields=$this->current_fields;
         <tr>
             <th class="key">
                 &nbsp;
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_EDITACCOUNT', Text::_('JSHOP_EDIT_ACCOUNT'))?>
             </th>
             <th style="padding-right: 5px">
                 <?php echo Text::_('JSHOP_DISPLAY')?>
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_DISPLAY', Text::_('JSHOP_DISPLAY'))?>
             </th>
             <th>
                 <?php echo Text::_('JSHOP_REQUIRE')?>
+                <?php print HelperAdmin::helpPopup('JSHOP_HELP_FIELDREGISTER_REQUIRE', Text::_('JSHOP_REQUIRE'))?>
             </th>
         </tr>
         <?php 
@@ -140,8 +149,8 @@ $current_fields=$this->current_fields;
                 print  Text::_("JSHOP_FIELD_".strtoupper($field_c));        
                 ?>
             </td>
-            <td align="center"><input type="checkbox" name="field[editaccount][<?php print $field?>][display]" class="inputbox" value="1" <?php if (isset($current_fields['editaccount'][$field]['display']) && $current_fields['editaccount'][$field]['display']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['editaccount'])){?>disabled="disabled"<?php }?> /></td>
-            <td align="center"><input type="checkbox" name="field[editaccount][<?php print $field?>][require]" class="inputbox" value="1" <?php if (isset($current_fields['editaccount'][$field]['require']) && $current_fields['editaccount'][$field]['require']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['editaccount'])){?>disabled="disabled"<?php }?> /></td>
+            <td align="center"><input type="checkbox" name="field[editaccount][<?php print $field?>][display]" class="form-check-input" value="1" <?php if (isset($current_fields['editaccount'][$field]['display']) && $current_fields['editaccount'][$field]['display']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['editaccount'])){?>disabled="disabled"<?php }?> /></td>
+            <td align="center"><input type="checkbox" name="field[editaccount][<?php print $field?>][require]" class="form-check-input" value="1" <?php if (isset($current_fields['editaccount'][$field]['require']) && $current_fields['editaccount'][$field]['require']) echo 'checked="checked"';?> <?php if (in_array($field, $this->fields_sys['editaccount'])){?>disabled="disabled"<?php }?> /></td>
         </tr>
         <?php } ?>
         <?php $pkey="etemplatevar";if ($this->$pkey){print $this->$pkey;}?>

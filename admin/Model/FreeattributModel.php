@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.1 29.03.2025
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,22 +17,16 @@ defined('_JEXEC') or die();
 
 class FreeAttributModel extends BaseadminModel{
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAll($orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-    
-    function getNameAttrib($id) {
-        $db = Factory::getDBO();
-        $lang = JSFactory::getLang();
-        $query = "SELECT `".$lang->get("name")."` as name FROM `#__jshopping_free_attr` WHERE id = '".$db->escape($id)."'";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
-        $db->setQuery($query);
-        return $db->loadResult();
-    }
+    protected $softDelete = ['table' => '#__jshopping_free_attr', 'key' => 'id', 'field' => 'publish'];
 
-    function getAll($order = null, $orderDir = null, $filter = []) {
+    // without $filters['publish'] trashed items are excluded, $filters['show_trash'] = 1 - include them
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase();
         $ordering = 'ordering';
         if ($order && $orderDir){
             $ordering = $order." ".$orderDir;
@@ -44,14 +38,32 @@ class FreeAttributModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $where .= " AND publish=".$db->q($filter['publish']);
+        }elseif (!($filter['show_trash'] ?? 0)) {
+            $where .= " AND publish>=0";
         }
-        $query = "SELECT id, `".$lang->get("name")."` as name, ordering, required, publish 
-            FROM `#__jshopping_free_attr` 
+        $query = "SELECT id, `".$lang->get("name")."` as name, ordering, required, publish
+            FROM `#__jshopping_free_attr`
             WHERE 1 ".$where."
             ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
-        $db->setQuery($query);        
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAll'));
+        $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    function getNameAttrib($id) {
+        $db = $this->getDatabase();
+        $lang = JSFactory::getLang();
+        $query = "SELECT `".$lang->get("name")."` as name FROM `#__jshopping_free_attr` WHERE id = '".$db->escape($id)."'";
+        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        $db->setQuery($query);
+        return $db->loadResult();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAll($order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir]);
     }
     
     public function save(array $post){
@@ -73,7 +85,7 @@ class FreeAttributModel extends BaseadminModel{
     
     public function deleteList(array $cid = array(), $msg = 1){
         $app = Factory::getApplication();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveFreeAtribut', array(&$cid));
 		foreach($cid as $id){            

@@ -20,7 +20,7 @@ class CouponTable extends ShopbaseTable{
     }
     
     function getExistCode(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT `coupon_id` FROM `#__jshopping_coupons`
                   WHERE `coupon_code` = '" . $db->escape($this->coupon_code) . "' AND `coupon_id` <> '" . $db->escape($this->coupon_id) . "'";
 		extract(Helper::Js_add_trigger(get_defined_vars(), "query"));
@@ -31,7 +31,7 @@ class CouponTable extends ShopbaseTable{
     
     function getEnableCode($code){
         $JshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         if (!$JshopConfig->use_rabatt_code) {
             $this->error = Text::_('JSHOP_RABATT_NON_SUPPORT');
             return 0;
@@ -79,7 +79,7 @@ class CouponTable extends ShopbaseTable{
     }
 
     public function getIdFromCode($code){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT coupon_id FROM `#__jshopping_coupons` WHERE coupon_code = '".$db->escape($code)."'";
 		extract(Helper::Js_add_trigger(get_defined_vars(), "query"));
         $db->setQuery($query);

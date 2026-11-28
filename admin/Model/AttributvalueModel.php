@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -19,21 +19,27 @@ defined('_JEXEC') or die();
 class AttributValueModel extends BaseadminModel{
     
     protected $tableFieldOrdering = 'value_ordering';
+    protected $softDelete = ['table' => '#__jshopping_attr_values', 'key' => 'value_id', 'field' => 'publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []) {
-		return $this->getAllValues($filters['attr_id'] ?? null, $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-    
     function getNameValue($value_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "SELECT `".$lang->get("name")."` as name FROM `#__jshopping_attr_values` WHERE value_id = '".$db->escape($value_id)."'";
         $db->setQuery($query);        
         return $db->loadResult();
     }
 
-    function getAllValues($attr_id = null, $order = null, $orderDir = null, $filter = [], $params = []) {
-        $db = Factory::getDBO(); 
+    /**
+     * $filters: attr_id, text_search, publish (without it trashed values are excluded), used
+     * $params: attr_id (replaces $filters['attr_id']), show_trash (1 - include the trash), calculate_product_count
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $attr_id = array_key_exists('attr_id', $params) ? $params['attr_id'] : ($filters['attr_id'] ?? null);
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit);
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $ordering = 'value_ordering, value_id';
         if ($order && $orderDir){
@@ -49,11 +55,13 @@ class AttributValueModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $where .= ' AND publish='.$db->q($filter['publish']);
+        }elseif (!($params['show_trash'] ?? 0)) {
+            $where .= ' AND publish>=0';
         }
         $query = "SELECT value_id, image, `".$lang->get("name")."` as name, attr_id, value_ordering, publish
         FROM `#__jshopping_attr_values` where 1 ".$where."
         ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllValues'));
         $db->setQuery($query);
         $rows = $db->loadObjectList();
         if ($params['calculate_product_count'] ?? 0) {
@@ -72,7 +80,16 @@ class AttributValueModel extends BaseadminModel{
         }
         return $rows;
     }
-    
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllValues($attr_id = null, $order = null, $orderDir = null, $filter = [], $params = []){
+        $params = (array)$params;
+        $params['attr_id'] = $attr_id;
+        return $this->getListItems((array)$filter, ['order' => $order, 'dir' => $orderDir], [], $params);
+    }
+
     /**
     * get All Atribute value
     * @param $resulttype (0 - ObjectList, 1 - array {id->name}, 2 - array(id->object) )
@@ -80,7 +97,7 @@ class AttributValueModel extends BaseadminModel{
     * @param mixed $resulttype
     */
     function getAllAttributeValues($resulttype=0, $publish = null){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         if (isset($publish)) {
             $adv_query = " WHERE `publish`=".$db->q($publish);
@@ -163,7 +180,7 @@ class AttributValueModel extends BaseadminModel{
 	}
 	
 	public function deleteAttributeValue($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "DELETE FROM `#__jshopping_attr_values` WHERE `value_id` = '".$db->escape($id)."'";
 		$db->setQuery($query);
 		$db->execute();
@@ -177,7 +194,7 @@ class AttributValueModel extends BaseadminModel{
 	}
 	
 	public function getImage($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "SELECT image FROM `#__jshopping_attr_values` WHERE value_id ='".$db->escape($id)."'";
 		$db->setQuery($query);
 		return $db->loadResult();
@@ -189,7 +206,7 @@ class AttributValueModel extends BaseadminModel{
 	}
 	
 	public function deleteProductAttributeValueDependent($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$attributValue = JSFactory::getTable('attributValue');
 		$attributValue->load($id);
 		$attr_id = $attributValue->attr_id;
@@ -202,7 +219,7 @@ class AttributValueModel extends BaseadminModel{
 	}
 	
 	public function deleteProductAttributeValueNotDependent($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "delete from `#__jshopping_products_attr2` where `attr_value_id` = '".$db->escape($id)."'";
 		$db->setQuery($query);
 		$db->execute();
@@ -233,7 +250,7 @@ class AttributValueModel extends BaseadminModel{
 	public function getProductCount($attr_id, $value_id) {
 		$attribut = JSFactory::getTable('attribut');
 		$attribut->load($attr_id);
-		$db = Factory::getDbo();
+		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
 		if($attribut->independent){
 			$query->select('COUNT(DISTINCT ' . $db->quoteName('product_id') . ')')
@@ -251,7 +268,7 @@ class AttributValueModel extends BaseadminModel{
 	}
 
     public function getListRaw($attr_id, $db_filed_select = '*') {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select($db_filed_select)
             ->from($db->qn('#__jshopping_attr_values'))
@@ -262,7 +279,7 @@ class AttributValueModel extends BaseadminModel{
     }
 
     public function getIdByNames($attr_id, $names) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select($db->qn('value_id'))
             ->from($db->qn('#__jshopping_attr_values'))
@@ -305,7 +322,7 @@ class AttributValueModel extends BaseadminModel{
     }
 
     public function updateAllProductsValue($attr_id, $old_val_id, $new_val_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $field = 'attr_'.(int)$attr_id;
         $columns = $db->getTableColumns('#__jshopping_products_attr');
         if (isset($columns[$field])) {

@@ -85,7 +85,7 @@ class UserMailActivationModel  extends MailModel{
     }
     
     public function getListAdminUserSendEmail(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = 'SELECT name, email, sendEmail FROM `#__users` WHERE sendEmail=1 AND block=0';
         $db->setQuery( $query );
         return $db->loadObjectList();

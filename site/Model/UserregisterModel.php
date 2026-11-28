@@ -203,7 +203,7 @@ class UserregisterModel  extends UserbaseModel{
         if (!$this->user_joomla_id){
             throw new \Exception('Error jshopUserregister->user_joomla_id');
         }
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $this->user->user_id = $this->user_joomla_id;		
         $this->user->number =  $this->user->getNewUserNumber();        
         if (!$db->insertObject($this->user->getTableName(), $this->user, $this->user->getKeyName())){

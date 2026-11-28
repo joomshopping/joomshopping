@@ -5,7 +5,7 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 27.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -31,10 +31,10 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key" style="width:200px;">
       <?php echo Text::_('JSHOP_IMAGE_CATEGORY_WIDTH')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_CATEGORY_WIDTH', Text::_('JSHOP_IMAGE_CATEGORY_WIDTH'))?>
     </td>
     <td>
       <input type="text" name="image_category_width" class = "form-control" id="image_category_width" value ="<?php echo $jshopConfig->image_category_width?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO')) ?>
     </td>
     <td>
     </td>
@@ -42,10 +42,38 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_CATEGORY_HEIGHT')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_CATEGORY_HEIGHT', Text::_('JSHOP_IMAGE_CATEGORY_HEIGHT'))?>
     </td>
     <td>
       <input type="text" name="image_category_height" class = "form-control" id="image_category_height" value ="<?php echo $jshopConfig->image_category_height?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO')) ?>
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td class="key">
+      <?php echo Text::_('JSHOP_IMAGE_CATEGORY_SAVE_FULL')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_CATEGORY_SAVE_FULL', Text::_('JSHOP_IMAGE_CATEGORY_SAVE_FULL'))?>
+    </td>
+    <td>
+      <input type="hidden" name="image_category_save_full" value="0">
+      <div class="form-check form-switch">
+        <input role="switch" type="checkbox" name="image_category_save_full" class="form-check-input" id="image_category_save_full" value="1" <?php if ($jshopConfig->image_category_save_full) echo 'checked="checked"';?> />
+      </div>
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td class="key">
+      <?php echo Text::_('JSHOP_IMAGE_MANUFACTURER_SAVE_FULL')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_MANUFACTURER_SAVE_FULL', Text::_('JSHOP_IMAGE_MANUFACTURER_SAVE_FULL'))?>
+    </td>
+    <td>
+      <input type="hidden" name="image_manufacturer_save_full" value="0">
+      <div class="form-check form-switch">
+        <input role="switch" type="checkbox" name="image_manufacturer_save_full" class="form-check-input" id="image_manufacturer_save_full" value="1" <?php if ($jshopConfig->image_manufacturer_save_full) echo 'checked="checked"';?> />
+      </div>
     </td>
     <td>
     </td>
@@ -54,10 +82,10 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_PRODUCT_THUMB_WIDTH')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_PRODUCT_WIDTH', Text::_('JSHOP_IMAGE_PRODUCT_THUMB_WIDTH'))?>
     </td>
     <td>
       <input type="text" name="image_product_width" class = "form-control" id="image_product_width" value ="<?php echo $jshopConfig->image_product_width?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO')) ?>
     </td>
     <td>
     </td>
@@ -65,29 +93,29 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_PRODUCT_THUMB_HEIGHT')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_PRODUCT_HEIGHT', Text::_('JSHOP_IMAGE_PRODUCT_THUMB_HEIGHT'))?>
     </td>
     <td>
       <input type="text" name="image_product_height" class = "form-control" id="image_product_height" value ="<?php echo $jshopConfig->image_product_height?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO')) ?>
     </td>
   </tr>
   <tr><td></td></tr>
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_PRODUCT_FULL_WIDTH')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_PRODUCT_FULL_WIDTH', Text::_('JSHOP_IMAGE_PRODUCT_FULL_WIDTH'))?>
     </td>
     <td>
       <input type="text" name="image_product_full_width" class = "form-control" id="image_product_full_width" value ="<?php echo $jshopConfig->image_product_full_width?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO')) ?>
     </td>
   </tr>
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_PRODUCT_FULL_HEIGHT')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_PRODUCT_FULL_HEIGHT', Text::_('JSHOP_IMAGE_PRODUCT_FULL_HEIGHT'))?>
     </td>
     <td>
       <input type="text" name="image_product_full_height" class = "form-control" id="image_product_full_height" value ="<?php echo $jshopConfig->image_product_full_height?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO'));?>
     </td>
     <td>
     </td>
@@ -96,19 +124,19 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_PRODUCT_ORIGINAL_WIDTH')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_PRODUCT_ORIGINAL_WIDTH', Text::_('JSHOP_IMAGE_PRODUCT_ORIGINAL_WIDTH'))?>
     </td>
     <td>
       <input type="text" name="image_product_original_width" class = "form-control" value="<?php echo $jshopConfig->image_product_original_width?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO'));?>
     </td>
   </tr>
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_PRODUCT_ORIGINAL_HEIGHT')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_PRODUCT_ORIGINAL_HEIGHT', Text::_('JSHOP_IMAGE_PRODUCT_ORIGINAL_HEIGHT'))?>
     </td>
     <td>
       <input type="text" name="image_product_original_height" class = "form-control" value="<?php echo $jshopConfig->image_product_original_height?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO'));?>
     </td>
     <td>
     </td>
@@ -116,6 +144,7 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_IMAGE_RESIZE_TYPE')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_RESIZE_TYPE', Text::_('JSHOP_IMAGE_RESIZE_TYPE'))?>
     </td>
     <td>
       <?php print $this->select_resize_type;?>
@@ -127,6 +156,7 @@ HTMLHelper::_('bootstrap.tooltip');
 <tr>
     <td class="key">
         <?php echo Text::_('JSHOP_OC_image_quality')?>
+        <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_QUALITY', Text::_('JSHOP_OC_image_quality'))?>
     </td>
     <td>
         <input type="text" name="image_quality" class = "form-control" value ="<?php echo $jshopConfig->image_quality?>" />
@@ -136,6 +166,7 @@ HTMLHelper::_('bootstrap.tooltip');
 <tr>
     <td class="key">
         <?php echo Text::_('JSHOP_OC_image_fill_color')?>
+        <?php print HelperAdmin::helpPopup('JSHOP_HELP_IMAGE_FILL_COLOR', Text::_('JSHOP_OC_image_fill_color'))?>
     </td>
     <td>
       <?php print $this->image_fill_colors;?>
@@ -154,6 +185,7 @@ HTMLHelper::_('bootstrap.tooltip');
 <tr>
     <td class="key" style="width:200px;">
       <?php echo Text::_('JSHOP_VIDEO_PRODUCT_WIDTH')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_VIDEO_PRODUCT_WIDTH', Text::_('JSHOP_VIDEO_PRODUCT_WIDTH'))?>
     </td>
     <td>
       <input type="text" name="video_product_width" class = "form-control" value ="<?php echo $jshopConfig->video_product_width?>" />      
@@ -162,6 +194,7 @@ HTMLHelper::_('bootstrap.tooltip');
 <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_VIDEO_PRODUCT_HEIGHT')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_VIDEO_PRODUCT_HEIGHT', Text::_('JSHOP_VIDEO_PRODUCT_HEIGHT'))?>
     </td>
     <td>
       <input type="text" name="video_product_height" class = "form-control" value ="<?php echo $jshopConfig->video_product_height?>" />
@@ -170,10 +203,10 @@ HTMLHelper::_('bootstrap.tooltip');
 <tr>
     <td class="key">
       <?php echo Text::_('JSHOP_VIDEO_HTML5_TYPE')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_VIDEO_HTML5_TYPE', Text::_('JSHOP_VIDEO_HTML5_TYPE'))?>
     </td>
     <td>
       <input type="text" name="video_html5_type" class = "form-control" value ="<?php echo $jshopConfig->video_html5_type?>" />
-      <?php echo HelperAdmin::tooltip("video/mp4, video/webm, video/ogg");?>
     </td>    
 </tr>
 

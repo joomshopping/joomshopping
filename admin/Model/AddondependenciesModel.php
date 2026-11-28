@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 24.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -25,12 +25,10 @@ class AddondependenciesModel extends BaseadminModel{
     const ERROR_NO_API_KEY = 2;
     const ERROR_NOT_PURCHASED = 3;
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []) {
-		return $this->getList($filters);
-	}
-
-    public function getList($filter = []){
-        $db = Factory::getDbo();
+    // $filters: installed, alias, parent, required
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $filter = $filters;
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select('*');
         $query->from($db->qn('#__jshopping_addons_dependencies'));
@@ -50,8 +48,15 @@ class AddondependenciesModel extends BaseadminModel{
         return $db->loadObjectList();
     }
 
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getList($filter = []){
+        return $this->getListItems((array)$filter);
+    }
+
     public function deleteByParent($parent, $required = null) {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->delete($db->qn('#__jshopping_addons_dependencies'));
         $query->where($db->qn('parent')."=".$db->q($parent));
@@ -65,7 +70,7 @@ class AddondependenciesModel extends BaseadminModel{
     public function autoInstallAll($msg = 1){
         Factory::getLanguage()->load('com_installer');
         $this->systemAddonsCheck();
-        $list = $this->getList(['installed' => 0]);
+        $list = $this->getListItems(['installed' => 0]);
         foreach($list as $item) {
             if ($this->checkInstall($item->alias, $item->version)) {
                 Helper::saveToLog("install_dep.log", 'checkinstall ok '.$item->alias." ".$item->version);
@@ -315,7 +320,7 @@ class AddondependenciesModel extends BaseadminModel{
     }
 
     public function saveDisplayCount($id) {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->update($db->qn('#__jshopping_addons_dependencies'));
         $query->set($db->qn('display_count')." = ".$db->qn('display_count')." + 1");

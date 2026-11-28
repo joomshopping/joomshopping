@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -39,14 +39,15 @@ class PaymentsController extends BaseadminController{
         if ($ifilter['text_search'] ?? '') {
             $filter['text_search'] = $ifilter['text_search'];
         }
-        if ($ifilter['publish'] ?? 0) {
-            $filter['publish'] = $ifilter['publish'] % 2;
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
         }
         
         $rows = $payments->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir]);
 
         $filterinput = [];
-        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
 
         foreach ($rows as $row) {
             $row->tmp_extra_column_cells = "";
@@ -54,6 +55,7 @@ class PaymentsController extends BaseadminController{
 
         $view = $this->getView("payments", 'html');
         $view->setLayout("list");
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
 	    $view->set('rows', $rows);
         $view->set('filter_order', $filter_order);
         $view->set('filter_order_Dir', $filter_order_Dir);
@@ -78,7 +80,7 @@ class PaymentsController extends BaseadminController{
         $edit = ($payment_id)?($edit = 1):($edit = 0);
                 
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
 		
         if ($edit){
@@ -96,7 +98,7 @@ class PaymentsController extends BaseadminController{
         }
         
         if ($jshopConfig->tax){
-            $lists['tax'] = HTMLHelper::_('select.genericlist', SelectOptions::getTaxs(0, 0, array('product_tax_rate'=>1)), 'tax_id', 'class = "inputbox form-select"','tax_id','tax_name', $payment->tax_id);
+            $lists['tax'] = HTMLHelper::_('select.genericlist', SelectOptions::getTaxs(0, 0, array('product_tax_rate'=>1, 'publish'=>1, 'current'=>$payment->tax_id)), 'tax_id', 'class = "inputbox form-select"','tax_id','tax_name', $payment->tax_id);
         }
 
         $lists['price_type'] = HTMLHelper::_('select.genericlist', SelectOptions::getPaymentPriceTypes(), 'price_type', 'class = "inputbox form-select"', 'id', 'name', $payment->price_type);

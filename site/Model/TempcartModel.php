@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Site\Model;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Uri\Uri;
 defined('_JEXEC') or die();
@@ -80,14 +81,14 @@ class TempCartModel{
 	}
 
 	function deleteRow($id_cookie, $type) {
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
 		$query = "DELETE FROM `#__jshopping_cart_temp` WHERE `id_cookie`=".$db->q($id_cookie)." AND `type_cart`=".$db->q($type);
         $db->setQuery($query);
         return $db->execute();
 	}
 
 	function deleteRowByUserId($user_id, $type) {
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
 		$query = "DELETE FROM `#__jshopping_cart_temp` WHERE `user_id`=".$db->q($user_id)." AND `type_cart`=".$db->q($type);
 		$db->setQuery($query);
 		$db->execute();
@@ -127,7 +128,7 @@ class TempCartModel{
 	}
 
     function getTempCart($id_cookie, $type_cart = "wishlist"){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT `cart`, `user_id` FROM `#__jshopping_cart_temp`
                   WHERE `id_cookie` = ".$db->q($id_cookie)." AND `type_cart`=".$db->q($type_cart)." LIMIT 0,1";
         $db->setQuery($query);
@@ -169,7 +170,7 @@ class TempCartModel{
     }
 
 	function getListRowsByUserId($user_id, $type_cart = "wishlist") {
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT * FROM `#__jshopping_cart_temp`
                   WHERE `user_id`=".$db->q($user_id)." AND `type_cart`=".$db->q($type_cart);
         $db->setQuery($query);
@@ -177,7 +178,7 @@ class TempCartModel{
 	}
 
 	function getIdByCookieId($id_cookie, $type_cart = 'wishlist'){
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT id FROM `#__jshopping_cart_temp`
                   WHERE `id_cookie`=".$db->q($id_cookie)." AND `type_cart`=".$db->q($type_cart)." LIMIT 0,1";
         $db->setQuery($query);
@@ -185,7 +186,7 @@ class TempCartModel{
 	}
 
 	function getUserIdByCookieId($id_cookie, $type_cart = 'wishlist'){
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT user_id FROM `#__jshopping_cart_temp`
                   WHERE `id_cookie`=".$db->q($id_cookie)." AND `type_cart`=".$db->q($type_cart)." LIMIT 0,1";
         $db->setQuery($query);

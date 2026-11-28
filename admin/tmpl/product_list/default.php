@@ -6,7 +6,7 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -34,6 +34,15 @@ if ($saveOrder){
 
         <div class="js-filters">
             <?php print $this->tmp_html_filter?>
+            <?php foreach($this->filter_options ?? [] as $filter_option){?>
+            <div class="input-group jshop_filter_option" style="max-width:none;width:auto;flex-wrap:nowrap;">
+                <span class="input-group-text"><?php print htmlspecialchars($filter_option['text'])?></span>
+                <?php foreach($filter_option['fields'] as $name => $value){?>
+                <input type="hidden" name="<?php print $name?>" value="<?php print (int)$value?>">
+                <?php }?>
+                <button type="button" class="btn btn-outline-secondary" title="<?php print Text::_('JSEARCH_FILTER_CLEAR')?>" onclick="jQuery(this).closest('.jshop_filter_option').find('input').val(0); this.form.submit();"><span class="icon-times" aria-hidden="true"></span></button>
+            </div>
+            <?php }?>
             <div>
                 <?php echo $lists['treecategories'];?>
             </div>
@@ -84,7 +93,7 @@ if ($saveOrder){
                         <?php }?>
                     </th>
                     <th width="20">
-                        <input type="checkbox" name="checkall-toggle" value=""
+                        <input class="form-check-input" type="checkbox" name="checkall-toggle" value=""
                             title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
                     </th>
                     <th width="93">
@@ -226,7 +235,7 @@ if ($saveOrder){
                         <?php echo Helper::formatdate($row->product_date_added, 1);?>
                     </td>
                     <td class="center">
-                        <?php echo HTMLHelper::_('jgrid.published', $row->product_publish, $i);?>
+                        <?php echo HTMLHelper::_('jgrid.published', $row->product_publish == -1 ? -2 : $row->product_publish, $i);?>
                     </td>
 
                     <td class="center">

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 17.10.2026
+* @version      5.11.0 25.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -23,6 +23,28 @@ class AddonscatalogModel extends BaseadminModel{
         $api = JSFactory::getModel('Addonswebapi');
         $cats = $api->categorys();
         return $cats;
+    }
+
+    public function getListLabels() {
+        $api = JSFactory::getModel('Addonswebapi');
+        $list = [];
+        foreach($api->labels() as $v) {
+            if (isset($v->id, $v->name)) {
+                $list[$v->id] = $v->name;
+            }
+        }
+        return $list;
+    }
+
+    public function getListSellers() {
+        $api = JSFactory::getModel('Addonswebapi');
+        $list = [];
+        foreach($api->sellers() as $v) {
+            if (isset($v->id, $v->name)) {
+                $list[$v->id] = $v->name;
+            }
+        }
+        return $list;
     }
 
     public function getListTypes() {
@@ -55,6 +77,14 @@ class AddonscatalogModel extends BaseadminModel{
                 continue;
             }
             if (isset($filter['free']) && $v->free != $filter['free']) {
+                unset($rows[$k]);
+                continue;
+            }
+            if (isset($filter['label_id']) && ($v->label_id ?? 0) != $filter['label_id']) {
+                unset($rows[$k]);
+                continue;
+            }
+            if (isset($filter['vendor_id']) && (int)($v->vendor_id ?? 0) != $filter['vendor_id']) {
                 unset($rows[$k]);
                 continue;
             }
@@ -98,6 +128,14 @@ class AddonscatalogModel extends BaseadminModel{
                 unset($rows[$k]);
                 continue;
             }
+            if (isset($filter['label_id']) && ($v->label_id ?? 0) != $filter['label_id']) {
+                unset($rows[$k]);
+                continue;
+            }
+            if (isset($filter['vendor_id']) && (int)($v->vendor_id ?? 0) != $filter['vendor_id']) {
+                unset($rows[$k]);
+                continue;
+            }
             if (isset($filter['text_search'])) {
                 if (!substr_count(strtolower($v->name." ".$v->descr), strtolower($filter['text_search']))) {
                     unset($rows[$k]);
@@ -107,8 +145,16 @@ class AddonscatalogModel extends BaseadminModel{
         }
         $rows = array_slice($rows, $limitstart, $limit);
         $config = $api->config();
+        $labels = $this->getListLabels();
+        $sellers = $this->getListSellers();
         $jshopConfig = JSFactory::getConfig();
         foreach($rows as $k => $v) {
+            if (!empty($v->label_id) && isset($labels[$v->label_id])) {
+                $rows[$k]->label_name = $labels[$v->label_id];
+            }
+            if (isset($v->vendor_id) && isset($sellers[(int)$v->vendor_id])) {
+                $rows[$k]->vendor_name = $sellers[(int)$v->vendor_id];
+            }
             if (isset($v->image)) {
                 $rows[$k]->image_url = $config->url . $config->product_image_folder . '/' . $v->image;
             }

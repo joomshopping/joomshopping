@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -21,7 +21,7 @@ class LanguagesController extends BaseadminController{
 
     function display($cachable = false, $urlparams = false){
         $languages = JSFactory::getModel("languages");
-        $rows = $languages->getAllLanguages(0);
+        $rows = $languages->getListItems();
         $jshopConfig = JSFactory::getConfig();        
                 
 		$view = $this->getView("languages_list", 'html');

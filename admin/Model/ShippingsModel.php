@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,13 +18,20 @@ defined('_JEXEC') or die();
 class ShippingsModel extends BaseadminModel{
     
     protected $nameTable = 'shippingmethod';
+    protected $softDelete = ['table' => '#__jshopping_shipping_method', 'key' => 'shipping_id', 'field' => 'published'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllShippings($filters['publish'] ?? 0, $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-
-    public function getAllShippings($publish = 1, $order = null, $orderDir = null, $filter = []) {
-        $db = Factory::getDBO();
+    /**
+     * $params['publish']: 1 - only published, 0 (default) - all except the trash.
+     * $filters: 'publish' - exact value (-1 = trash), 'with_trash' - include the trash,
+     * 'active_id' - id or array of ids included even if they are in the trash (e.g. the shipping of an edited order)
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $publish = $params['publish'] ?? 0;
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query_where = '';
         if ($publish) {
@@ -32,6 +39,9 @@ class ShippingsModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $query_where .= " AND published=".$db->q($filter['publish']);
+        }elseif (!$publish && empty($filter['with_trash'])){
+            $active_ids = array_filter(array_map('intval', (array)($filter['active_id'] ?? [])));
+            $query_where .= " AND (published>=0".(count($active_ids) ? " OR shipping_id IN (".implode(',', $active_ids).")" : "").")";
         }
         if (isset($filter['text_search'])) {
             $word = addcslashes($db->escape($filter['text_search']), "_%");
@@ -46,13 +56,20 @@ class ShippingsModel extends BaseadminModel{
                   FROM `#__jshopping_shipping_method`
                   WHERE 1 ".$query_where."
                   ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllShippings'));
         $db->setQuery($query);
         return $db->loadObjectList();
     }
 
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getAllShippings($publish = 1, $order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir], [], ['publish' => $publish]);
+    }
+
     public function getAllShippingPrices($publish = 1, $shipping_method_id = 0, $order = null, $orderDir = null, $loadCountriesInfo = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query_where = "";
         $query_where .= ($publish)?(" and shipping.published = '1'"):("");
         $query_where .= ($shipping_method_id)?(" and shipping_price.shipping_method_id= '".$shipping_method_id."'"):("");
@@ -78,7 +95,7 @@ class ShippingsModel extends BaseadminModel{
     }
     
     protected function getListCountryFromShPrMethodId(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "select MPC.sh_pr_method_id, C.`".$lang->get("name")."` as name from #__jshopping_shipping_method_price_countries as MPC
                   left join #__jshopping_countries as C on C.country_id=MPC.country_id order by MPC.sh_pr_method_id, C.ordering";
@@ -108,7 +125,7 @@ class ShippingsModel extends BaseadminModel{
     }
 
     function getMaxOrdering(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "select max(ordering) from `#__jshopping_shipping_method`";
         extract(Helper::js_add_trigger(get_defined_vars(), "before"));
         $db->setQuery($query);
@@ -116,7 +133,7 @@ class ShippingsModel extends BaseadminModel{
     }
 
     function saveCountries($sh_pr_method_id, $countries){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_shipping_method_price_countries` WHERE `sh_pr_method_id` = '" . $db->escape($sh_pr_method_id) . "'";
         $db->setQuery($query);
         $db->execute();
@@ -130,7 +147,7 @@ class ShippingsModel extends BaseadminModel{
     }
 
     function savePrices($sh_pr_method_id, $array_post) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 
         $query = "DELETE FROM `#__jshopping_shipping_method_price_weight` WHERE `sh_pr_method_id` = '".$db->escape($sh_pr_method_id)."'";
         $db->setQuery($query);
@@ -155,14 +172,15 @@ class ShippingsModel extends BaseadminModel{
     }
 
     function deletePriceWeight($sh_pr_weight_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_shipping_method_price_weight` WHERE `sh_pr_weight_id` = '".$db->escape($sh_pr_weight_id)."'";
         $db->setQuery($query);
         $db->execute();
     }
 
+    // id => name; with $publish = 0 trashed shippings are included too (names for existing orders)
 	function getListNameShippings($publish = 1){
-        $_list = $this->getAllShippings($publish);
+        $_list = $this->getListItems(['with_trash' => 1], [], [], ['publish' => $publish]);
         $list = array();
         foreach($_list as $v){
             $list[$v->shipping_id] = $v->name;
@@ -178,7 +196,7 @@ class ShippingsModel extends BaseadminModel{
         if (!$post['listpayments']){
             $post['listpayments'] = array();
         }
-        $languages = JSFactory::getModel("languages")->getAllLanguages(1);
+        $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
         foreach($languages as $lang){
             $post['description_'.$lang->language] = $input->get('description'.$lang->id, '', 'RAW');
         }
@@ -217,7 +235,7 @@ class ShippingsModel extends BaseadminModel{
     }
 
     public function delete(&$id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_shipping_method` WHERE `shipping_id`=".(int)$id;
         $db->setQuery($query);
         if ($db->execute()) {
@@ -251,6 +269,9 @@ class ShippingsModel extends BaseadminModel{
 	
     public function getListForms($filter, $order) {
         $forms = [];
+        if (!isset($filter['active_id'])) {
+            $filter['active_id'] = (int)($order->shipping_method_id ?? 0);
+        }
         $list = $this->getListItems($filter);
         foreach($list as $item) {
             $_shipping = JSFactory::getTable('shippingMethod');

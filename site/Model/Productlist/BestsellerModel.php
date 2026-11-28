@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Model\Productlist;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 defined('_JEXEC') or die();
@@ -15,7 +16,7 @@ defined('_JEXEC') or die();
 class BestsellerModel extends ListModel{
     
     function getLoadProducts($filters = [], $order = null, $orderby = null, $limitstart = 0, $limit = 0, $listProductUpdateData = 1){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $adv_query = $this->default_adv_query;
         $adv_from = $this->default_adv_from;
         $adv_result = $this->getBuildQueryListProductDefaultResult();

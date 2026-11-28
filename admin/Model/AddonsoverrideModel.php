@@ -278,7 +278,7 @@ class AddonsoverrideModel extends BaseadminModel {
     }
 
     public function getTemplates(): array {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true)
             ->select([
                 $db->qn('extension_id', 'id'),
@@ -329,7 +329,7 @@ class AddonsoverrideModel extends BaseadminModel {
     }
 
     private function getFrontTemplate(): string {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true)
             ->select($db->qn('template'))
             ->from($db->qn('#__template_styles'))

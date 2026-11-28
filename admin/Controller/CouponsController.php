@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -38,8 +38,9 @@ class CouponsController extends BaseadminController{
         if ($ifilter['text_search'] ?? '') {
             $filter['text_search'] = $ifilter['text_search'];
         }
-        if ($ifilter['publish'] ?? 0) {
-            $filter['publish'] = $ifilter['publish'] % 2;
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
         }
         if ($ifilter['used'] ?? 0) {
             $filter['used'] = $ifilter['used'] % 2;
@@ -63,12 +64,13 @@ class CouponsController extends BaseadminController{
         $currency->load($jshopConfig->mainCurrency);
 
         $filterinput = [];
-        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
         $filterinput['used'] = HTMLHelper::_('select.genericlist', SelectOptions::getUsed(), 'filter[used]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['used'] ?? 0);
                         
 		$view = $this->getView("coupons", 'html');
-        $view->setLayout("list");		
-        $view->set('rows', $rows);        
+        $view->setLayout("list");
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
+        $view->set('rows', $rows);
         $view->set('currency', $currency->currency_code);
         $view->set('pageNav', $pageNav);
         $view->set('filter_order', $filter_order);
@@ -107,7 +109,7 @@ class CouponsController extends BaseadminController{
         }
         $currency_code = Helper::getMainCurrencyCode();
         $lists['coupon_type'] = HTMLHelper::_('select.radiolist', SelectOptions::getCouponType(), 'coupon_type', 'onchange="jshopAdmin.changeCouponType()"', 'id', 'name', $coupon->coupon_type);
-        $lists['tax'] = HTMLHelper::_('select.genericlist', SelectOptions::getTaxs(), 'tax_id', 'class = "inputbox form-select"', 'tax_id', 'tax_name', $coupon->tax_id);        
+        $lists['tax'] = HTMLHelper::_('select.genericlist', SelectOptions::getTaxs(0, 0, ['publish' => 1, 'current' => $coupon->tax_id]), 'tax_id', 'class = "inputbox form-select"', 'tax_id', 'tax_name', $coupon->tax_id);        
         
         $view = $this->getView("coupons", 'html');
         $view->setLayout("edit");        

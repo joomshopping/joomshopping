@@ -18,7 +18,7 @@ class AttributValueTable extends MultilangTable{
     }
     
     function getAllValues($attr_id, $ordering = null, $filter = []) {
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $lang = JSFactory::getLang();
         if (!isset($ordering)) {
             $ordering = 'value_ordering, value_id';
@@ -40,7 +40,7 @@ class AttributValueTable extends MultilangTable{
     * @param mixed $resulttype
     */
     function getAllAttributeValues($resulttype=0, $filter = []){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $where = '';
         if (isset($filter['publish'])) {
@@ -69,7 +69,7 @@ class AttributValueTable extends MultilangTable{
     }
     
     public function getNextOrder($where = ''){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 		$query = $db->getQuery(true)
 			->select('MAX(value_ordering)')
 			->from($this->_tbl);

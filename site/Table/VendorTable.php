@@ -23,7 +23,7 @@ class VendorTable extends MultilangTable{
     }
     
     function loadMain(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT id FROM #__jshopping_vendors WHERE `main`=1";
         extract(Helper::Js_add_trigger(get_defined_vars(), "query"));
         $db->setQuery($query);
@@ -64,14 +64,14 @@ class VendorTable extends MultilangTable{
     
     protected function findByUserId(int $userId, int $excludeId): int
     {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT id FROM `#__jshopping_vendors` WHERE `user_id`=" . $db->q($userId) . " AND id!=" . $db->q($excludeId);
         $db->setQuery($query);
         return intval($db->loadResult());
     }
 
     function getAllVendors($publish=1, $limitstart=0, $limit=0, $orderby = null) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = "";
         if (isset($publish)){
             $where = "and `publish`='".$db->escape($publish)."'";
@@ -85,7 +85,7 @@ class VendorTable extends MultilangTable{
     }
     
     function getCountAllVendors($publish=1){
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $where = "";
         if (isset($publish)){
             $where = "and `publish`='".$db->escape($publish)."'";

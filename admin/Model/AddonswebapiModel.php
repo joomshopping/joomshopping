@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 17.10.2026
+* @version      5.11.0 25.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -47,6 +47,24 @@ class AddonswebapiModel extends BaseadminModel{
         $json = $this->request('/categorys');
         if ($json) {
             return json_decode($json);
+        } else {
+            return [];
+        }
+    }
+
+    public function labels() {
+        $json = $this->request('/labels');
+        if ($json) {
+            return json_decode($json) ?? [];
+        } else {
+            return [];
+        }
+    }
+
+    public function sellers() {
+        $json = $this->request('/sellers');
+        if ($json) {
+            return json_decode($json) ?? [];
         } else {
             return [];
         }

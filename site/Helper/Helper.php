@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Helper;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\CMS\Session\Session;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\Filesystem\Folder;
@@ -34,9 +35,20 @@ class Helper{
         return $controller;
     }
     
-    public static function js_add_trigger($vars = [], $name = ''){
+    /**
+     * Fires the event "on{Class}{Function}{Name}" and returns the (modified) variables.
+     * $function / $class override the caller's method / class name in the event name,
+     * so that code moved into a new method keeps firing the old (legacy) event.
+     */
+    public static function js_add_trigger($vars = [], $name = '', $function = '', $class = ''){
         list(,$caller) = debug_backtrace();
         $caller['class'] = isset($caller['class']) ? $caller['class'] : "";
+        if ($function != ''){
+            $caller['function'] = $function;
+        }
+        if ($class != ''){
+            $caller['class'] = $class;
+        }
         $trigger_name = 'on'.ucfirst(str_replace('\\', '', $caller['class'])).ucfirst($caller['function']).ucfirst($name);
         Factory::getApplication()->triggerEvent($trigger_name, array(&$caller['object'], &$vars));
         return $vars;
@@ -292,7 +304,7 @@ class Helper{
     }
 
     public static function installNewLanguages($defaultLanguage = "", $show_message = 1){
-        $db =Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $jshopConfig = JSFactory::getConfig();
         $session =Factory::getSession();
         $joomlaLangs = self::getAllLanguages();	
@@ -758,6 +770,8 @@ class Helper{
 		$obj = $listLabels[$id] ?? null;
         if ($type==1)
             return $obj->image ?? '';
+        elseif ($type==3)
+            return (int)($obj->publish ?? 0);
         else
             return $obj->name ?? '';
     }
@@ -888,7 +902,7 @@ class Helper{
                 $value->delivery_times_id = 0;
             }
             if ($jshopConfig->show_delivery_time && isset($value->delivery_times_id) && $value->delivery_times_id) {
-                $products[$key]->delivery_time = $deliverytimes[$value->delivery_times_id];
+                $products[$key]->delivery_time = $deliverytimes[$value->delivery_times_id] ?? '';
             }else{
                 $products[$key]->delivery_time = '';
             }
@@ -909,6 +923,7 @@ class Helper{
             $products[$key]->image = $image_path."/".$image;
             $products[$key]->template_block_product = "product.php";
             if (!$jshopConfig->admin_show_product_labels) $products[$key]->label_id = null;
+            if ($products[$key]->label_id && Helper::getNameImageLabel($products[$key]->label_id, 3) != 1) $products[$key]->label_id = null;
             if ($products[$key]->label_id){
                 $image = Helper::getNameImageLabel($products[$key]->label_id);
                 if ($image){
@@ -944,7 +959,7 @@ class Helper{
     }
 
     public static function getProductImageInfo($product_id, $image_name) {
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT * FROM `#__jshopping_products_images` WHERE product_id=".$db->q($product_id)." AND image_name=".$db->q($image_name);
         $db->setQuery($query);
         return $db->loadObject();
@@ -954,7 +969,7 @@ class Helper{
 		static $res = [];
 		if (!isset($res[$cat_id])) {
 			$app = Factory::getApplication();
-			$db = Factory::getDBO();
+			$db = Factory::getContainer()->get(DatabaseInterface::class);
 			$user = Factory::getUser();
 			$groups = implode(',', $user->getAuthorisedViewLevels());
 			$adv_query =' AND cat.access IN ('.$groups.')';
@@ -988,7 +1003,7 @@ class Helper{
         $displayfields = JSFactory::getDisplayListProductExtraFieldForCategory($product->category_id);
         $rows = [];
         foreach($displayfields as $field_id){
-            if ($fields[$field_id]->publish == 0) {
+            if (!isset($fields[$field_id]) || $fields[$field_id]->publish != 1) {
                 continue;
             }
             $field_name = "extra_field_".$field_id;
@@ -1223,7 +1238,7 @@ class Helper{
         $session =Factory::getSession();
         $mysqlversion = $session->get("js_get_mysqlversion");
         if ($mysqlversion ==""){
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $query = "select version() as v";
             $db->setQuery($query);
             $mysqlversion = $db->loadResult();
@@ -1399,7 +1414,7 @@ class Helper{
     }
 
     public static function getAccessGroups(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "select id,title,rules from #__viewlevels order by ordering";
         $db->setQuery($query);
         $accessgroups = $db->loadObjectList();
@@ -1723,13 +1738,13 @@ class Helper{
     }
 
     public static function disableStrictMysql(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $db->setQuery("set @@sql_mode = ''");
         $db->execute();
     }
 
     public static function disableOnlyFullGroupByMysql(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $db->setQuery("SET sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));");
         $db->execute();
     }

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -19,22 +19,42 @@ class CurrenciesModel extends BaseadminModel{
     protected $nameTable = 'currency';
     protected $tableFieldOrdering = 'currency_ordering';
     protected $tableFieldPublish = 'currency_publish';
+    protected $softDelete = ['table' => '#__jshopping_currencies', 'key' => 'currency_id', 'field' => 'currency_publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllCurrencies($filters['publish'] ?? 0, $orderBy['order'] ?? null, $orderBy['dir'] ?? null);
-	}
-
-    function getAllCurrencies($publish = 1, $order = null, $orderDir = null) {
-        $db = Factory::getDBO();
-        $query_where = ($publish)?("WHERE currency_publish = '1'"):("");
+    /**
+     * $params['publish']: 1 - only published, 0 (default) - all except the trash.
+     * $filters: 'publish' - exact value (-1 = trash), 'with_trash' - include the trash,
+     * 'active_id' - id or array of ids included even if they are in the trash (e.g. the currency of an edited product)
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $publish = $params['publish'] ?? 0;
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
+        $query_where = ($publish)?("WHERE currency_publish = '1'"):("WHERE 1");
+        if (isset($filter['publish'])) {
+            $query_where .= " AND currency_publish=".(int)$filter['publish'];
+        }elseif (!$publish && empty($filter['with_trash'])){
+            $active_ids = array_filter(array_map('intval', (array)($filter['active_id'] ?? [])));
+            $query_where .= " AND (currency_publish>=0".(count($active_ids) ? " OR currency_id IN (".implode(',', $active_ids).")" : "").")";
+        }
         $ordering = 'currency_ordering';
         if ($order && $orderDir){
             $ordering = $order." ".$orderDir;
         }
         $query = "SELECT * FROM `#__jshopping_currencies` $query_where ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllCurrencies'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllCurrencies($publish = 1, $order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir], [], ['publish' => $publish]);
     }
     
     function deleteList(array $cid, $msg = 1){
@@ -59,8 +79,19 @@ class CurrenciesModel extends BaseadminModel{
         return $res;
     }
     
+    // the main currency can not be moved to the trash
+    public function trashList(array $cid, $msg = 1){
+        $mainCurrency = (int)JSFactory::getConfig()->mainCurrency;
+        $cid = array_map('intval', $cid);
+        if (in_array($mainCurrency, $cid)){
+            $cid = array_values(array_diff($cid, [$mainCurrency]));
+            Factory::getApplication()->enqueueMessage(Text::_('JSHOP_CURRENCY_ERROR_DELETED').' ('.Text::_('JSHOP_MAIN_CURRENCY').')', 'error');
+        }
+        parent::trashList($cid, $msg);
+    }
+
     function getCountProduct($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "select count(*) from #__jshopping_products where currency_id=".intval($id);
         $db->setQuery($query);
         return $db->loadResult();
@@ -108,7 +139,7 @@ class CurrenciesModel extends BaseadminModel{
     }
     
     protected function _reorderCurrency(&$currency) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "UPDATE `#__jshopping_currencies`
                     SET `currency_ordering` = currency_ordering + 1
                     WHERE `currency_ordering` > '" . $currency->currency_ordering . "'";

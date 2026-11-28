@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -20,15 +20,15 @@ class UsersModel extends BaseadminModel{
     
     protected $nameTable = 'usershop';
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllUsers($limit['limitstart'] ?? null, $limit['limit'] ?? null, $filters['text_search'] ?? '', $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-	public function getCountItems(array $filters = [], array $params = []) {
-		return $this->getCountAllUsers($filters['text_search'] ?? '', $filters);
-	}
-
-    function getAllUsers($limitstart, $limit, $text_search="", $order = null, $orderDir = null, $filter = array()) {
-        $db = Factory::getDBO();
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $limitstart = $limit['limitstart'] ?? null;
+        $limit = $limit['limit'] ?? null;
+        $text_search = array_key_exists('text_search', $params) ? $params['text_search'] : ($filters['text_search'] ?? '');
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $params);
+        $db = $this->getDatabase();
         $where = "";
         $queryorder = "";
         if ($text_search){
@@ -53,13 +53,16 @@ class UsersModel extends BaseadminModel{
                  INNER JOIN `#__users` AS UM ON U.user_id = UM.id
                  left join #__jshopping_usergroups as UG on UG.usergroup_id=U.usergroup_id
                  where 1 ".$where." ".$queryorder;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllUsers'));
         $db->setQuery($query, $limitstart, $limit);
         return $db->loadObjectList();
     }
 
-    function getCountAllUsers($text_search="", $filter = array()) {
-        $db = Factory::getDBO(); 
+    public function getCountItems(array $filters = [], array $params = []){
+        $text_search = array_key_exists('text_search', $params) ? $params['text_search'] : ($filters['text_search'] ?? '');
+        $filter = $filters;
+        unset($filters, $params);
+        $db = $this->getDatabase();
         $where = "";
         if ($text_search){
             $search = $db->escape($text_search);
@@ -78,13 +81,27 @@ class UsersModel extends BaseadminModel{
         }
         $query = "SELECT COUNT(U.user_id) FROM `#__jshopping_users` AS U
                  INNER JOIN `#__users` AS UM ON U.user_id = UM.id where 1 ".$where;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getCountAllUsers'));
         $db->setQuery($query);
         return $db->loadResult();
     }
 
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllUsers($limitstart, $limit, $text_search = "", $order = null, $orderDir = null, $filter = array()){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir], ['limitstart' => $limitstart, 'limit' => $limit], ['text_search' => $text_search]);
+    }
+
+    /**
+     * @deprecated use getCountItems()
+     */
+    function getCountAllUsers($text_search = "", $filter = array()){
+        return $this->getCountItems($filter, ['text_search' => $text_search]);
+    }
+
     function getUsers(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT U.`user_id`, IF (concat(U.`f_name`,U.`l_name`)='', U.firma_name, concat(U.`f_name`,' ',U.`l_name`)) as `name`
                   FROM `#__jshopping_users` as U INNER JOIN `#__users` AS UM ON U.user_id=UM.id
                   ORDER BY name";

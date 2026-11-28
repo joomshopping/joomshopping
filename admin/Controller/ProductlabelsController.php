@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -12,6 +12,8 @@ use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\OutputFilter;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\Component\Jshopping\Site\Helper\SelectOptions;
 defined('_JEXEC') or die();
 
 class ProductLabelsController extends BaseadminController{
@@ -31,13 +33,23 @@ class ProductLabelsController extends BaseadminController{
         $filter_order = $app->getUserStateFromRequest($context.'filter_order', 'filter_order', "name", 'cmd');
         $filter_order_Dir = $app->getUserStateFromRequest($context.'filter_order_Dir', 'filter_order_Dir', "asc", 'cmd');
         $filter = array_filter($app->getUserStateFromRequest($context.'filter', 'filter', [], 'array'));
+        $mfilter = $filter;
+        unset($mfilter['publish']);
+        $_publish = SelectOptions::getPublishFilterValue($filter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $mfilter['publish'] = $_publish;
+        }
         
 		$_productLabels = JSFactory::getModel("productlabels");
-		$rows = $_productLabels->getList($filter_order, $filter_order_Dir, $filter);
+		$rows = $_productLabels->getListItems($mfilter, ['order' => $filter_order, 'dir' => $filter_order_Dir]);
+        $filterinput = [];
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $filter['publish'] ?? 0);
         
 		$view = $this->getView("product_labels", 'html');
         $view->setLayout("list");		
+        $view->trash_view = (($filter['publish'] ?? 0) == 3);
         $view->set('rows', $rows);
+        $view->set('filterinput', $filterinput);
         $view->set('config', $jshopConfig);
         $view->set('filter_order', $filter_order);
         $view->set('filter_order_Dir', $filter_order_Dir);
@@ -57,8 +69,11 @@ class ProductLabelsController extends BaseadminController{
 		$productLabel = JSFactory::getTable('productlabel');
 		$productLabel->load($id);
 		$edit = ($id)?(1):(0);
+        if (!$id){
+            $productLabel->publish = 1;
+        }
 		$_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
         OutputFilter::objectHTMLSafe($productLabel, ENT_QUOTES);
 

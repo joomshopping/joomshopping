@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.5 06.04.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,13 +17,22 @@ defined('_JEXEC') or die();
 class ProductfieldsModel extends BaseadminModel{
     
     protected $nameTable = 'productfield';
+    protected $softDelete = ['table' => '#__jshopping_products_extra_fields', 'key' => 'id', 'field' => 'publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getList($params['groupordering'] ?? 0, $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters, $params['printCatName'] ?? 0);
-	}
-	
-	public function getList($groupordering = 0, $order = null, $orderDir = null, $filter=array(), $printCatName = 0, $params = []){
-        $db = Factory::getDBO();
+    /**
+     * $filters['publish'] - publish value (1, 0, -1 trash), not set - all except the trash
+     * $filters['with_trash'] = 1 - all fields, also the trashed ones (no publish filter)
+     * $filters: group, text_search, category_id, used
+     * $params: groupordering, printCatName, calculate_product_count
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $groupordering = $params['groupordering'] ?? 0;
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        $printCatName = $params['printCatName'] ?? 0;
+        unset($filters, $orderBy, $limit);
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $ordering = "F.ordering";
         if ($order && $orderDir){
@@ -43,16 +52,18 @@ class ProductfieldsModel extends BaseadminModel{
             $_where[]=  "(LOWER(F.`".$lang->get('name')."`) LIKE '%" . $word . "%' OR LOWER(F.`".$lang->get('description')."`) LIKE '%" . $word . "%' OR F.id LIKE '%" . $word . "%')";
         }
         if (isset($filter['publish'])) {
-            $_where[] .= ' F.publish='.$db->q($filter['publish']);
+            $_where[] = ' F.publish='.$db->q($filter['publish']);
+        } elseif (empty($filter['with_trash'])) {
+            $_where[] = ' F.publish>=0';
         }
 		if (count($_where)>0){
 			$where = " WHERE ".implode(" AND ",$_where);
 		}
-        $query = "SELECT F.id, F.`".$lang->get("name")."` as name, F.`".$lang->get("description")."` as description, F.allcats, F.type, F.cats, F.ordering, F.`group`, G.`".$lang->get("name")."` as groupname, multilist, publish 
+        $query = "SELECT F.id, F.`".$lang->get("name")."` as name, F.`".$lang->get("description")."` as description, F.allcats, F.type, F.cats, F.ordering, F.`group`, G.`".$lang->get("name")."` as groupname, multilist, F.publish 
                     FROM `#__jshopping_products_extra_fields` as F 
                     left join `#__jshopping_products_extra_field_groups` as G on G.id=F.group ".
                     $where." order by ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         $rows = $db->loadObjectList();
         if (isset($filter['category_id']) && $filter['category_id']){
@@ -99,10 +110,24 @@ class ProductfieldsModel extends BaseadminModel{
         }
         return $rows;
     }
-	
+
+    public function getCountItems(array $filters = [], array $params = []){
+        return count($this->getListItems($filters));
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getList($groupordering = 0, $order = null, $orderDir = null, $filter = array(), $printCatName = 0, $params = []){
+        $params = (array)$params;
+        $params['groupordering'] = $groupordering;
+        $params['printCatName'] = $printCatName;
+        return $this->getListItems((array)$filter, ['order' => $order, 'dir' => $orderDir], [], $params);
+    }
+
 	public function getPrepareDataSave($input){
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $post = $input->post->getArray();
         foreach($languages as $lang){
             $post['description_'.$lang->language] = $input->get('description_'.$lang->language, '', 'RAW');
@@ -173,7 +198,7 @@ class ProductfieldsModel extends BaseadminModel{
     }
 
     public function deleteAllValueFromField($field_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_products_extra_field_values` WHERE `field_id`=".$db->q($field_id);
         $db->setQuery($query);
         $db->execute();
@@ -196,7 +221,7 @@ class ProductfieldsModel extends BaseadminModel{
     }
 
     public function getListProducsValueByExtraFieldId($id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $field = 'extra_field_'.(int)$id;
         $query->select($db->qn(['product_id', $field]))
@@ -228,7 +253,7 @@ class ProductfieldsModel extends BaseadminModel{
     }
 
     public function getListForCats($categorys = []) {
-        $list = $this->getList(1);
+        $list = $this->getListItems([], [], [], ['groupordering' => 1]);
         $res = [];
         foreach($list as $v){
             $insert = 0;
@@ -248,7 +273,7 @@ class ProductfieldsModel extends BaseadminModel{
     }
 
     public function getListIdByType($type) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select('id')
             ->from($db->qn('#__jshopping_products_extra_fields'))
@@ -260,7 +285,7 @@ class ProductfieldsModel extends BaseadminModel{
 	public function getProductCount($field_id, $product_ids = []) {
 		$productfield = JSFactory::getTable('productfield');
 		$productfield->load($field_id);
-		$db = Factory::getDbo();
+		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
 		$field = 'extra_field_' . $field_id;
 
@@ -281,7 +306,7 @@ class ProductfieldsModel extends BaseadminModel{
 	public function getProductsFieldValues($field_id, $product_ids = [], $ret = '') {
 		$productfield = JSFactory::getTable('productfield');
 		$productfield->load($field_id);
-		$db = Factory::getDbo();
+		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
 		$field = 'extra_field_' . (int)$field_id;
 
@@ -332,7 +357,12 @@ class ProductfieldsModel extends BaseadminModel{
 		$values = array_values(array_unique($values));
 		sort($values);
         if ($ret == 'name') {
-            $names = JSFactory::getAllProductExtraFieldValue();
+            static $all_names;
+            if (!isset($all_names)) {
+                // also unpublished / trashed values: the products keep them
+                $all_names = JSFactory::getModel('productfieldvalues')->getAllList(1, 'ordering', ['with_trash' => 1]);
+            }
+            $names = $all_names;
             $res = [];
             foreach ($values as $value) {
                 $res[] = $names[$value] ?? '';

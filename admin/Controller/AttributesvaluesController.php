@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -51,26 +51,28 @@ class AttributesValuesController extends BaseadminController{
         if ($ifilter['text_search'] ?? '') {
             $filter['text_search'] = $ifilter['text_search'];
         }
-        if ($ifilter['publish'] ?? 0) {
-            $filter['publish'] = $ifilter['publish'] % 2;
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
         }
         if ($ifilter['used'] ?? 0) {
             $filter['used'] = $ifilter['used'] % 2;
         }
         
 		$attributValues = JSFactory::getModel("attributvalue");
-		$rows = $attributValues->getAllValues($attr_id, $filter_order, $filter_order_Dir, $filter, ['calculate_product_count' => 1]);
+		$rows = $attributValues->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir], [], ['attr_id' => $attr_id, 'calculate_product_count' => 1]);
 	    // foreach ($rows as $k => $row) {
 		//     $rows[$k]->count_products = $attributValues->getProductCount($attr_id, $row->value_id);
 	    // }
 		$attribut = JSFactory::getModel("attribut");
 		$attr_name = $attribut->getNameAttribut($attr_id);
         $filterinput = [];
-        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
         $filterinput['used'] = HTMLHelper::_('select.genericlist', SelectOptions::getUsed(), 'filter[used]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['used'] ?? 0);
-        
+
 		$view = $this->getView("attributesvalues", 'html');
         $view->setLayout("list");
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
         $view->set('rows', $rows);        
         $view->set('attr_id', $attr_id);
         $view->set('config', $jshopConfig);
@@ -96,9 +98,12 @@ class AttributesValuesController extends BaseadminController{
         
         $attributValue = JSFactory::getTable('attributValue');
         $attributValue->load($value_id);
-        
+        if (!$value_id){
+            $attributValue->publish = 1;
+        }
+
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;	
         
         OutputFilter::objectHTMLSafe($attributValue, ENT_QUOTES);

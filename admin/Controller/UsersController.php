@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.3 08.05.2025
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Administrator\Controller;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Pagination\Pagination;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -51,16 +52,16 @@ class UsersController extends BaseadminController{
         }
         
         $users = JSFactory::getModel("users");
-        $total = $users->getCountAllUsers($text_search, $filter);
+        $total = $users->getCountItems($filter, ['text_search' => $text_search]);
         $pageNav = new Pagination($total, $limitstart, $limit);
-        $rows = $users->getAllUsers($pageNav->limitstart, $pageNav->limit, $text_search, $filter_order, $filter_order_Dir, $filter);
+        $rows = $users->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir], ['limitstart' => $pageNav->limitstart, 'limit' => $pageNav->limit], ['text_search' => $text_search]);
 
         foreach ($rows as $row) {
             $row->tmp_html_col_after_email = "";
             $row->tmp_html_col_after_id = "";
         }
 
-        $select_group = HTMLHelper::_('select.genericlist', SelectOptions::getUserGroups(1), 'l_usergroup_id', 'class="form-select" onchange="document.adminForm.submit();"', 'usergroup_id', 'usergroup_name', $usergroup_id);
+        $select_group = HTMLHelper::_('select.genericlist', SelectOptions::getUserGroups(1, 0, 0, $usergroup_id), 'l_usergroup_id', 'class="form-select" onchange="document.adminForm.submit();"', 'usergroup_id', 'usergroup_name', $usergroup_id);
         $select_enable = HTMLHelper::_('select.genericlist', SelectOptions::getUserEnabled(1), 'user_enable', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $user_enable);
         
         $view=$this->getView("users", 'html');
@@ -111,7 +112,7 @@ class UsersController extends BaseadminController{
 		$lists['select_titles'] = Selects::getTitle($user->title, 'class = "form-select"');
 		$lists['select_d_titles'] = Selects::getTitle($user->d_title, 'class = "inputbox endes form-select"', 'd_title');
 		$lists['select_client_types'] = Selects::getClientType($user->client_type, 'class = "form-select"');
-        $lists['usergroups'] = HTMLHelper::_('select.genericlist', SelectOptions::getUserGroups(), 'usergroup_id', 'class = "inputbox form-select"', 'usergroup_id', 'usergroup_name', $user->usergroup_id);
+        $lists['usergroups'] = HTMLHelper::_('select.genericlist', SelectOptions::getUserGroups(0, 0, 1, $user->usergroup_id), 'usergroup_id', 'class = "inputbox form-select"', 'usergroup_id', 'usergroup_name', $user->usergroup_id);
         $lists['block'] = HTMLHelper::_('select.booleanlist',  'block', 'class="inputbox"', $user_site->get('block') );  
         
         Helper::filterHTMLSafe($user, ENT_QUOTES);
@@ -143,7 +144,7 @@ class UsersController extends BaseadminController{
     }
     
     function get_userinfo(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
 		$jshopConfig = JSFactory::getConfig();
         $id = $this->input->getInt('user_id');
         $copy_delivery_adress = $this->input->getInt('copy_empty_delivery_adress') ?? '0';

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -41,7 +41,7 @@ class UserOrderModel  extends BaseModel{
 		$order = JSFactory::getTable('order');
         $order->load($this->order_id);
         
-        if ($this->user_id!=$order->user_id){
+        if ($this->user_id!=$order->user_id || $order->publish < 0){
             $this->setError("Error order number");
 			return 0;
         }

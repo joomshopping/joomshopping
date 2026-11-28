@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.7 19.08.2022
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -21,17 +21,22 @@ class AttributTable extends MultilangTable{
 
     function getAllAttributes($groupordering = 1, $filter = []){
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $ordering = "A.attr_ordering";
         if ($groupordering){
             $ordering = "G.ordering, A.attr_ordering";
         }
         $where = '';
+        $group_on = '';
         if (isset($filter['publish'])) {
             $where .= ' AND A.publish='.$db->q($filter['publish']);
+            // only published attributes (frontend): an unpublished or trashed group is ignored, its attributes are shown without group
+            if ($filter['publish'] == 1) {
+                $group_on = ' AND G.publish=1';
+            }
         }
-        $query = "SELECT A.attr_id, A.`".$lang->get("name")."` as name, A.`".$lang->get("description")."` as description, A.attr_type, A.independent, A.allcats, A.cats, A.attr_ordering, G.`".$lang->get("name")."` as groupname, G.id as group_id, required, publish
-                  FROM `#__jshopping_attr` as A left Join `#__jshopping_attr_groups` as G on A.`group`=G.id
+        $query = "SELECT A.attr_id, A.`".$lang->get("name")."` as name, A.`".$lang->get("description")."` as description, A.attr_type, A.independent, A.allcats, A.cats, A.attr_ordering, G.`".$lang->get("name")."` as groupname, G.id as group_id, required, A.publish
+                  FROM `#__jshopping_attr` as A left Join `#__jshopping_attr_groups` as G on A.`group`=G.id".$group_on."
                   WHERE 1 ".$where."
                   ORDER BY ".$ordering;
         $db->setQuery($query);
@@ -47,7 +52,7 @@ class AttributTable extends MultilangTable{
     }
     
     function getTypeAttribut($attr_id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "select attr_type from #__jshopping_attr where `attr_id`='".$db->escape($attr_id)."'";
         $db->setQuery($query);
         return $db->loadResult();
@@ -66,7 +71,7 @@ class AttributTable extends MultilangTable{
     }
     
     public function getNextOrder($where = ''){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 		$query = $db->getQuery(true)
 			->select('MAX(attr_ordering)')
 			->from($this->_tbl);
@@ -80,7 +85,7 @@ class AttributTable extends MultilangTable{
 	}
     
     public function addNewFieldProductsAttr(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $table = "#__jshopping_products_attr";
         $field = "attr_".$this->attr_id;
         $listfields = $db->getTableColumns($table);

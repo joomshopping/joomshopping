@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.1 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -16,16 +16,19 @@ defined('_JEXEC') or die();
 
 class DeliveryTimesModel extends BaseadminModel{
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getDeliveryTimes($orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
+    protected $nameTable = 'deliverytimes';
+    protected $softDelete = ['table' => '#__jshopping_delivery_times', 'key' => 'id', 'field' => 'publish'];
 
-	public function getCountItems(array $filters = [], array $params = []) {
-		return $this->getCountDeliveryTimes();
-	}
-
-    function getDeliveryTimes($order = null, $orderDir = null, $filter = []){
-        $db = Factory::getDBO();    
+    /**
+    * @param array $filters text_search, publish (exact value, without it the trash is excluded),
+    *   with_trash (1 - include the trash), current (id or ids, always included)
+    */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();    
         
         $ordering = "name";
@@ -36,24 +39,49 @@ class DeliveryTimesModel extends BaseadminModel{
         if (isset($filter['text_search'])) {
             $where .= " AND (`".$lang->get("name")."` LIKE ".$db->q('%'.$filter['text_search'].'%').")";
         }
+        $where_publish = '';
         if (isset($filter['publish'])) {
-            $where .= " AND publish=".$db->q($filter['publish']);
+            $where_publish = "`publish` = ".(int)$filter['publish'];
+        } elseif (empty($filter['with_trash'])) {
+            $where_publish = "`publish` >= 0";
         }
-        $query = "SELECT id, `".$lang->get('name')."` as name 
+        $current = array_filter(array_map('intval', (array)($filter['current'] ?? [])));
+        if ($where_publish && count($current)) {
+            $where_publish = "(".$where_publish." OR `id` IN (".implode(',', $current)."))";
+        }
+        if ($where_publish) {
+            $where .= " AND ".$where_publish;
+        }
+        $query = "SELECT id, `".$lang->get('name')."` as name, publish
         FROM `#__jshopping_delivery_times` 
         WHERE 1 ".$where."
         ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getDeliveryTimes'));
         $db->setQuery($query);
         return $db->loadObjectList();
     }
-    
-    function getCountDeliveryTimes() {
-        $db = Factory::getDBO();         
-        $query = "SELECT count(id) FROM `#__jshopping_delivery_times`";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+
+    public function getCountItems(array $filters = [], array $params = []){
+        unset($filters, $params);
+        $db = $this->getDatabase();
+        $query = "SELECT count(id) FROM `#__jshopping_delivery_times` WHERE publish >= 0";
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getCountDeliveryTimes'));
         $db->setQuery($query);
         return $db->loadResult();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getDeliveryTimes($order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir]);
+    }
+
+    /**
+     * @deprecated use getCountItems()
+     */
+    function getCountDeliveryTimes(){
+        return $this->getCountItems();
     }
     
     public function save(array $post){
@@ -72,7 +100,7 @@ class DeliveryTimesModel extends BaseadminModel{
     }
     
     public function deleteList(array $cid, $msg = 1){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $app = Factory::getApplication();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveDeliveryTime', array(&$cid));

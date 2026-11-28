@@ -29,7 +29,7 @@ abstract class UsershopbaseTable extends ShopbaseTable{
 	}
     
 	function checkData($type, $check_exist_email){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 		$JshopConfig = JSFactory::getConfig();
         $checkfield = JSFactory::getModel('usercheckfield', 'Site');
         $return = true;

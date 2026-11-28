@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.8.1 15.07.2024
+* @version      5.10.1 15.07.2024
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -20,6 +20,16 @@ use Joomla\Component\Jshopping\Site\Lib\ShopItemMenu;
 class Router extends \Joomla\CMS\Component\Router\RouterBase{
 
 	private $debug = 0;
+
+	public function preprocess($query){
+		if (empty($query['Itemid'])) {
+			$itemid = Helper::getDefaultItemid('index.php?'.http_build_query($query));
+			if ($itemid) {
+				$query['Itemid'] = $itemid;
+			}
+		}
+		return $query;
+	}
 
 	function build(&$query){
 		$segments = array();

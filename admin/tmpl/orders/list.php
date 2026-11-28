@@ -5,7 +5,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.8.4 19.06.2025
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -72,7 +72,7 @@ $jshopConfig = $this->config;
                         #
                     </th>
                     <th width="20">
-                        <input type="checkbox" name="checkall-toggle" value=""
+                        <input class="form-check-input" type="checkbox" name="checkall-toggle" value=""
                             title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
                     </th>
                     <th width="20">
@@ -225,9 +225,9 @@ $jshopConfig = $this->config;
 
                     <?php if ($row->order_created && $display_info_order){?>
                     <div class="d-none update_status_panel">
-                        <div>
-                            <input class="inputbox va-middle" type="checkbox" name="order_check_id[<?php echo $row->order_id?>]" id="order_check_id_<?php echo $row->order_id?>" <?php if ($this->config->order_list_status_notify_user_default){?>checked<?php }?>>
-                            <label class="fs-14" for="order_check_id_<?php echo $row->order_id?>"><?php echo Text::_('JSHOP_NOTIFY_CUSTOMER')?></label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="order_check_id[<?php echo $row->order_id?>]" id="order_check_id_<?php echo $row->order_id?>" <?php if ($this->config->order_list_status_notify_user_default){?>checked<?php }?>>
+                            <label class="form-check-label fs-14" for="order_check_id_<?php echo $row->order_id?>"><?php echo Text::_('JSHOP_NOTIFY_CUSTOMER')?></label>
                         </div>
                         <input class="button btn btn-primary" type="button" name=""
                             value="<?php echo Text::_('JSHOP_UPDATE_STATUS')?>"

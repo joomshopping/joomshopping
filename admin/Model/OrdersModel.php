@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 02.10.2026
+* @version      5.11.0 25.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -16,33 +16,17 @@ defined('_JEXEC') or die();
 
 class OrdersModel extends BaseadminModel{
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllOrders($limit['limitstart'] ?? null, $limit['limit'] ?? null, $filters, $orderBy['order'] ?? null, $orderBy['dir'] ?? null);
-	}
+    protected $softDelete = ['table' => '#__jshopping_orders', 'key' => 'order_id', 'field' => 'publish'];
+    // orders have no unpublished state
+    protected $softDeleteRestorePublish = 1;
 
-	public function getCountItems(array $filters = [], array $params = []) {
-		return $this->getCountAllOrders($filters);
-	}
-
-    function getCountAllOrders($filters) {
-        $db = Factory::getDBO();
-        $where = $this->_getAllOrdersQueryForFilter($filters);
-        if (isset($filters['vendor_id']) && $filters['vendor_id']){
-            $query = "SELECT COUNT(distinct O.order_id) FROM `#__jshopping_orders` as O
-                  left join `#__jshopping_order_item` as OI on OI.order_id=O.order_id
-                  where 1 $where ORDER BY O.order_id DESC";
-        }else{
-            $query = "SELECT COUNT(O.order_id) FROM `#__jshopping_orders` as O where 1 ".$where;
-        }
-        $app = Factory::getApplication();
-        $app->triggerEvent('onBeforeQueryGetCountAllOrders', array(&$query, &$filters));
-        $db->setQuery($query);
-        return $db->loadResult();
-    }
-
-    function getAllOrders($limitstart, $limit, $filters, $filter_order, $filter_order_Dir) {
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){        
+        $limitstart = $limit['limitstart'] ?? null;
+        $limit = $limit['limit'] ?? null;
+        $filter_order = $orderBy['order'] ?? null;
+        $filter_order_Dir = $orderBy['dir'] ?? null;
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = $this->_getAllOrdersQueryForFilter($filters);
         $order = $filter_order." ".$filter_order_Dir;
         if (isset($filters['vendor_id']) && $filters['vendor_id']){
@@ -59,13 +43,43 @@ class OrdersModel extends BaseadminModel{
         }
         $app = Factory::getApplication();
         $app->triggerEvent('onBeforeQueryGetAllOrders', array(&$query, &$filters, &$filter_order, &$filter_order_Dir));
-		$db->setQuery($query, $limitstart, $limit);
+        $db->setQuery($query, $limitstart, $limit);
         return $db->loadObjectList();
+    }
+
+    public function getCountItems(array $filters = [], array $params = []){
+        $db = $this->getDatabase();
+        $where = $this->_getAllOrdersQueryForFilter($filters);
+        if (isset($filters['vendor_id']) && $filters['vendor_id']){
+            $query = "SELECT COUNT(distinct O.order_id) FROM `#__jshopping_orders` as O
+                  left join `#__jshopping_order_item` as OI on OI.order_id=O.order_id
+                  where 1 $where ORDER BY O.order_id DESC";
+        }else{
+            $query = "SELECT COUNT(O.order_id) FROM `#__jshopping_orders` as O where 1 ".$where;
+        }
+        $app = Factory::getApplication();
+        $app->triggerEvent('onBeforeQueryGetCountAllOrders', array(&$query, &$filters));
+        $db->setQuery($query);
+        return $db->loadResult();
+    }
+
+    /**
+     * @deprecated use getCountItems()
+     */
+    function getCountAllOrders($filters){
+        return $this->getCountItems((array)$filters);
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllOrders($limitstart, $limit, $filters, $filter_order, $filter_order_Dir){
+        return $this->getListItems((array)$filters, ['order' => $filter_order, 'dir' => $filter_order_Dir], ['limitstart' => $limitstart, 'limit' => $limit]);
     }
 
     function _getAllOrdersQueryForFilter($filters){
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = "";
         if ($filters['status_id']){
             $where .= " and O.order_status=".$db->q($filters['status_id']);
@@ -107,24 +121,26 @@ class OrdersModel extends BaseadminModel{
         if (isset($filters['vendor_id']) && $filters['vendor_id']){
             $where .= " and OI.vendor_id=".$db->q($filters['vendor_id']);
         }
+        if (($filters['publish'] ?? 0) == 3){
+            $where .= " and O.publish=-1 ";
+        }else{
+            $where .= " and O.publish>=0 ";
+        }
         return $where;
     }
 
-    function getAllOrderStatus($order = null, $orderDir = null) {
-        $db = Factory::getDBO(); 
-        $lang = JSFactory::getLang();
-        $ordering = "ordering, status_id";
-        if ($order && $orderDir){
-            $ordering = $order." ".$orderDir;
-        }
-        $query = "SELECT status_id, status_code, `".$lang->get('name')."` as name, ordering FROM `#__jshopping_order_status` ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
-        $db->setQuery($query);
-        return $db->loadObjectList();
+    /**
+    * @deprecated use JSFactory::getModel('orderstatus')->getListItems()
+    * @param array $filter publish (exact value, without it the trash is excluded),
+    *   with_trash (1 - include the trash, e.g. for names of statuses of existing orders),
+    *   current (id or ids, always included)
+    */
+    function getAllOrderStatus($order = null, $orderDir = null, $filter = []){
+        return JSFactory::getModel('orderstatus')->getListItems((array)$filter, ['order' => $order, 'dir' => $orderDir]);
     }
     
     function getMinYear(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT min(order_date) FROM `#__jshopping_orders`";
         $db->setQuery($query);
         $res = substr($db->loadResult(),0, 4);
@@ -134,7 +150,7 @@ class OrdersModel extends BaseadminModel{
     }
     
     function saveOrderItem($order_id, $post, $old_items){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 		$jshopConfig = JSFactory::getConfig();
 		$dispatcher = Factory::getApplication();
         if (!isset($post['product_name'])) $post['product_name'] = array();
@@ -641,5 +657,23 @@ class OrdersModel extends BaseadminModel{
         $dispatcher->triggerEvent('onAfterSaveOrder', array(&$order, &$file_generete_pdf_order));
         return $order;
     }
-    
+
+    public function regeneratePdf($order_id){
+        $jshopConfig = JSFactory::getConfig();
+        $dispatcher = Factory::getApplication();
+        $file_generete_pdf_order = $jshopConfig->file_generete_pdf_order;
+        $order = JSFactory::getTable('order');
+        if (!$order->load((int)$order_id) || !$order->order_created){
+            return 0;
+        }
+        $olang = $order->getLang();
+        JSFactory::loadLanguageFile($olang);
+        JSFactory::getLang($olang);
+        $dispatcher->triggerEvent('onBeforeRegeneratePdfOrder', array(&$order, &$file_generete_pdf_order));
+        $order->prepareOrderPrint('', 1);
+        $order->generatePdf($file_generete_pdf_order);
+        $dispatcher->triggerEvent('onAfterRegeneratePdfOrder', array(&$order, &$file_generete_pdf_order));
+        return $order->pdf_file != '' ? 1 : 0;
+    }
+
 }

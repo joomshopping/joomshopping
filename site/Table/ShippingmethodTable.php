@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.8.0 09.04.2024
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -21,7 +21,7 @@ class ShippingMethodTable extends MultilangTable{
     }
     
     function loadFromAlias($alias){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT shipping_id FROM `#__jshopping_shipping_method` WHERE `alias`='".$db->escape($alias)."'";
         extract(Helper::Js_add_trigger(get_defined_vars(), "query"));
         $db->setQuery($query);
@@ -30,12 +30,14 @@ class ShippingMethodTable extends MultilangTable{
     }
     
     function getAllShippingMethods($publish = 1) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $user = Factory::getUser();
         $groups = implode(',', $user->getAuthorisedViewLevels());
         $query_where = 'WHERE `access` IN ('.$groups.')';
         if ($publish) {
             $query_where .= " AND published=1 ";
+        }else{
+            $query_where .= " AND published>=0 ";
         }
         $lang = JSFactory::getLang();
         $query = "SELECT shipping_id, `".$lang->get('name')."` as name, `".$lang->get("description")."` as description, published, ordering
@@ -48,7 +50,7 @@ class ShippingMethodTable extends MultilangTable{
     }
 
     function getAllShippingMethodsCountry($country_id, $payment_id, $publish = 1){
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $lang = JSFactory::getLang();
 		$JshopConfig = JSFactory::getConfig();        
         $user = Factory::getUser();
@@ -56,6 +58,8 @@ class ShippingMethodTable extends MultilangTable{
         $query_where = 'AND sh_method.`access` IN ('.$groups.')';
         if ($publish) {
             $query_where .= " AND sh_method.published=1 ";
+        }else{
+            $query_where .= " AND sh_method.published>=0 ";
         }
 		if ($payment_id && $JshopConfig->step_4_3 == 0) {
 			$query_where.= " AND (sh_method.payments='' OR FIND_IN_SET(".$payment_id.", sh_method.payments) ) ";
@@ -72,7 +76,7 @@ class ShippingMethodTable extends MultilangTable{
     }
     
     function getShippingPriceId($shipping_id, $country_id, $publish = 1){
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $query_where = ($publish) ? ("AND sh_method.published = '1'") : ("");
         $query = "SELECT sh_pr_method.sh_pr_method_id FROM `#__jshopping_shipping_method` AS sh_method
                   INNER JOIN `#__jshopping_shipping_method_price` AS sh_pr_method ON sh_method.shipping_id = sh_pr_method.shipping_method_id

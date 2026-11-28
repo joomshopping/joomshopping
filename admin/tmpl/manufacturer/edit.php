@@ -7,7 +7,7 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\HTML\HTMLHelper;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 27.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -121,7 +121,9 @@ $jshopConfig=JSFactory::getConfig();
            <?php echo Text::_('JSHOP_PUBLISH')?>
          </td>
          <td>
-           <input type="checkbox" class="inputbox" id="manufacturer_publish" name="manufacturer_publish" value="1" <?php if ($row->manufacturer_publish) echo 'checked="checked"'?>  />
+           <div class="form-check form-switch">
+               <input role="switch" type="checkbox" class="form-check-input" id="manufacturer_publish" name="manufacturer_publish" value="1" <?php if ($row->manufacturer_publish) echo 'checked="checked"'?>  />
+           </div>
          </td>
        </tr>
        <tr>
@@ -154,100 +156,60 @@ $jshopConfig=JSFactory::getConfig();
      <div class="clr"></div>
    </div>   
    <div id="image" class="tab-pane">
-     <?php if ($row->manufacturer_logo){ ?>
-     <div class="jshop_quote" id="image_manufacturer">
-        <div>
-            <div><img src="<?php print $jshopConfig->image_manufs_live_path . '/' . $row->manufacturer_logo?>" /></div>
-            <div class="link_delete_foto">
-                <a class="btn btn-sm btn-danger" href="#" onclick="if (confirm('<?php print Text::_('JSHOP_DELETE_IMAGE')?>')) jshopAdmin.deleteFotoManufacturer('<?php echo $row->manufacturer_id?>');return false;">
-                    <?php print Text::_('JSHOP_DELETE_IMAGE')?>
-                </a>
-            </div>
-        </div>
-     </div>
-     <?php } ?>
-     
-     <div class="col100">
-
-     <table class="admintable" >
-       <tr>
-         <td class="key">
-           <?php echo Text::_('JSHOP_IMAGE_SELECT')?>
-         </td>
-         <td>
-           <input type="file" name="manufacturer_logo" />
-         </td>
-       </tr>
-       <?php if ($jshopConfig->product_img_seo) {?>
-       <tr>
-         <td class="key">
-           <?php echo Text::_('JSHOP_IMG_ALT')?>
-         </td>
-         <td>
-          <input type="text" class="inputbox form-control" name="img_alt" value="<?php print $row->img_alt;?>" />
-         </td>
-       </tr>
-       <tr>
-         <td class="key">
-           <?php echo Text::_('JSHOP_TITLE')?>
-         </td>
-         <td>
-          <input type="text" class="inputbox form-control" name="img_title" value="<?php print $row->img_title;?>" />
-         </td>
-       </tr>
-       <tr>
-         <td class="key">
-           <?php echo Text::_('JSHOP_IMG_NAME')?>
-         </td>
-         <td>
-          <input type="text" class="inputbox form-control" name="image_name">
-         </td>
-       </tr>
-       <?php } ?>
-       <tr>
-         <td class="key">
-           <?php echo Text::_('JSHOP_IMAGE_THUMB_SIZE')?>
-         </td>
-         <td>
-            <div>
-           <input type="radio" name="size_im_category" id="size_1" checked="checked" onclick="jshopAdmin.setDefaultSize(<?php echo $jshopConfig->image_category_width; ?>,<?php echo $jshopConfig->image_category_height; ?>, 'category')" value="1" />
-           <label for="size_1"><?php echo Text::_('JSHOP_IMAGE_SIZE_1')?></label>
-           <div class="clear"></div>
+       <div class="row g-4">
+           <div class="col-12 col-md-6 col-lg-4 col-xxl-3 jshop_image_upload">
+               <fieldset class="adminform card card-body h-100">
+                   <legend><?php echo Text::_('JSHOP_IMAGE')?></legend>
+                   <?php if ($row->manufacturer_logo){?>
+                   <div class="border rounded bg-white p-2 mb-3 text-center" id="image_manufacturer">
+                       <?php $manufacturer_logo_full = is_file($jshopConfig->image_manufs_path . '/full_' . $row->manufacturer_logo) ? 'full_' . $row->manufacturer_logo : $row->manufacturer_logo;?>
+                       <div class="mb-2"><a target="_blank" href="<?php print $jshopConfig->image_manufs_live_path . '/' . $manufacturer_logo_full?>"><img class="img-fluid" src="<?php print $jshopConfig->image_manufs_live_path . '/' . $row->manufacturer_logo?>" /></a></div>
+                       <a class="btn btn-sm btn-danger" href="#" onclick="if (confirm('<?php print Text::_('JSHOP_DELETE_IMAGE')?>')) jshopAdmin.deleteFotoManufacturer('<?php echo $row->manufacturer_id?>');return false;">
+                           <span class="icon-trash" aria-hidden="true"></span> <?php print Text::_('JSHOP_DELETE_IMAGE')?>
+                       </a>
+                   </div>
+                   <?php }?>
+                   <div class="mb-2">
+                       <label class="form-label small mb-1"><?php echo Text::_('JSHOP_IMAGE_SELECT')?></label>
+                       <input type="file" class="form-control w-100" name="manufacturer_logo" />
+                   </div>
+                   <?php if ($jshopConfig->product_img_seo){?>
+                   <div class="mb-2">
+                       <input type="text" class="inputbox form-control w-100" name="img_alt" value="<?php print htmlspecialchars($row->img_alt ?? '')?>" placeholder="<?php print Text::_('JSHOP_IMG_ALT')?>" title="<?php print Text::_('JSHOP_IMG_ALT')?>" />
+                   </div>
+                   <div class="mb-2">
+                       <input type="text" class="inputbox form-control w-100" name="img_title" value="<?php print htmlspecialchars($row->img_title ?? '')?>" placeholder="<?php print Text::_('JSHOP_TITLE')?>" title="<?php print Text::_('JSHOP_TITLE')?>" />
+                   </div>
+                   <div class="mb-2">
+                       <input type="text" class="inputbox form-control w-100" name="image_name" placeholder="<?php print Text::_('JSHOP_IMG_NAME')?>" title="<?php print Text::_('JSHOP_IMG_NAME')?>" />
+                   </div>
+                   <?php }?>
+               </fieldset>
            </div>
-           <div>
-           <input type="radio" name="size_im_category" value="3" id="size_3" onclick="jshopAdmin.setOriginalSize('category')" />
-           <label for="size_3"><?php echo Text::_('JSHOP_IMAGE_SIZE_3')?></label>
-           <div class="clear"></div>
+           <div class="col-12 col-sm-6 col-md-auto jshop_image_size">
+               <fieldset class="adminform card card-body h-100">
+                   <legend><?php echo Text::_('JSHOP_IMAGE_THUMB_SIZE')?></legend>
+                   <div class="form-check">
+                       <input type="radio" class="form-check-input" name="size_im_category" id="size_1" checked="checked" onclick="jshopAdmin.setDefaultSize(<?php echo $jshopConfig->image_category_width; ?>,<?php echo $jshopConfig->image_category_height; ?>, 'category')" value="1" />
+                       <label class="form-check-label" for="size_1"><?php echo Text::_('JSHOP_IMAGE_SIZE_1')?></label>
+                   </div>
+                   <div class="form-check">
+                       <input type="radio" class="form-check-input" name="size_im_category" id="size_3" onclick="jshopAdmin.setOriginalSize('category')" value="3" />
+                       <label class="form-check-label" for="size_3"><?php echo Text::_('JSHOP_IMAGE_SIZE_3')?></label>
+                   </div>
+                   <div class="form-check">
+                       <input type="radio" class="form-check-input" name="size_im_category" id="size_2" onclick="jshopAdmin.setManualSize('category')" value="2" />
+                       <label class="form-check-label" for="size_2"><?php echo Text::_('JSHOP_IMAGE_SIZE_2')?></label>
+                       <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO'))?>
+                   </div>
+                   <div class="key1"><?php echo Text::_('JSHOP_IMAGE_WIDTH')?></div>
+                   <div class="value1"><input type="text" class="form-control" id="category_width_image" name="category_width_image" value="<?php echo $jshopConfig->image_category_width?>" disabled="disabled" /></div>
+                   <div class="key1"><?php echo Text::_('JSHOP_IMAGE_HEIGHT')?></div>
+                   <div class="value1"><input type="text" class="form-control" id="category_height_image" name="category_height_image" value="<?php echo $jshopConfig->image_category_height?>" disabled="disabled" /></div>
+               </fieldset>
            </div>
-           <div>
-           <input type="radio" name="size_im_category" id="size_2" onclick="jshopAdmin.setManualSize('category')" value="2" />
-           <label for="size_2"><?php echo Text::_('JSHOP_IMAGE_SIZE_2')?></label> <?php echo HelperAdmin::tooltip(Text::_('JSHOP_IMAGE_SIZE_INFO') );?>
-           <div class="clear"></div>
-           </div>
-         </td>
-       </tr>
-       <tr>
-         <td class="key">
-           <?php echo Text::_('JSHOP_IMAGE_WIDTH')?>
-         </td>
-         <td>
-           <input type="text" class = "form-control" id="category_width_image" name="category_width_image" value="<?php echo $jshopConfig->image_category_width?>" disabled="disabled" />
-         </td>
-       </tr>
-       <tr>
-         <td class="key">
-           <?php echo Text::_('JSHOP_IMAGE_HEIGHT')?>
-         </td>
-         <td>
-           <input type="text" class = "form-control" id="category_height_image" name="category_height_image" value="<?php echo $jshopConfig->image_category_height?>" disabled="disabled" />           
-         </td>
-       </tr>
-     </table>
-
-     </div>
-     <div class="clr"></div>
-     <br/><br/>
-     <div class="helpbox">
+       </div>
+     <div class="helpbox mt-4">
         <div class="head"><?php echo Text::_('JSHOP_ABOUT_UPLOAD_FILES')?></div>
         <div class="text">
         	<?php print Text::_('JSHOP_IMAGE_UPLOAD_EXT_INFO')?><br/>

@@ -5,7 +5,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -32,10 +32,10 @@ if ($saveOrder){
     <div class="js-filters">
         <?php print $this->tmp_html_filter?>
         <div>
-            <?php print $this->filter;?>
+            <?php print $this->filterinput['publish'];?>
         </div>
         <div>
-            <input name="text_search" id="text_search" value="<?php echo htmlspecialchars($this->text_search);?>"
+            <input name="filter[text_search]" id="text_search" value="<?php echo htmlspecialchars($this->ifilter['text_search'] ?? '');?>"
                 class="form-control" placeholder="<?php print Text::_('JSHOP_SEARCH')?>" type="text">
         </div>
         <div>          
@@ -56,7 +56,7 @@ if ($saveOrder){
             <?php echo HTMLHelper::_('grid.sort', $this->filter_order!='ordering' ? '#' : '', 'ordering', $this->filter_order_Dir, $this->filter_order); ?>
         </th>
         <th width="20">
-          <input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
+          <input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
         </th>
         <th align="left">
           <?php echo HTMLHelper::_('grid.sort', Text::_('JSHOP_COUNTRY'), 'name', $this->filter_order_Dir, $this->filter_order); ?>
@@ -102,7 +102,7 @@ if ($saveOrder){
          <?php echo $row->country_code_2;?>
        </td>
        <td class="center">
-         <?php echo HTMLHelper::_('jgrid.published', $row->country_publish, $i);?>
+         <?php echo HTMLHelper::_('jgrid.published', $row->country_publish == -1 ? -2 : $row->country_publish, $i);?>
        </td>
         <td class="center">
             <a class="btn btn-micro btn-nopad" href='index.php?option=com_jshopping&controller=countries&task=edit&country_id=<?php print $row->country_id;?>'>

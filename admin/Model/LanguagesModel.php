@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.3.0 11.12.2023
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,16 +17,15 @@ class LanguagesModel extends BaseadminModel{
     
     protected $nameTable = 'language';
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllLanguages($filters['publish'] ?? 0);
-	}
-
-    public function getAllLanguages($publish = 1) {
+    // $filters['publish']: 1 - only published, 0 (default) - all
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $publish = $filters['publish'] ?? 0;
+        unset($filters, $orderBy, $limit, $params);
         $jshopConfig = JSFactory::getConfig();
-        $db = Factory::getDBO();
-        $where_add = $publish ? "where `publish`='1'": ""; 
+        $db = $this->getDatabase();
+        $where_add = $publish ? "where `publish`='1'": "";
         $query = "SELECT * FROM `#__jshopping_languages` ".$where_add." order by `ordering`";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllLanguages'));
         $db->setQuery($query);
         $rowssort = array();
         $rows = $db->loadObjectList();
@@ -42,8 +41,15 @@ class LanguagesModel extends BaseadminModel{
         return $rowssort;
     }
 
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getAllLanguages($publish = 1){
+        return $this->getListItems(['publish' => $publish]);
+    }
+
     public function getAllTags($publish = 1) {
-        $list = $this->getAllLanguages($publish);
+        $list = $this->getListItems(['publish' => $publish]);
         return array_map(function($lang){return $lang->language;}, $list);
     }
  

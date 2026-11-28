@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 27.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -15,6 +15,7 @@ use Joomla\Component\Jshopping\Site\Helper\Error as JSError;
 use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Lib\UploadFile;
 use Joomla\Component\Jshopping\Site\Lib\ImageLib;
+use Joomla\Component\Jshopping\Site\Helper\File;
 
 defined('_JEXEC') or die();
 
@@ -22,13 +23,15 @@ class ManufacturersModel extends BaseadminModel{
     
     protected $nameTable = 'manufacturer';
     protected $tableFieldPublish = 'manufacturer_publish';
+    protected $softDelete = ['table' => '#__jshopping_manufacturers', 'key' => 'manufacturer_id', 'field' => 'manufacturer_publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllManufacturers($filters['publish'] ?? 0, $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-
-    function getAllManufacturers($publish=0, $order=null, $orderDir=null, $filter = []){
-        $db = Factory::getDBO();
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $publish = $params['publish'] ?? 0;
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query_where = '';
         if ($publish){
@@ -36,6 +39,8 @@ class ManufacturersModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $query_where .= " AND  manufacturer_publish=".$db->q($filter['publish']);
+        }elseif (!$publish){
+            $query_where .= " AND  manufacturer_publish>=0";
         }
         if (isset($filter['text_search'])) {
             $word = addcslashes($db->escape($filter['text_search']), "_%");
@@ -47,9 +52,16 @@ class ManufacturersModel extends BaseadminModel{
         }
         $query = "SELECT manufacturer_id, manufacturer_url, manufacturer_logo, manufacturer_publish, ordering, `".$lang->get('name')."` as name
                 FROM `#__jshopping_manufacturers` WHERE 1 ".$query_where." ".$queryorder;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllManufacturers'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllManufacturers($publish = 0, $order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir], [], ['publish' => $publish]);
     }
     
     function getList(){
@@ -59,7 +71,7 @@ class ManufacturersModel extends BaseadminModel{
         }else{
             $morder = 'ordering';
         }
-    return $this->getAllManufacturers(0, $morder, 'asc');
+    return $this->getListItems([], ['order' => $morder, 'dir' => 'asc']);
     }
     
     public function getPrepareDataSave($input){
@@ -68,7 +80,7 @@ class ManufacturersModel extends BaseadminModel{
         $_alias = JSFactory::getModel("alias");
         $man_id = $post["manufacturer_id"];
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         foreach($languages as $lang){
             $post['name_'.$lang->language] = trim($post['name_'.$lang->language]);
             if ($jshopConfig->create_alias_product_category_auto && $post['alias_'.$lang->language]==""){
@@ -101,24 +113,35 @@ class ManufacturersModel extends BaseadminModel{
         }
         $upload->setFileNameMd5(0);
         $upload->setFilterName(1);
-        if ($upload->upload()){            
-            if ($post['old_image']){
-                @unlink($jshopConfig->image_manufs_path."/".Helper::getSafeFileName($post['old_image']));
-            }
+        if ($upload->upload()){
             $name = $upload->getName();
-            @chmod($jshopConfig->image_manufs_path."/".$name, 0777);
-            
+            $dir = $jshopConfig->image_manufs_path;
+            if ($post['old_image'] && $name != $post['old_image']){
+                File::deleteImageWithFull($dir, $post['old_image']);
+            }
+            @chmod($dir."/".$name, 0777);
+
+            $path_thumb = $dir."/".$name;
+            $path_full = $path_thumb;
+            if ($jshopConfig->image_manufacturer_save_full){
+                if (copy($path_thumb, $dir."/full_".$name)){
+                    $path_full = $dir."/full_".$name;
+                    @chmod($path_full, 0777);
+                }else{
+                    Helper::saveToLog("error.log", "SaveManufacturer - Error copy full image");
+                }
+            }else{
+                @unlink($dir."/full_".$name);
+            }
+
             if ($post['size_im_category'] < 3){
                 if ($post['size_im_category'] == 1){
-                    $category_width_image = $jshopConfig->image_category_width; 
+                    $category_width_image = $jshopConfig->image_category_width;
                     $category_height_image = $jshopConfig->image_category_height;
                 }else{
                     $category_width_image = $post['category_width_image'];
                     $category_height_image = $post['category_height_image'];
                 }
-
-                $path_full = $jshopConfig->image_manufs_path."/".$name;
-                $path_thumb = $jshopConfig->image_manufs_path."/".$name;
 
                 if (!ImageLib::resizeImageMagic($path_full, $category_width_image, $category_height_image, $jshopConfig->image_cut, $jshopConfig->image_fill, $path_thumb, $jshopConfig->image_quality, $jshopConfig->image_fill_color, $jshopConfig->image_interlace)) {
                     JSError::raiseWarning("",Text::_('JSHOP_ERROR_CREATE_THUMBAIL'));
@@ -159,11 +182,15 @@ class ManufacturersModel extends BaseadminModel{
             }
         }
         if ((!isset($image_name) || !$image_name) && $man->manufacturer_logo && $post['image_name']) {
-            $man->manufacturer_logo = \Joomla\Component\Jshopping\Site\Helper\File::rename(
+            $old_manufacturer_logo = $man->manufacturer_logo;
+            $man->manufacturer_logo = File::rename(
                 $jshopConfig->image_manufs_path,
                 $man->manufacturer_logo,
                 $post['image_name']
             );
+            if ($man->manufacturer_logo){
+                File::renameFull($jshopConfig->image_manufs_path, $old_manufacturer_logo, $man->manufacturer_logo);
+            }
         }
         if (!$man->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE')." ".$man->getError());
@@ -177,7 +204,7 @@ class ManufacturersModel extends BaseadminModel{
         $jshopConfig = JSFactory::getConfig();
         $manuf = JSFactory::getTable('manufacturer');
         $manuf->load($id);
-        @unlink($jshopConfig->image_manufs_path.'/'.Helper::getSafeFileName($manuf->manufacturer_logo));
+        File::deleteImageWithFull($jshopConfig->image_manufs_path, $manuf->manufacturer_logo);
         $manuf->manufacturer_logo = "";
         $manuf->store();
     }
@@ -192,7 +219,7 @@ class ManufacturersModel extends BaseadminModel{
             $manuf->load($value);
             if($manuf->delete()){
                 if($manuf->manufacturer_logo){
-                    @unlink(JSFactory::getConfig()->image_manufs_path.'/'.Helper::getSafeFileName($manuf->manufacturer_logo));
+                    File::deleteImageWithFull(JSFactory::getConfig()->image_manufs_path, $manuf->manufacturer_logo);
                 }
                 if($msg){
                     $app->enqueueMessage(sprintf(Text::_('JSHOP_MANUFACTURER_DELETED'), $value), 'message');

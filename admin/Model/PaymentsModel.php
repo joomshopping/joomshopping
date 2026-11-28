@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 18.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -19,13 +19,20 @@ class PaymentsModel extends BaseadminModel{
     
     protected $nameTable = 'paymentmethod';
     protected $tableFieldOrdering = 'payment_ordering';
+    protected $softDelete = ['table' => '#__jshopping_payment_method', 'key' => 'payment_id', 'field' => 'payment_publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllPaymentMethods($filters['publish'] ?? 0, $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-    
-    function getAllPaymentMethods($publish = 1, $order = null, $orderDir = null, $filter = []) {
-        $db = Factory::getDBO();
+    /**
+     * $params['publish']: 1 - only published, 0 (default) - all except the trash.
+     * $filters: 'publish' - exact value (-1 = trash), 'with_trash' - include the trash,
+     * 'active_id' - id or array of ids included even if they are in the trash (e.g. the payment of an edited order)
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $publish = $params['publish'] ?? 0;
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query_where = '';
         if ($publish) {
@@ -33,6 +40,9 @@ class PaymentsModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $query_where .= " AND payment_publish=".$db->q($filter['publish']);
+        }elseif (!$publish && empty($filter['with_trash'])){
+            $active_ids = array_filter(array_map('intval', (array)($filter['active_id'] ?? [])));
+            $query_where .= " AND (payment_publish>=0".(count($active_ids) ? " OR payment_id IN (".implode(',', $active_ids).")" : "").")";
         }
         if (isset($filter['text_search'])) {
             $word = addcslashes($db->escape($filter['text_search']), "_%");
@@ -46,9 +56,16 @@ class PaymentsModel extends BaseadminModel{
         $query = "SELECT payment_id, `".$lang->get("name")."` as name, `".$lang->get("description")."` as description , payment_code, payment_class, scriptname, payment_publish, payment_ordering, payment_params, payment_type FROM `#__jshopping_payment_method`
                   WHERE 1 ".$query_where."
                   ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllPaymentMethods'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllPaymentMethods($publish = 1, $order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir], [], ['publish' => $publish]);
     }
     
     function getTypes(){
@@ -56,14 +73,15 @@ class PaymentsModel extends BaseadminModel{
     }
     
     function getMaxOrdering(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "select max(payment_ordering) from `#__jshopping_payment_method`";
         $db->setQuery($query);
         return $db->loadResult();
     }
     
+    // id => name; with $publish = 0 trashed payments are included too (names for existing orders)
 	function getListNamePaymens($publish = 1){
-        $_list = $this->getAllPaymentMethods($publish);
+        $_list = $this->getListItems(['with_trash' => 1], [], [], ['publish' => $publish]);
         $list = array();
         foreach($_list as $v){
             $list[$v->payment_id] = $v->name;
@@ -87,7 +105,7 @@ class PaymentsModel extends BaseadminModel{
         if (!$post['payment_id'] && !$post['payment_type']){
             $post['payment_type'] = 1;
         }        
-        $languages = JSFactory::getModel("languages")->getAllLanguages(1);
+        $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
         foreach($languages as $lang){
             $post['description_'.$lang->language] = $input->get('description'.$lang->id, '', 'RAW');
         }
@@ -129,14 +147,14 @@ class PaymentsModel extends BaseadminModel{
     }
     
     public function delete($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_payment_method` WHERE `payment_id`=".(int)$id;
         $db->setQuery($query);
         return $db->execute();
     }
     
     public function publish(array $cid, $flag){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforePublishPayment', array(&$cid, &$flag));
 		foreach($cid as $value){

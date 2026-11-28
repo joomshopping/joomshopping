@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.8.3 08.11.2025
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -37,7 +37,7 @@ class OrderTable extends ShopbaseTable{
     }
 
     function getAllItems(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         if (!isset($this->items)){
             $JshopConfig = JSFactory::getConfig();
             $query = "SELECT OI.* FROM `#__jshopping_order_item` as OI WHERE OI.order_id=".(int)$this->order_id;
@@ -48,7 +48,7 @@ class OrderTable extends ShopbaseTable{
                 $this->items[$k]->delivery_time = '';
             }
             if ($JshopConfig->display_delivery_time_for_product_in_order_mail){
-                $deliverytimes = JSFactory::getAllDeliveryTime();
+                $deliverytimes = JSFactory::getAllDeliveryTime(1);
                 foreach($this->items as $k=>$v){
                     if (isset($deliverytimes[$v->delivery_times_id])) {
                         $this->items[$k]->delivery_time = $deliverytimes[$v->delivery_times_id];
@@ -72,7 +72,7 @@ class OrderTable extends ShopbaseTable{
     }
 
     function getHistory() {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "SELECT history.*, status.*, status.`".$lang->get('name')."` as status_name  FROM `#__jshopping_order_history` AS history
                   INNER JOIN `#__jshopping_order_status` AS status ON history.order_status_id = status.status_id
@@ -87,7 +87,7 @@ class OrderTable extends ShopbaseTable{
     }
 
     function getStatusTime(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT max(status_date_added) FROM `#__jshopping_order_history` WHERE order_id = '".$db->escape($this->order_id)."'";
         $db->setQuery($query);
         $res = $db->loadResult();
@@ -128,13 +128,13 @@ class OrderTable extends ShopbaseTable{
     }
 
     function getOrdersForUser($id_user) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang(); 
         $query = "SELECT orders.*, order_status.`".$lang->get('name')."` as status_name, COUNT(order_item.order_id) AS count_products
                   FROM `#__jshopping_orders` AS orders
                   LEFT JOIN `#__jshopping_order_status` AS order_status ON orders.order_status = order_status.status_id
                   LEFT JOIN `#__jshopping_order_item` AS order_item ON order_item.order_id = orders.order_id
-                  WHERE orders.user_id = '".$db->escape($id_user)."' and orders.order_created='1'
+                  WHERE orders.user_id = '".$db->escape($id_user)."' and orders.order_created='1' and orders.publish>=0
                   GROUP BY order_item.order_id 
                   ORDER BY orders.order_date DESC";
 		Factory::getApplication()->triggerEvent('onBeforeGetOrdersForUser', array(&$query, &$id_user));
@@ -146,7 +146,7 @@ class OrderTable extends ShopbaseTable{
     * Next order id    
     */
     function getLastOrderId() {
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $query = "SELECT MAX(orders.order_id) AS max_order_id FROM `#__jshopping_orders` AS orders";
         $db->setQuery($query);
         return $db->loadResult() + 1;
@@ -164,7 +164,7 @@ class OrderTable extends ShopbaseTable{
     * save name pdf from order
     */
     function insertPDF(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "UPDATE `#__jshopping_orders` SET pdf_file = '".$db->escape($this->pdf_file)."' WHERE order_id='".$db->escape($this->order_id)."'";
         $db->setQuery($query);
         $db->execute();
@@ -172,7 +172,7 @@ class OrderTable extends ShopbaseTable{
     
 	function setInvoiceDate(){
         if (Helper::datenull($this->invoice_date)){
-            $db = Factory::getDBO();
+            $db = $this->getDatabase();
             $this->invoice_date = Helper::getJsDate();
             $query = "UPDATE `#__jshopping_orders` SET invoice_date='".$db->escape($this->invoice_date)."' WHERE order_id = '".$db->escape($this->order_id)."'";
             $db->setQuery($query);
@@ -184,7 +184,7 @@ class OrderTable extends ShopbaseTable{
         if ($this->file_stat_downloads == "") return array();
         $rows = unserialize($this->file_stat_downloads, ['allowed_classes' => ['stdClass']]);
         if ($fileinfo && count($rows)){
-            $db = Factory::getDBO();
+            $db = $this->getDatabase();
             $files_id = array_keys($rows);
             $query = "SELECT * FROM `#__jshopping_products_files` where id in (".implode(',',$files_id).")";
             $db->setQuery($query);
@@ -336,7 +336,7 @@ class OrderTable extends ShopbaseTable{
     * @param $change ("-" - get, "+" - return) 
     */
     function changeProductQTYinStock($change = "-"){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         
         $query = "SELECT OI.*, P.unlimited FROM `#__jshopping_order_item` as OI left Join `#__jshopping_products` as P on P.product_id=OI.product_id
@@ -372,11 +372,11 @@ class OrderTable extends ShopbaseTable{
                         $where.=" and `attr_".(int)$k."`=".intval($v);
                     }
                 }
-                $query = "update `#__jshopping_products_attr` set `count`=`count`  ".$change." ".$item->product_quantity." where product_id='".intval($item->product_id)."' ".$where." LIMIT 1";
+                $query = "update `#__jshopping_products_attr` set `count`=`count`  ".$change." ".$item->product_quantity." where product_id='".intval($item->product_id)."' ".$where." ORDER BY `publish` DESC LIMIT 1";
                 $db->setQuery($query);
                 $db->execute();
                 
-                $query="select sum(count) as qty from `#__jshopping_products_attr` where product_id='".intval($item->product_id)."' and `count`>0 ";
+                $query="select sum(count) as qty from `#__jshopping_products_attr` where product_id='".intval($item->product_id)."' and `count`>0 and `publish`=1";
                 $db->setQuery($query);
                 $qty = $db->loadResult();
                 
@@ -408,7 +408,7 @@ class OrderTable extends ShopbaseTable{
     * get list vendors for order
     */
     function getVendors(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT distinct V.* FROM `#__jshopping_order_item` as OI
                   left Join `#__jshopping_vendors` as V on V.id = OI.vendor_id
                   WHERE order_id = '".$db->escape($this->order_id)."'";
@@ -495,7 +495,7 @@ class OrderTable extends ShopbaseTable{
     }
     
     function getListTransactions(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT * FROM `#__jshopping_payment_trx` WHERE order_id = '".$db->escape($this->order_id)."' order by id desc";
         $db->setQuery($query);
         $rows = $db->loadObJectList();
@@ -506,7 +506,7 @@ class OrderTable extends ShopbaseTable{
     }
     
     function getTransactionData($trx_id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT * FROM `#__jshopping_payment_trx_data` WHERE trx_id = '".$db->escape($trx_id)."' order by id";
         $db->setQuery($query);        
     return $db->loadObJectList();
@@ -548,7 +548,7 @@ class OrderTable extends ShopbaseTable{
             $this->delivery_time_name = '';
         }
         if ($JshopConfig->show_delivery_time_checkout){
-            $deliverytimes = JSFactory::getAllDeliveryTime();
+            $deliverytimes = JSFactory::getAllDeliveryTime(1);
             if (isset($deliverytimes[$this->delivery_times_id])){
                 $this->order_delivery_time = $deliverytimes[$this->delivery_times_id];
             }else{
@@ -675,7 +675,7 @@ class OrderTable extends ShopbaseTable{
         if ($id === null){
             throw new Exception('Null primary key not allowed.');
         }
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_orders` WHERE `order_id` = '".$db->escape($id)."'";
         $db->setQuery($query);
         $db->execute();
@@ -872,21 +872,21 @@ class OrderTable extends ShopbaseTable{
     }
 
     public function saveTransaction($transaction){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "UPDATE `#__jshopping_orders` SET `transaction`=".$db->q($transaction)." WHERE order_id=".$db->q($this->order_id);
         $db->setQuery($query);
         $db->execute();
     }
 
 	public function getCurrentOrderStatus() {
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
         $query = "SELECT order_status, order_created FROM `#__jshopping_orders` WHERE order_id=".$db->q($this->order_id);
         $db->setQuery($query);
         return $db->loadObject();
 	}
 
     public function orderCreateAndSetStatus($status, $need_create_order) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 		$db->lockTable('#__jshopping_orders');
         $prev_order_status_data = $this->getCurrentOrderStatus();
 		$adv_query = $need_create_order ? ", order_created=1" : '';

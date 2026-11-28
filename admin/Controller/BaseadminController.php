@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -111,9 +111,35 @@ class BaseadminController extends BaseController{
             (Session::checkToken() || Session::checkToken('get')) or die('Invalid Token');
         }
 		$cid = $this->input->get('cid', array(), 'array');
-		$this->getAdminModel()->deleteList($cid);
+		$this->removeItems($cid);
 		$this->setRedirect($this->getUrlListItems());
 	}
+
+    // soft delete on: items are moved to the trash, items already in the trash are deleted
+    protected function removeItems(array $cid){
+        $model = $this->getAdminModel();
+        if ($model->isSoftDelete()){
+            $trashed = $model->getTrashedIds($cid);
+            $to_trash = array_values(array_diff(array_map('intval', $cid), array_map('intval', $trashed)));
+            if (count($to_trash)){
+                $model->trashList($to_trash);
+            }
+            if (count($trashed)){
+                $model->deleteList($trashed);
+            }
+        }else{
+            $model->deleteList($cid);
+        }
+    }
+
+    public function restore(){
+        if ($this->checkToken['remove']){
+            (Session::checkToken() || Session::checkToken('get')) or die('Invalid Token');
+        }
+        $cid = $this->input->get('cid', array(), 'array');
+        $this->getAdminModel()->restoreList($cid);
+        $this->setRedirect($this->getUrlListItems());
+    }
     
     public function publish(){
         $cid = $this->input->get('cid', array(), 'array');

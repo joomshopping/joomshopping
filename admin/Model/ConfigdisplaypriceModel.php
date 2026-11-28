@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.2 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -16,14 +16,12 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 
 class ConfigDisplayPriceModel extends BaseadminModel{
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getList($params['loadCountiesInfo'] ?? 0);
-	}
-
-    public function getList($loadCountiesInfo = 0){
-        $db = Factory::getDBO(); 
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $loadCountiesInfo = $params['loadCountiesInfo'] ?? 0;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $query = "SELECT * FROM `#__jshopping_config_display_prices`";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         $rows = $db->loadObjectList();
         if ($loadCountiesInfo){
@@ -31,10 +29,17 @@ class ConfigDisplayPriceModel extends BaseadminModel{
         }
         return $rows;
     }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getList($loadCountiesInfo = 0){
+        return $this->getListItems([], [], [], ['loadCountiesInfo' => $loadCountiesInfo]);
+    }
     
     protected function addCountryToListConfigPrices($rows){
         $countries = JSFactory::getModel("countries");
-        $list = $countries->getAllCountries(0);
+        $list = $countries->getListItems(['with_trash' => 1]);
         $countries_name = array();
         foreach($list as $v){
             $countries_name[$v->country_id] = $v->name;
@@ -81,7 +86,7 @@ class ConfigDisplayPriceModel extends BaseadminModel{
     }
     
     public function deleteList(array $cid, $msg = 1){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $app = Factory::getApplication();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeDeleteConfigDisplayPrice', array(&$cid));

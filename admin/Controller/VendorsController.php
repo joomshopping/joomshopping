@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -32,11 +32,11 @@ class VendorsController extends BaseadminController{
         $text_search = $app->getUserStateFromRequest( $context.'text_search', 'text_search', '' );
 
         $vendors = JSFactory::getModel("vendors");
-        $total = $vendors->getCountAllVendors($text_search);
+        $total = $vendors->getCountItems(['text_search' => $text_search]);
 
         jimport('joomla.html.pagination');
         $pageNav = new Pagination($total, $limitstart, $limit);
-        $rows = $vendors->getAllVendors($pageNav->limitstart, $pageNav->limit, $text_search);
+        $rows = $vendors->getListItems(['text_search' => $text_search], [], ['limitstart' => $pageNav->limitstart, 'limit' => $pageNav->limit]);
 
         $view = $this->getView("vendors", 'html');
         $view->setLayout("list");
@@ -61,7 +61,7 @@ class VendorsController extends BaseadminController{
         if (!$id){
             $vendor->publish = 1;
         }
-        $lists['country'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0), 'country','class = "inputbox form-select"','country_id','name', $vendor->country);
+        $lists['country'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0, $vendor->country), 'country','class = "inputbox form-select"','country_id','name', $vendor->country);
 
         $nofilter = array();
         OutputFilter::objectHTMLSafe( $vendor, ENT_QUOTES, $nofilter);

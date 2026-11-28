@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.4.0 23.02.2024
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -26,7 +26,8 @@ class SelectOptions{
 	return array_merge($option, $list);
 	}
 
-	public static function getCountrys($first = 1){
+    // $current - id(s) or objects with country_id of the current value, always in the list (admin)
+	public static function getCountrys($first = 1, $current = null){
 		$app = Factory::getApplication();
 		$option = array();
         $first_name = self::getFirstNameOption($first, Text::_('JSHOP_REG_SELECT'));
@@ -35,7 +36,11 @@ class SelectOptions{
 			$option[] = HTMLHelper::_('select.option', '', $first_name, 'country_id', 'name');
 		}
 		if ($app->getName() != 'site'){
-			$list = $country->getAllCountries(0);
+            $current_ids = [];
+            foreach((is_object($current) ? [$current] : (array)$current) as $v){
+                $current_ids[] = is_object($v) ? ($v->country_id ?? 0) : $v;
+            }
+			$list = $country->getAllCountries(0, $current_ids);
 		}else{
 			$list = $country->getAllCountries();
 		}
@@ -124,9 +129,14 @@ class SelectOptions{
         return array_merge($first_option, $manufs);
     }
     
-    public static function getLabels($first = 1, $ext_first = 0){
+    // $publish = 1 - only published labels and $active_id (id or array of ids, e.g. the current value), otherwise all except the trash
+    public static function getLabels($first = 1, $ext_first = 0, $publish = 0, $active_id = 0){
         $_labels = JSFactory::getModel("Productlabels");
-        $alllabels = $_labels->getList();
+        $filter = [];
+        if ($publish){
+            $filter = ['publish' => 1, 'active_id' => $active_id];
+        }
+        $alllabels = $_labels->getListItems($filter);
         $first_option = array();
         if ($ext_first){
             $first_option[] = HTMLHelper::_('select.option', -1, "- - -", 'id','name');
@@ -151,7 +161,8 @@ class SelectOptions{
         return array_merge($first_option, $accessgroups);
     }
     
-    public static function getPublish($first = 1){
+    // $trash - add the option 'Trashed' (3) when soft delete is on
+    public static function getPublish($first = 1, $trash = 0){
         $f_option = array();
         $first_name = self::getFirstNameOption($first, " - ".Text::_('JSHOP_SHOW')." - ");
         if ($first!==0){
@@ -159,9 +170,21 @@ class SelectOptions{
         }
         $f_option[] = HTMLHelper::_('select.option', 1, Text::_('JSHOP_PUBLISH'), 'id', 'name');
         $f_option[] = HTMLHelper::_('select.option', 2, Text::_('JSHOP_UNPUBLISH'), 'id', 'name');
+        if ($trash && JSFactory::getConfig()->soft_delete){
+            $f_option[] = HTMLHelper::_('select.option', 3, Text::_('JTRASHED'), 'id', 'name');
+        }
         return $f_option;
     }
     
+    /**
+     * Value of the publish field for the filter select getPublish(): 1 => 1, 2 => 0, 3 => -1 (trash),
+     * null - no filter (all items except the trash)
+     */
+    public static function getPublishFilterValue($filter){
+        $map = [1 => 1, 2 => 0, 3 => -1];
+        return $map[(int)$filter] ?? null;
+    }
+
     public static function getPublishGroup(){
         $published = array();
         $published[] = HTMLHelper::_('select.option', '-1', "- - -", 'value', 'name');
@@ -197,8 +220,16 @@ class SelectOptions{
         return array_merge($first_option, $categories, $last_option);
     }
     
+    // $options: publish = 1 - only published taxes and 'current' (id or array of ids, e.g. the current value), otherwise all except the trash
     public static function getTaxs($first = 0, $ext_first = 0, $options = array()){
-        $all_taxes = JSFactory::getModel("taxes")->getAllTaxes('ordering', 'ASC');
+        $filter = [];
+        if (!empty($options['publish'])){
+            $filter['publish'] = 1;
+        }
+        if (!empty($options['current'])){
+            $filter['current'] = $options['current'];
+        }
+        $all_taxes = JSFactory::getModel("taxes")->getListItems($filter, ['order' => 'ordering', 'dir' => 'ASC']);
         $list_tax = array();
         if ($ext_first){
             $list_tax[] = HTMLHelper::_('select.option', -1, "- - -", 'tax_id', 'tax_name');
@@ -227,7 +258,8 @@ class SelectOptions{
         return $price_modification;
     }
     
-    public static function getDeliveryTimes($first = 2, $ext_first = 0){
+    // $publish = 1 - only published delivery times and $current (id or array of ids, e.g. the current value), otherwise all except the trash
+    public static function getDeliveryTimes($first = 2, $ext_first = 0, $publish = 0, $current = 0){
         $first_option = array();
         if ($ext_first){
             $first_option[] = HTMLHelper::_('select.option', -1, "- - -", 'id', 'name');
@@ -236,11 +268,19 @@ class SelectOptions{
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'id', 'name');
         }
-        $list = JSFactory::getModel("deliverytimes")->getDeliveryTimes();
+        $filter = [];
+        if ($publish){
+            $filter['publish'] = 1;
+        }
+        if ($current){
+            $filter['current'] = $current;
+        }
+        $list = JSFactory::getModel("deliverytimes")->getListItems($filter);
         return array_merge($first_option, $list);
     }
     
-    public static function getUnits($first = 0, $ext_first = 0){
+    // $publish = 1 - only published units and $active_id (id or array of ids, e.g. the current value), otherwise all except the trash
+    public static function getUnits($first = 0, $ext_first = 0, $publish = 0, $active_id = 0){
         $first_option = array();
         if ($ext_first){
             $first_option[] = HTMLHelper::_('select.option', -1, "- - -", 'id', 'name');
@@ -249,7 +289,11 @@ class SelectOptions{
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'id', 'name');
         }
-        $units = JSFactory::getModel("units")->getUnits();
+        $filter = [];
+        if ($publish){
+            $filter = ['publish' => 1, 'active_id' => $active_id];
+        }
+        $units = JSFactory::getModel("units")->getListItems($filter);
         return array_merge($first_option, $units);
     }
     
@@ -262,11 +306,12 @@ class SelectOptions{
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'currency_id', 'currency_code');
         }
-        $currencies = JSFactory::getModel("currencies")->getAllCurrencies();
+        $currencies = JSFactory::getModel("currencies")->getListItems([], [], [], ['publish' => 1]);
         return array_merge($first_option, $currencies);
     }
 	
-    public static function getOrderStatus($first = 0, $ext_first = 0){
+    // $publish = 1 - only published statuses and $current (id or array of ids, e.g. the current value), otherwise all except the trash
+    public static function getOrderStatus($first = 0, $ext_first = 0, $publish = 0, $current = 0){
         $first_option = array();
         $first_name = self::getFirstNameOption($first, " - ".Text::_('JSHOP_ORDER_STATUS')." - ");
         if ($ext_first){
@@ -275,16 +320,26 @@ class SelectOptions{
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'status_id', 'name');
         }
-        $list = JSFactory::getModel("orders")->getAllOrderStatus();
+        $filter = [];
+        if ($publish){
+            $filter['publish'] = 1;
+        }
+        if ($current){
+            $filter['current'] = $current;
+        }
+        $list = JSFactory::getModel("orderstatus")->getListItems($filter);
         return array_merge($first_option, $list);
     }
     
-    public static function getNotFinshed(){
+    public static function getNotFinshed($trash = 0){
         $option = array();
         $option[] = HTMLHelper::_('select.option', "", " - " .Text::_('JSHOP_NOT_FINISHED')." - ", 'id', 'name');
         $option[] = HTMLHelper::_('select.option', 0, Text::_('JSHOP_HIDE'), 'id', 'name');
         $option[] = HTMLHelper::_('select.option', 2, Text::_('JSHOP_SHOW'), 'id', 'name');
-        $option[] = HTMLHelper::_('select.option', 1, Text::_('JSHOP_ALL'), 'id', 'name');        
+        $option[] = HTMLHelper::_('select.option', 1, Text::_('JSHOP_ALL'), 'id', 'name');
+        if ($trash){
+            $option[] = HTMLHelper::_('select.option', 3, Text::_('JTRASHED'), 'id', 'name');
+        }
         return $option;
     }
     
@@ -336,7 +391,7 @@ class SelectOptions{
     }
     
     public static function getLanguages(){
-        $languages = JSFactory::getModel("languages")->getAllLanguages(1);
+        $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
         return $languages;
     }
     
@@ -347,8 +402,9 @@ class SelectOptions{
         return $display_price_list;
     }
     
-    public static function getShippings($first = 1){
-        $list = JSFactory::getModel("shippings")->getAllShippings(0);
+    // trashed shippings are not listed, except $active_id (id or array of ids, e.g. the current value)
+    public static function getShippings($first = 1, $active_id = 0){
+        $list = JSFactory::getModel("shippings")->getListItems(['active_id' => $active_id]);
         $first_option = array();
         $first_name = self::getFirstNameOption($first, " - - - ");
         if ($first!==0){
@@ -357,8 +413,9 @@ class SelectOptions{
         return array_merge($first_option, $list);
     }
     
-    public static function getPayments($first = 1){
-        $list = JSFactory::getModel("payments")->getAllPaymentMethods(0);
+    // trashed payments are not listed, except $active_id (id or array of ids, e.g. the current value)
+    public static function getPayments($first = 1, $active_id = 0){
+        $list = JSFactory::getModel("payments")->getListItems(['active_id' => $active_id]);
         $first_option = array();
         $first_name = self::getFirstNameOption($first, " - - - ");
         if ($first!==0){
@@ -380,7 +437,8 @@ class SelectOptions{
         return array_merge($first_option, $list);
     }
     
-    public static function getUserGroups($first = 0, $ext_first = 0){
+    // $publish = 1 - only published groups and $current (id or array of ids, e.g. the current value), otherwise all except the trash
+    public static function getUserGroups($first = 0, $ext_first = 0, $publish = 0, $current = 0){
         $first_option = array();
         if ($ext_first){
             $first_option[] = HTMLHelper::_('select.option', -1, "- - -", 'usergroup_id', 'usergroup_name');
@@ -389,7 +447,14 @@ class SelectOptions{
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'usergroup_id', 'usergroup_name');
         }
-        $list = JSFactory::getModel("usergroups")->getAllUsergroups();
+        $filter = [];
+        if ($publish){
+            $filter['publish'] = 1;
+        }
+        if ($current){
+            $filter['current'] = $current;
+        }
+        $list = JSFactory::getModel("usergroups")->getListItems($filter);
         return array_merge($first_option, $list);
     }
 
@@ -430,7 +495,7 @@ class SelectOptions{
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'ordering', 'name');
         }
-        $list = JSFactory::getModel("countries")->getAllCountries(0);
+        $list = JSFactory::getModel("countries")->getListItems();
         return array_merge($first_option, $list);
     }
     
@@ -465,7 +530,7 @@ class SelectOptions{
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'id', 'name');
         }
-        $list = JSFactory::getModel("attributesgroups")->getList();
+        $list = JSFactory::getModel("attributesgroups")->getListItems();
         return array_merge($first_option, $list);
     }
     
@@ -485,7 +550,7 @@ class SelectOptions{
         }
         $limitstart = (int)$options['limitstart'];
         $limit = (int)$options['limit'];
-        $list = JSFactory::getModel("products")->getAllProducts($filter, $limitstart, $limit);
+        $list = JSFactory::getModel("products")->getListItems((array)$filter, [], ['limitstart' => $limitstart, 'limit' => $limit]);
         return array_merge($first_option, $list);
     }
     
@@ -504,13 +569,18 @@ class SelectOptions{
         return array_merge($first_option, $options);
     }
     
-    public static function getProductFieldGroups($first = 1){
+    // $publish = 1 - only published groups and $active_id (e.g. the current value), otherwise all except the trash
+    public static function getProductFieldGroups($first = 1, $publish = 0, $active_id = 0){
         $first_option = array();
         $first_name = self::getFirstNameOption($first, "- ".Text::_('JSHOP_GROUP')." -");
         if ($first!==0){
             $first_option[] = HTMLHelper::_('select.option', 0, $first_name, 'id', 'name');
         }
-        $list = JSFactory::getModel("productfieldgroups")->getList();
+        $filter = [];
+        if ($publish){
+            $filter = ['publish' => 1, 'active_id' => $active_id];
+        }
+        $list = JSFactory::getModel("productfieldgroups")->getListItems($filter);
         return array_merge($first_option, $list);
     }
     

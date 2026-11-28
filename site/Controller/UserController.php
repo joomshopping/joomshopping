@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -382,7 +382,7 @@ class UserController extends BaseController{
 		
 		Metadata::userOrder($order);
         
-        if ($user->id!=$order->user_id) {
+        if ($user->id!=$order->user_id || $order->publish < 0) {
             JSError::raiseError(500, "Error order number. You are not the owner of this order");
 			return 0;
         }
@@ -491,7 +491,7 @@ class UserController extends BaseController{
         Metadata::userGroupsinfo();
         
         $group = JSFactory::getTable('userGroup');
-        $list = $group->getList();
+        $list = $group->getList(1);
 
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeDisplayGroupsInfo', array());

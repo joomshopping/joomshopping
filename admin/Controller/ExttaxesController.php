@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -46,7 +46,7 @@ class ExtTaxesController extends BaseadminController{
         $rows = $taxes->getExtTaxes($back_tax_id, $filter_order, $filter_order_Dir);
         
         $countries = JSFactory::getModel("countries");
-        $list = $countries->getAllCountries(0);
+        $list = $countries->getListItems(['with_trash' => 1]);
         $countries_name = array();
         foreach($list as $v){
             $countries_name[$v->country_id] = $v->name;
@@ -102,8 +102,8 @@ class ExtTaxesController extends BaseadminController{
             $zone_countries[] = $obj;
         }
 
-        $lists['taxes'] = HTMLHelper::_('select.genericlist', SelectOptions::getTaxs(), 'tax_id', 'class="form-select"', 'tax_id', 'tax_name', $tax->tax_id);
-        $lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0), 'countries_id[]', 'size = "10" class="form-select" multiple="multiple"', 'country_id', 'name', $zone_countries);        
+        $lists['taxes'] = HTMLHelper::_('select.genericlist', SelectOptions::getTaxs(0, 0, ['publish' => 1, 'current' => $tax->tax_id]), 'tax_id', 'class="form-select"', 'tax_id', 'tax_name', $tax->tax_id);
+        $lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0, $zone_countries), 'countries_id[]', 'size = "10" class="form-select" multiple="multiple"', 'country_id', 'name', $zone_countries);        
 
         $view = $this->getView("taxes_ext", 'html');
         $view->setLayout("edit");

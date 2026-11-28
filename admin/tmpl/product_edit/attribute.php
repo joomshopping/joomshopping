@@ -1,9 +1,10 @@
 <?php
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Session\Session;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.3.0 06.08.2022
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -12,6 +13,7 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 defined('_JEXEC') or die();
 ?>
 <div id="attribs-page" class="tab-pane">
+<div id="attr_delete_ids" style="display:none"></div>
 <?php if ( (count($lists['all_independent_attributes'])+count($lists['all_attributes']))>0 ){?>
     <script type="text/javascript">
         jshopAdmin.lang_error_attribute="<?php print Text::_('JSHOP_ERROR_ADD_ATTRIBUTE')?>";
@@ -37,6 +39,9 @@ defined('_JEXEC') or die();
         jshopAdmin.attrib_names = <?php print json_encode($lists['attrib_names']);?>;
         jshopAdmin.attrib_ids = new Array();
         jshopAdmin.attrib_exist = new Object();
+        jshopAdmin.attr_publish_token = "<?php print Session::getFormToken()?>";
+        jshopAdmin.lang_attr_publish = "<?php print Text::_('JSHOP_PUBLISH', true)?>";
+        jshopAdmin.lang_attr_unpublish = "<?php print Text::_('JSHOP_UNPUBLISH', true)?>";
         <?php $i=0; foreach($lists['all_attributes'] as $key=>$value){ ?>
             jshopAdmin.attrib_ids[<?php print $i++;?>] = "<?php echo $value->attr_id ?>";
         <?php } ?>
@@ -64,7 +69,7 @@ defined('_JEXEC') or die();
         <tr>
         <?php foreach($lists['all_attributes'] as $key=>$value){ ?>
             <?php if (in_array($key, $lists['attribs_dep_active'])) {?>
-                <th class="atr"><?php echo $value->name?></th>
+                <th class="atr" data-attr-id="<?php print (int)$value->attr_id?>"><?php echo $value->name?><button type="button" class="btn btn-link btn-sm p-0 ms-1 attr_column_remove_btn" title="<?php print Text::_('JSHOP_ATTRIBUTE_COLUMN_REMOVE')?>" onclick="jshopAdmin.attributeColumnRemove(<?php print (int)$value->attr_id?>)"><span class="icon-times" aria-hidden="true"></span></button></th>
             <?php } ?>
         <?php } ?>
             <th><?php print Text::_('JSHOP_PRICE')?></th>
@@ -93,73 +98,56 @@ defined('_JEXEC') or die();
             <?php if ($jshopConfig->admin_show_product_bay_price){?>
                 <th><?php print Text::_('JSHOP_PRODUCT_BUY_PRICE')?></th>
             <?php }?>
+            <th class="center attr_td_publish"><?php print Text::_('JSHOP_PUBLISH')?></th>
             <th class="attr_adt_val"></th>
             <th class="center attr_td_del">
-                <input type='checkbox' id='ch_attr_delete_all' onclick="jshopAdmin.selectAllListAttr(this.checked)">
+                <input class='form-check-input' type='checkbox' id='ch_attr_delete_all' onclick="jshopAdmin.selectAllListAttr(this.checked)">
             </th>
         </tr>
         </thead>
         <tbody>
         <?php
-        if (count($lists['attribs'])){
-            $attr_tmp_row_num = 0;
-            foreach($lists['attribs'] as $k=>$v){
-                $attr_tmp_row_num++;
-                print "<tr id='attr_row_".$attr_tmp_row_num."'>";
-                foreach($lists['all_attributes'] as $key => $value) {
-                    if (in_array($key, $lists['attribs_dep_active'])) {
-                        $tmp_field = "attr_".$value->attr_id;
-                        $tmp_val = $v->$tmp_field;
-                        $tmp_val_val = isset($lists['attribs_values'][$tmp_val]->name) ? $lists['attribs_values'][$tmp_val]->name : '';
-                        $tmp_val_val = $lists['attribs_values'][$tmp_val]->name ?? '';
-                        $image_= "";
-                        if (isset($lists['attribs_values'][$tmp_val]->image) && $lists['attribs_values'][$tmp_val]->image!=''){
-                            $image_ = "<img src='".$jshopConfig->image_attributes_live_path."/".$lists['attribs_values'][$tmp_val]->image."' align='left' hspace='5' width='16' height='16' style='margin-right:5px;' class='img_attrib'>";
-                        }
-                        print "<td class='atr'><input type='hidden' name='attrib_id[".$value->attr_id."][]' value='".$tmp_val."'>".$image_.$tmp_val_val."</td>";
-                    }
-                }
-                print "<td><input type='text' name='attrib_price[]' class = 'form-control' value='".floatval($v->price)."'></td>";
-                print isset($this->dep_attr_td_row[$k]) ? $this->dep_attr_td_row[$k] : "";
-                if ($jshopConfig->stock){
-                    print "<td><input type='text' name='attr_count[]' class = 'form-control' value='".$v->count."'></td>";
-                }
-                if ($jshopConfig->disable_admin['product_ean'] == 0){
-                    print "<td><input type='text' name='attr_ean[]' class = 'form-control' value='".$v->ean."'></td>";
-                }
-                if ($jshopConfig->disable_admin['manufacturer_code'] == 0){
-                    print "<td><input type='text' name='attr_manufacturer_code[]' class = 'form-control' value='".$v->manufacturer_code."'></td>";
-                }
-                if ($jshopConfig->disable_admin['real_ean'] == 0){
-                    print "<td><input type='text' name='attr_real_ean[]' class='form-control' value='".$v->real_ean."'></td>";
-                }
-                if ($jshopConfig->admin_show_weight){
-                    print "<td><input type='text' name='attr_weight[]' class = 'form-control' value='".$v->weight."'></td>";
-                }
-                if ($jshopConfig->admin_show_product_basic_price){
-                    print "<td><input type='text' name='attr_weight_volume_units[]' class = 'form-control' value='".$v->weight_volume_units."'></td>";
-                }
-                if ($jshopConfig->disable_admin['product_old_price'] == 0){
-                    print "<td><input type='text' name='attrib_old_price[]' class = 'form-control' value='".$v->old_price."'></td>";
-                }
-                if ($jshopConfig->admin_show_product_bay_price){
-                    print "<td><input type='text' name='attrib_buy_price[]' class = 'form-control' value='".floatval($v->buy_price)."'></td>";
-                }
-                print "<td>";
-                if ($jshopConfig->use_extend_attribute_data){
-                    print "<a class='btn btn-sm btn-secondary' target='_blank' href='index.php?option=com_jshopping&controller=products&task=edit&product_attr_id=".$v->product_attr_id."' onclick='jshopAdmin.editAttributeExtendParams(".$v->product_attr_id.");return false;'>".Text::_('JSHOP_ATTRIBUTE_EXTEND_PARAMS')."</a>";
-                }
-                print "</td>";
-                print "<td class='center'><input type='hidden' name='product_attr_id[]' value='".$v->product_attr_id."'><input type='checkbox' class='ch_attr_delete' value='".$attr_tmp_row_num."'></td>";
-                print "</tr>";
-            }
+        $read_mode = (int)$jshopConfig->product_attribute_read_mode;
+        $edit_values = 1;
+        $attr_tmp_row_num = 0;
+        foreach($lists['attribs'] as $k=>$v){
+            $attr_tmp_row_num++;
+            $td_row = $this->dep_attr_td_row[$k] ?? '';
+            include(__DIR__."/attribute_row.php");
         }
         ?>
         </tbody>
         </table>
-        <div class="text-end">
-            <input type='button' class='btn btn-danger' value='<?php echo Text::_('JSHOP_DELETE')?>' onclick='jshopAdmin.deleteListAttr()'>
+        <?php if ($read_mode){?>
+        <script type="text/javascript">
+            // rows in the read mode are not sent with the form (addon inputs too)
+            jQuery('#list_attr_value tr.attr_row_read :input[name]').prop('disabled', true);
+        </script>
+        <?php }?>
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div class="attr_column_add d-flex flex-wrap gap-1 align-items-center">
+                <select id="attr_column_add_attr" class="form-select form-select-sm w-auto" style="min-width:9rem" onchange="jshopAdmin.attributeColumnAddSelect()">
+                    <option value="0"><?php print Text::_('JSHOP_SELECT')?></option>
+                    <?php foreach($lists['all_attributes'] as $value){?>
+                        <?php if ((!isset($value->hidden_for_category) || $value->hidden_for_category == 0) && empty($value->trash)){?>
+                        <option value="<?php print (int)$value->attr_id?>"><?php print $value->name?></option>
+                        <?php }?>
+                    <?php }?>
+                </select>
+                <select id="attr_column_add_value" class="form-select form-select-sm w-auto" style="min-width:9rem"></select>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="jshopAdmin.attributeColumnAdd()"><span class="icon-plus" aria-hidden="true"></span> <?php print Text::_('JSHOP_ATTRIBUTE_COLUMN_ADD')?></button>
+            </div>
+            <div class="text-end ms-auto">
+                <button type="button" class="btn btn-sm btn-success" onclick="jshopAdmin.publishListAttr(1)"><span class="icon-publish" aria-hidden="true"></span> <?php echo Text::_('JTOOLBAR_PUBLISH')?></button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="jshopAdmin.publishListAttr(0)"><span class="icon-unpublish" aria-hidden="true"></span> <?php echo Text::_('JTOOLBAR_UNPUBLISH')?></button>
+                <input type='button' class='btn btn-sm btn-danger' value='<?php echo Text::_('JSHOP_DELETE')?>' onclick='jshopAdmin.deleteListAttr()'>
+            </div>
         </div>
+        <script type="text/javascript">
+            jshopAdmin.lang_attr_column_remove = "<?php print Text::_('JSHOP_ATTRIBUTE_COLUMN_REMOVE', true)?>";
+            jshopAdmin.lang_attr_duplicate = "<?php print Text::_('JSHOP_ATTRIBUTE_COMBINATION_DUPLICATE', true)?>";
+            jshopAdmin.attributeColumnControls();
+        </script>
         <br/>
 
         <div class="col width-55">
@@ -168,7 +156,7 @@ defined('_JEXEC') or die();
             <table class="admintable">
             <?php
             foreach($lists['all_attributes'] as $key => $value){
-                if (!isset($value->hidden_for_category) || $value->hidden_for_category == 0) {
+                if ((!isset($value->hidden_for_category) || $value->hidden_for_category == 0) && empty($value->trash)) {
             ?>
                 <tr class="tr_dattrs" dattr_id="<?php echo $value->attr_id?>">
                     <td class="key"><?php echo $value->name?></td>
@@ -259,6 +247,9 @@ defined('_JEXEC') or die();
             <th width="150"><?php print $ind_attr->name?></th>
             <th width="120"><?php print Text::_('JSHOP_PRICE_MODIFICATION')?></th>
             <th width="120"><?php print Text::_('JSHOP_PRICE')?></th>
+            <?php if ($jshopConfig->disable_admin['product_old_price'] == 0){?>
+            <th width="120"><?php print Text::_('JSHOP_OLD_PRICE')?></th>
+            <?php }?>
 			<?php print $this->ind_attr_td_header?>
             <th><?php print Text::_('JSHOP_DELETE')?></th>
         </tr>
@@ -273,30 +264,40 @@ defined('_JEXEC') or die();
             <?php }?>
             <input type='hidden' id='attr_ind_<?php print $ind_attr_val->attr_id?>_<?php print $ind_attr_val->attr_value_id?>' name='attrib_ind_id[]' value='<?php print $ind_attr_val->attr_id?>'>
             <input type='hidden' name="attrib_ind_value_id[]" value='<?php print $ind_attr_val->attr_value_id?>'>
+            <input type='hidden' name="attrib_ind_row_id[]" value='<?php print (int)$ind_attr_val->id?>'>
             <?php print $lists['attribs_values'][$ind_attr_val->attr_value_id]->name;?>
+            <?php if (($lists['attribs_values'][$ind_attr_val->attr_value_id]->publish ?? 0) < 0){ print " (".Text::_('JTRASHED').")";}?>
             </td>
             <td><input type='text' class='small3 form-control' name='attrib_ind_price_mod[]' value='<?php print $ind_attr_val->price_mod?>'></td>
             <td><input type='text' class='small3 form-control' name='attrib_ind_price[]' value='<?php print floatval($ind_attr_val->addprice)?>'></td>
+            <?php if ($jshopConfig->disable_admin['product_old_price'] == 0){?>
+            <td><input type='text' class='small3 form-control' name='attrib_ind_old_price[]' value='<?php print floatval($ind_attr_val->old_price ?? 0)?>'></td>
+            <?php }?>
             <?php if (isset($this->ind_attr_td_row[$ind_attr_val->attr_value_id])) print $this->ind_attr_td_row[$ind_attr_val->attr_value_id]?>
-            <td><a class="btn btn-danger" href='#' onclick="jQuery('#attr_ind_row_<?php print $ind_attr_val->attr_id?>_<?php print $ind_attr_val->attr_value_id?>').remove();return false;"><i class="icon-delete"></i></a></td>
+            <td><a class="btn btn-danger" href='#' onclick="jshopAdmin.deleteRowAttribInd(this);return false;"><i class="icon-delete"></i></a></td>
         </tr>
         <?php }
         }
         ?>
         </table>
         </div>
-        
+
+        <?php if (empty($ind_attr->trash)){?>
         <div style="padding-top:5px;" class="input-inline">
         <table cellpadding="4" class="table">
         <tr>
             <td width="150"><?php print $ind_attr->values_select;?></td>
             <td width="120"><?php print $ind_attr->price_modification_select;?></td>
             <td width="120"><input type="text" class='small3 form-control' id="attr_ind_price_tmp_<?php print $ind_attr->attr_id?>" value="0"></td>
+            <?php if ($jshopConfig->disable_admin['product_old_price'] == 0){?>
+            <td width="120"><input type="text" class='small3 form-control' id="attr_ind_old_price_tmp_<?php print $ind_attr->attr_id?>" value="0" placeholder="<?php print Text::_('JSHOP_OLD_PRICE')?>" title="<?php print Text::_('JSHOP_OLD_PRICE')?>"></td>
+            <?php }?>
             <?php if (isset($this->ind_attr_td_footer[$ind_attr->attr_id])) print $this->ind_attr_td_footer[$ind_attr->attr_id]?>
             <td><?php print $ind_attr->submit_button;?></td><?php print $ind_attr->tmp_after_submit_button ?? '';?>
         </tr>
         </table>
         </div>
+        <?php }?>
     <?php }
     }
     ?>

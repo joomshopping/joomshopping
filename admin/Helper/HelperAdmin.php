@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -10,6 +10,7 @@ namespace Joomla\Component\Jshopping\Administrator\Helper;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
@@ -34,6 +35,39 @@ class HelperAdmin{
 	
 	public static function tooltip($text) {
 		return '<span class="jsTooltip" title="'.htmlspecialchars($text, ENT_COMPAT, 'UTF-8').'"><span class="icon-info-circle" aria-hidden="true"></span></span>';  
+    }
+
+    // "?" icon, a click opens a small popup with the help text
+    // $key - language key from language/<tag>/<tag>.com_jshopping_help.ini
+    public static function helpPopup($key, $title = '') {
+        JSFactory::loadAdminHelpLanguageFile();
+        if (!Factory::getLanguage()->hasKey($key)) {
+            return '';
+        }
+        $text = Text::_($key);
+        HTMLHelper::_('bootstrap.popover', '.jshop-help-popup', ['trigger' => 'focus', 'placement' => 'right', 'html' => false]);
+        $html = '<button type="button" class="btn btn-link p-0 ms-1 align-baseline jshop-help-popup" aria-label="'.htmlspecialchars(Text::_('JHELP'), ENT_QUOTES, 'UTF-8').'"';
+        $html .= ' data-bs-content="'.htmlspecialchars($text, ENT_QUOTES, 'UTF-8').'"';
+        if ($title !== '') {
+            $html .= ' data-bs-title="'.htmlspecialchars($title, ENT_QUOTES, 'UTF-8').'"';
+        }
+        $html .= '><span class="icon-question-circle" aria-hidden="true"></span></button>';
+        return $html;
+    }
+
+    // delete button of a list; with soft delete: 'Trash', in the trash view 'Restore' and 'Delete' (permanently)
+    public static function toolbarDeleteList($trash_view = 0, $msg = ''){
+        if ($msg === ''){
+            $msg = Text::_('JSHOP_DELETE')."?";
+        }
+        if (!JSFactory::getConfig()->soft_delete){
+            \Joomla\CMS\Toolbar\ToolbarHelper::deleteList($msg);
+        }elseif ($trash_view){
+            \Joomla\CMS\Toolbar\ToolbarHelper::custom('restore', 'undo-2', '', 'JSHOP_RESTORE', true);
+            \Joomla\CMS\Toolbar\ToolbarHelper::deleteList(Text::_('JSHOP_DELETE_PERMANENTLY')."?");
+        }else{
+            \Joomla\CMS\Toolbar\ToolbarHelper::trash('remove');
+        }
     }
 
     public static function btnHome(){
@@ -99,7 +133,7 @@ class HelperAdmin{
     }
 
     public static function updateCountExtTaxRule(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT count(id) FROM `#__jshopping_taxes_ext`";
         $db->setQuery($query);
         $count = $db->loadResult();
@@ -111,7 +145,7 @@ class HelperAdmin{
     }
 
     public static function updateCountConfigDisplayPrice(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT count(id) FROM `#__jshopping_config_display_prices`";
         $db->setQuery($query);
         $count = $db->loadResult();

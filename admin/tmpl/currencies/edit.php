@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\HTML\HTMLHelper;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -26,7 +26,9 @@ $edit=$this->edit;
        <?php echo Text::_('JSHOP_PUBLISH')?>
      </td>
      <td>
-       <input type="checkbox" name="currency_publish" value="1" <?php if ($row->currency_publish) echo 'checked="checked"'?> />
+       <div class="form-check form-switch">
+           <input role="switch" class="form-check-input" type="checkbox" name="currency_publish" value="1" <?php if ($row->currency_publish > 0) echo 'checked="checked"'?> />
+       </div>
      </td>
    </tr>
    <tr>

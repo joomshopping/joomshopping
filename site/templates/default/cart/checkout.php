@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.10.0 10.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -68,7 +68,7 @@ defined('_JEXEC') or die();
                 <?php print Helper::sprintFreeAtributeInCart($prod['free_attributes_value']);?>
                 <?php print Helper::sprintFreeExtraFiledsInCart($prod['extra_fields']);?>
                 <?php print $prod['_ext_attribute_html']?>
-                <?php if ($this->config->show_delivery_time_step5 && $prod['delivery_times_id']){?>
+                <?php if ($this->config->show_delivery_time_step5 && isset($this->deliverytimes[$prod['delivery_times_id']])){?>
                     <div class="deliverytime">
                         <?php print Text::_('JSHOP_DELIVERY_TIME')?>:
                         <?php print $this->deliverytimes[$prod['delivery_times_id']]?>

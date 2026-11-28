@@ -6,7 +6,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -29,6 +29,17 @@ if ($saveOrder){
 
 <?php print $this->tmp_html_start?>
 
+<div class="js-filters">
+    <?php print $this->tmp_html_filter ?? ''?>
+    <div>
+        <?php print $this->filterinput['publish']?>
+    </div>
+    <div>
+        <button type="button" class="btn btn-primary js-stools-btn-clear"><?php echo Text::_('JSEARCH_FILTER_CLEAR'); ?></button>
+    </div>
+    <?php print $this->tmp_html_filter_end ?? ''?>
+</div>
+
 <table class="table table-striped">
 <thead>
 <tr>
@@ -36,13 +47,16 @@ if ($saveOrder){
         <?php echo HTMLHelper::_('grid.sort', $this->filter_order!='ordering' ? '#' : '', 'ordering', $this->filter_order_Dir, $this->filter_order); ?>
     </th>
     <th width="20">
-      <input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
+      <input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
     </th>
     <th align="left">
       <?php echo HTMLHelper::_('grid.sort', Text::_('JSHOP_TITLE'), 'tax_name', $this->filter_order_Dir, $this->filter_order); ?>
     </th>
     <th width="200">
         <?php echo Text::_('JSHOP_EXTENDED_RULE_TAX')?>
+    </th>
+    <th width="50" class="center">
+        <?php echo Text::_('JSHOP_PUBLISH')?>
     </th>
     <th width="50" class="center">
         <?php echo Text::_('JSHOP_EDIT')?>
@@ -73,6 +87,9 @@ if ($saveOrder){
     <a class="btn btn-sm btn-info" href="index.php?option=com_jshopping&controller=exttaxes&back_tax_id=<?php echo $row->tax_id; ?>">
         <?php echo Text::_('JSHOP_EXTENDED_RULE_TAX')?>
     </a>
+    </td>
+    <td class="center">
+        <?php echo HTMLHelper::_('jgrid.published', $row->publish == -1 ? -2 : $row->publish, $i);?>
     </td>
     <td class="center">
         <a class="btn btn-micro btn-nopad" href='index.php?option=com_jshopping&controller=taxes&task=edit&tax_id=<?php echo $row->tax_id; ?>'>

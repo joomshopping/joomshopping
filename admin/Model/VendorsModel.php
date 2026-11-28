@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.2 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -16,23 +16,11 @@ class VendorsModel extends BaseadminModel{
     
     protected $nameTable = 'vendor';
     
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllVendors($limit['limitstart'] ?? null, $limit['limit'] ?? null, $filters['text_search'] ?? '');
-	}
-
-	public function getCountItems(array $filters = [], array $params = []) {
-		return $this->getCountAllVendors($filters['text_search'] ?? '');
-	}
-
-    function getNamesVendors() {
-        $db = Factory::getDBO();
-        $query = "SELECT id, f_name, l_name FROM `#__jshopping_vendors` ORDER BY f_name, l_name DESC";
-        $db->setQuery($query);
-        return $db->loadObjectList();
-    }
-
-    function getAllVendors($limitstart, $limit, $text_search="") {
-        $db = Factory::getDBO();
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $limitstart = $limit['limitstart'] ?? null;
+        $limit = $limit['limit'] ?? null;
+        $text_search = $filters['text_search'] ?? '';
+        $db = $this->getDatabase();
         $where = "";
         if ($text_search){
             $search = $db->escape($text_search);
@@ -43,8 +31,9 @@ class VendorsModel extends BaseadminModel{
         return $db->loadObjectList();
     }
 
-    function getCountAllVendors($text_search = "") {
-        $db = Factory::getDBO();
+    public function getCountItems(array $filters = [], array $params = []){
+        $text_search = $filters['text_search'] ?? '';
+        $db = $this->getDatabase();
         $where = "";
         if ($text_search){
             $search = $db->escape($text_search);
@@ -55,8 +44,29 @@ class VendorsModel extends BaseadminModel{
         return $db->loadResult();
     }
 
+    function getNamesVendors() {
+        $db = $this->getDatabase();
+        $query = "SELECT id, f_name, l_name FROM `#__jshopping_vendors` ORDER BY f_name, l_name DESC";
+        $db->setQuery($query);
+        return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllVendors($limitstart, $limit, $text_search = ""){
+        return $this->getListItems(['text_search' => $text_search], [], ['limitstart' => $limitstart, 'limit' => $limit]);
+    }
+
+    /**
+     * @deprecated use getCountItems()
+     */
+    function getCountAllVendors($text_search = ""){
+        return $this->getCountItems(['text_search' => $text_search]);
+    }
+
     function getAllVendorsNames($main_id_null = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT id, concat(f_name, ' ', l_name) as name, `main` FROM `#__jshopping_vendors` ORDER BY name";
         $db->setQuery($query);
         $rows = $db->loadObjectList();
@@ -69,7 +79,7 @@ class VendorsModel extends BaseadminModel{
     }
 
     function getIdVendorForUserId($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT id FROM `#__jshopping_vendors` where user_id='".$db->escape($id)."'";
         $db->setQuery($query);
         return $db->loadResult();
@@ -102,7 +112,7 @@ class VendorsModel extends BaseadminModel{
         $res = array();
         $app = Factory::getApplication();
         $vendor = JSFactory::getTable('vendor');
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveVendor', array(&$cid));
         foreach($cid as $id) {

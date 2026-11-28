@@ -6,7 +6,8 @@ var jshopAdminClass = function(){
         addAttributValueHtml: '',
         addAttributValue2Html: '',
         addAttributValueEvents: [],
-        addAttributValue2Events: []
+        addAttributValue2Events: [],
+        attributeEditRowEvents: []
     };
 
     this.Round = function(value, numCount){
@@ -214,7 +215,7 @@ var jshopAdminClass = function(){
         }
         html = "<tbody><tr id='attr_ind_row_"+id+"_"+value_id+"'>";
         hidden = "<input type='hidden' id='attr_ind_"+id+"_"+value_id+"' name='attrib_ind_id[]' value='"+id+"'>";
-        hidden2 = "<input type='hidden' name='attrib_ind_value_id[]' value='"+value_id+"'>";
+        hidden2 = "<input type='hidden' name='attrib_ind_value_id[]' value='"+value_id+"'><input type='hidden' name='attrib_ind_row_id[]' value='0'>";
         tmpimg="";
         if (value_id!=0 && this.attrib_images[value_id]!=""){
             tmpimg ='<img src="'+this.folder_image_attrib+'/'+this.attrib_images[value_id]+'" style="margin-right:5px;" width="16" height="16" class="img_attrib">';
@@ -222,8 +223,12 @@ var jshopAdminClass = function(){
         html+="<td>" + hidden + hidden2 + tmpimg + attr_value_text + "</td>";
         html+="<td><input type='text' class='small3 form-control' name='attrib_ind_price_mod[]' value='"+mod_price+"'></td>";
         html+="<td><input type='text' class='small3 form-control' name='attrib_ind_price[]' value='"+price+"'></td>";
+        if (this.use_product_old_price=="1"){
+            var old_price = jQuery("#attr_ind_old_price_tmp_"+id).val() || 0;
+            html+="<td><input type='text' class='small3 form-control' name='attrib_ind_old_price[]' value='"+old_price+"'></td>";
+        }
         html+=this.jstriggers.addAttributValue2Html;
-        html+="<td><a class='btn btn-danger' href='#' onclick=\"jQuery('#attr_ind_row_"+id+"_"+value_id+"').remove();return false;\"><i class=\"icon-delete\"></i></a></td>";
+        html+="<td><a class='btn btn-danger' href='#' onclick=\"jshopAdmin.deleteRowAttribInd(this);return false;\"><i class=\"icon-delete\"></i></a></td>";
         html += "</tr></tbody>";
         jQuery("#list_attr_value_ind_"+id).append(html);
         jQuery.each(this.jstriggers.addAttributValue2Events, function(key, handler){
@@ -282,10 +287,16 @@ var jshopAdminClass = function(){
         }
 
         let first_attr = [];
-        jQuery('input:hidden[name^="attrib_id"]',"#list_attr_value tr:eq(1)").each(function(index, element){
-            var VRegExp = new RegExp(/attrib_id\[(\d+)\]\[\d*\]/);
-            var attr_id = VRegExp.exec(jQuery(this).attr('name'))[1];
-            first_attr[attr_id] = jQuery(this).val();
+        jQuery("#list_attr_value tbody tr:first td.atr").each(function(index, element){
+            let attr_id = jQuery(this).attr('data-attr-id');
+            let attr_value = jQuery(this).attr('data-value-id');
+            if (attr_id === undefined){
+                let input = jQuery(this).find('input:hidden[name^="attrib_id"]');
+                if (!input.length) return;
+                attr_id = /attrib_id\[(\d+)\]/.exec(input.attr('name'))[1];
+                attr_value = input.val();
+            }
+            first_attr[attr_id] = attr_value;
         });
         if (first_attr.length > 0) {
             let active_attr_names = [];
@@ -320,7 +331,7 @@ var jshopAdminClass = function(){
             for (var k=0; k<count_attributs; k++){
                 id = this.attrib_ids[k];
                 if (selectedval[id][0].value != 0) {
-                    htmlatr += '<th class="atr">'+this.attrib_names[id]+'</th>';
+                    htmlatr += this.attributeColumnTh(id);
                 }
             }
             jQuery('#list_attr_value thead tr').prepend(htmlatr);
@@ -376,7 +387,7 @@ var jshopAdminClass = function(){
                     if (option.value!=0 && this.attrib_images[option.value]!=""){
                         tmpimg ='<img src="'+this.folder_image_attrib+'/'+this.attrib_images[option.value]+'" style="margin-right:5px;" width="16" height="16" class="img_attrib">';
                     }
-                    html+="<td class='atr'>" + hidden + tmpimg + option.text + "</td>";
+                    html+="<td class='atr' data-attr-id='"+id+"' data-value-id='"+option.value+"'>" + hidden + tmpimg + option.text + "</td>";
                 }
                 tmpmass[id] = option.value;
             }
@@ -426,7 +437,7 @@ var jshopAdminClass = function(){
                 html+="<td>"+field+"</td>";
             }
 
-            html+="<td></td><td class='center'><input type='hidden' name='product_attr_id[]' value='0'><input type='checkbox' class='ch_attr_delete' value='"+this.attr_tmp_row_num+"'></td>";
+            html+="<td class='center attr_td_publish'></td><td></td><td class='center'><input type='hidden' name='product_attr_id[]' value='0'><input type='checkbox' class='form-check-input ch_attr_delete' value='"+this.attr_tmp_row_num+"'></td>";
 
             html+="</tr>";
 
@@ -459,6 +470,7 @@ var jshopAdminClass = function(){
 
         this.attribs_dep_active = active_attr_ids;
         this.updateDisplayControllDepAttrs();
+        this.attributeColumnControls();
 
         jQuery.each(this.jstriggers.addAttributValueEvents, function(key, handler){
             handler.call(this, count_added_rows);
@@ -468,8 +480,155 @@ var jshopAdminClass = function(){
     };
 
     this.deleteTmpRowAttrib = function(num){
-        jQuery("#attr_row_"+num).remove();
+        let row = jQuery("#attr_row_"+num);
+        this.addDeleteId('delete_product_attr_id', row.find("input[name='product_attr_id[]']").val() || row.attr('data-product-attr-id'));
+        row.remove();
         delete this.attrib_exist[num];
+    };
+
+    // read mode: replace the text row with the row of inputs, it is saved with the product
+    this.attributeEditRow = function(btn){
+        let row = jQuery(btn).closest('tr');
+        let url = 'index.php?option=com_jshopping&controller=products&task=attributeeditrow&ajax=1';
+        let data = {product_attr_id: row.attr('data-product-attr-id'), row_num: row.attr('data-row-num')};
+        data[this.attr_publish_token] = 1;
+        jQuery(btn).prop('disabled', true);
+        jQuery.ajax({url: url, data: data, dataType: 'html', cache: false}).done(function(html){
+            let new_row = jQuery(jQuery.parseHTML(jQuery.trim(html))).filter('tr');
+            if (!new_row.length){
+                jQuery(btn).prop('disabled', false);
+                return;
+            }
+            // columns added / removed in the form are not saved yet
+            that.attributeColumnApplyToRow(new_row);
+            if (new_row.attr('data-keep-td-row') == '1'){
+                // addon cells were not rendered for the row - keep them from the read row
+                let diff = row.children('td').length - new_row.children('td').length;
+                if (diff > 0){
+                    let price_index = new_row.children('td.atr').length;
+                    let addon_cells = row.children('td').slice(price_index + 1, price_index + 1 + diff);
+                    addon_cells.find(':input[name]').prop('disabled', false);
+                    new_row.children('td').eq(price_index).after(addon_cells);
+                }
+            }
+            row.replaceWith(new_row);
+            that.attributeCheckDuplicates();
+            jQuery.each(that.jstriggers.attributeEditRowEvents, function(key, handler){
+                handler.call(this, new_row);
+            });
+        }).fail(function(){
+            jQuery(btn).prop('disabled', false);
+        });
+    };
+
+    // edited row: the pencil replaces the value text with the select of values
+    this.attributeRowValueEdit = function(btn){
+        let td = jQuery(btn).closest('td');
+        td.find("input:hidden[name^='attrib_id']").remove();
+        td.find('.attr_value_text').remove();
+        jQuery(btn).remove();
+        td.find('select').prop('disabled', false).show().trigger('focus');
+    };
+
+    // edited row: another value of the attribute, the combination must stay unique
+    this.attributeRowValueChange = function(sel){
+        let select = jQuery(sel);
+        let row = select.closest('tr');
+        let num = row.attr('data-row-num');
+        let values = {};
+        row.children('td.atr').each(function(){
+            let s = jQuery(this).find('select');
+            values[jQuery(this).attr('data-attr-id')] = s.length ? s.val() : jQuery(this).attr('data-value-id');
+        });
+        for (let k in this.attrib_exist){
+            if (k == num) continue;
+            let same = true;
+            for (let a in values){
+                if (this.attrib_exist[k][a] != values[a]){
+                    same = false;
+                    break;
+                }
+            }
+            if (same){
+                alert(this.lang_attribute_exist);
+                select.val(select.attr('data-prev'));
+                return 0;
+            }
+        }
+        if (!this.attrib_exist[num]) this.attrib_exist[num] = {};
+        for (let a in values){
+            this.attrib_exist[num][a] = values[a];
+        }
+        select.attr('data-prev', select.val());
+        select.closest('td').attr('data-value-id', select.val());
+        this.attributeCheckDuplicates();
+        return 1;
+    };
+
+    this.deleteRowAttribInd = function(btn){
+        let row = jQuery(btn).closest('tr');
+        this.addDeleteId('delete_attr2_id', row.find("input[name='attrib_ind_row_id[]']").val());
+        row.remove();
+    };
+
+    // saved rows removed in the form are sent as hidden ids, only they are deleted on save
+    this.addDeleteId = function(name, id){
+        id = parseInt(id);
+        if (id > 0){
+            jQuery('#attr_delete_ids').append(jQuery('<input>', {type: 'hidden', name: name+'[]', value: id}));
+        }
+    };
+
+    this.attributePublish = function(btn){
+        let el = jQuery(btn);
+        let publish = el.attr('data-publish') == '1' ? 0 : 1;
+        let url = 'index.php?option=com_jshopping&controller=products&task=attributepublish&ajax=1';
+        let data = {product_attr_id: el.attr('data-id'), publish: publish};
+        data[this.attr_publish_token] = 1;
+        el.prop('disabled', true);
+        jQuery.ajax({url: url, data: data, dataType: 'json', cache: false}).done(function(res){
+            if (res && res.success){
+                that.attributePublishIcon(el, res.publish);
+            }
+        }).always(function(){
+            el.prop('disabled', false);
+        });
+    };
+
+    this.attributePublishIcon = function(el, publish){
+        el.attr('data-publish', publish);
+        el.attr('title', publish ? this.lang_attr_publish : this.lang_attr_unpublish);
+        el.find('span').attr('class', publish ? 'icon-publish' : 'icon-unpublish');
+    };
+
+    // publish / unpublish the checked rows (only saved ones)
+    this.publishListAttr = function(publish){
+        let buttons = {};
+        jQuery(".ch_attr_delete:checked").each(function(){
+            let btn = jQuery(this).closest('tr').find('.attr_publish_btn');
+            if (btn.length && btn.attr('data-id') > 0){
+                buttons[btn.attr('data-id')] = btn;
+            }
+        });
+        let ids = Object.keys(buttons);
+        if (!ids.length){
+            return 0;
+        }
+        let url = 'index.php?option=com_jshopping&controller=products&task=attributepublish&ajax=1';
+        let data = {product_attr_id: ids, publish: publish};
+        data[this.attr_publish_token] = 1;
+        jshopAdmin.ajaxLoadAnimate().show();
+        jQuery.ajax({url: url, type: 'POST', data: data, dataType: 'json', cache: false}).done(function(res){
+            if (res && res.success){
+                jQuery.each(res.ids, function(i, id){
+                    if (buttons[id]) that.attributePublishIcon(buttons[id], res.publish);
+                });
+                jQuery(".ch_attr_delete, #ch_attr_delete_all").prop('checked', false);
+            }
+        }).always(function(){
+            jshopAdmin.ajaxLoadAnimate().hide();
+        });
+        return 1;
     };
 
     this.selectAllListAttr = function(checked){
@@ -487,6 +646,177 @@ var jshopAdminClass = function(){
             this.attribs_dep_active = [];
             this.updateDisplayControllDepAttrs();
         }
+        this.attributeCheckDuplicates();
+        this.attributeColumnControls();
+    };
+
+    // ---- attribute columns of the combinations: remove / add, saved with the product ----
+    this.attr_columns_removed = [];
+    this.attr_columns_added = {};
+
+    this.attributeColumnTh = function(attr_id){
+        let name = jQuery('<div>').text(this.attrib_names[attr_id] || '').html();
+        return '<th class="atr" data-attr-id="'+attr_id+'">'+name+'<button type="button" class="btn btn-link btn-sm p-0 ms-1 attr_column_remove_btn" title="'+jQuery('<div>').text(this.lang_attr_column_remove || '').html()+'" onclick="jshopAdmin.attributeColumnRemove('+attr_id+')"><span class="icon-times" aria-hidden="true"></span></button></th>';
+    };
+
+    // remove buttons only when more than one attribute, the add block only for attributes not in the table
+    this.attributeColumnControls = function(){
+        let ths = jQuery('#list_attr_value thead th.atr');
+        ths.find('.attr_column_remove_btn').toggle(ths.length > 1);
+        let has_rows = jQuery('#list_attr_value tbody tr').length > 0;
+        jQuery('.attr_column_add').toggleClass('d-none', !has_rows);
+        jQuery('#attr_column_add_attr option').each(function(){
+            let id = jQuery(this).val();
+            if (id == '0') return;
+            let active = jQuery('#list_attr_value thead th.atr[data-attr-id="'+id+'"]').length > 0;
+            jQuery(this).prop('hidden', active).prop('disabled', active);
+        });
+        if (jQuery('#attr_column_add_attr option:selected').prop('disabled')){
+            jQuery('#attr_column_add_attr').val('0');
+            this.attributeColumnAddSelect();
+        }
+    };
+
+    this.attributeColumnAddSelect = function(){
+        let attr_id = jQuery('#attr_column_add_attr').val();
+        let options = (attr_id && attr_id != '0') ? jQuery('#value_id'+attr_id).html() : '';
+        jQuery('#attr_column_add_value').html(options || '').find('option').prop('selected', false);
+        jQuery('#attr_column_add_value').val('0');
+    };
+
+    // inserts the cell of the attribute in the order of the attributes
+    this.attributeColumnInsert = function(tr, cell, attr_id){
+        let pos = this.attrib_ids.indexOf(String(attr_id));
+        let before = null;
+        tr.children('.atr').each(function(){
+            if (before === null && that.attrib_ids.indexOf(String(jQuery(this).attr('data-attr-id'))) > pos){
+                before = jQuery(this);
+            }
+        });
+        if (before){
+            before.before(cell);
+        }else if (tr.children('.atr').length){
+            tr.children('.atr').last().after(cell);
+        }else{
+            tr.prepend(cell);
+        }
+    };
+
+    this.attributeColumnTd = function(row, attr_id, value_id){
+        let td = jQuery("<td class='atr'></td>").attr({'data-attr-id': attr_id, 'data-value-id': value_id});
+        if (!row.hasClass('attr_row_read')){
+            td.append(jQuery("<input type='hidden'>").attr({name: 'attrib_id['+attr_id+'][]', value: value_id}));
+        }
+        if (this.attrib_images[value_id]){
+            td.append(jQuery('<img class="img_attrib" width="16" height="16" style="margin-right:5px;">').attr('src', this.folder_image_attrib+'/'+this.attrib_images[value_id]));
+        }
+        td.append(document.createTextNode(jQuery('#value_id'+attr_id+' option[value="'+value_id+'"]').text()));
+        return td;
+    };
+
+    // the row loaded later (edit in the read mode) gets the column changes not saved yet
+    this.attributeColumnApplyToRow = function(row){
+        jQuery.each(this.attr_columns_removed, function(i, attr_id){
+            row.children('td.atr[data-attr-id="'+attr_id+'"]').remove();
+        });
+        jQuery.each(this.attr_columns_added, function(attr_id, value_id){
+            if (!row.children('td.atr[data-attr-id="'+attr_id+'"]').length){
+                that.attributeColumnInsert(row, that.attributeColumnTd(row, attr_id, value_id), attr_id);
+            }
+        });
+    };
+
+    this.attributeColumnRemove = function(attr_id){
+        attr_id = String(attr_id);
+        if (jQuery('#list_attr_value thead th.atr').length <= 1){
+            return 0;
+        }
+        jQuery('#list_attr_value th.atr[data-attr-id="'+attr_id+'"]').remove();
+        jQuery('#list_attr_value tbody td.atr[data-attr-id="'+attr_id+'"]').remove();
+        delete this.attr_columns_added[attr_id];
+        if (!this.attr_columns_removed.includes(attr_id)){
+            this.attr_columns_removed.push(attr_id);
+        }
+        for (let k in this.attrib_exist){
+            this.attrib_exist[k][attr_id] = '0';
+        }
+        this.attribs_dep_active = jQuery.grep(this.attribs_dep_active, function(id){ return String(id) != attr_id; });
+        this.updateDisplayControllDepAttrs();
+        this.attributeColumnsSync();
+        this.attributeColumnControls();
+        this.attributeCheckDuplicates();
+        return 1;
+    };
+
+    this.attributeColumnAdd = function(){
+        let attr_id = String(jQuery('#attr_column_add_attr').val());
+        let value_id = String(jQuery('#attr_column_add_value').val());
+        if (attr_id == '0' || !value_id || value_id == '0' || value_id == 'null'){
+            alert(this.lang_error_attribute);
+            return 0;
+        }
+        if (jQuery('#list_attr_value thead th.atr[data-attr-id="'+attr_id+'"]').length){
+            return 0;
+        }
+        this.attributeColumnInsert(jQuery('#list_attr_value thead tr'), jQuery(this.attributeColumnTh(attr_id)), attr_id);
+        jQuery('#list_attr_value tbody tr').each(function(){
+            let row = jQuery(this);
+            that.attributeColumnInsert(row, that.attributeColumnTd(row, attr_id, value_id), attr_id);
+        });
+        this.attr_columns_added[attr_id] = value_id;
+        this.attr_columns_removed = jQuery.grep(this.attr_columns_removed, function(id){ return id != attr_id; });
+        for (let k in this.attrib_exist){
+            this.attrib_exist[k][attr_id] = value_id;
+        }
+        if (!this.attribs_dep_active.map(String).includes(attr_id)){
+            this.attribs_dep_active.push(attr_id);
+        }
+        this.updateDisplayControllDepAttrs();
+        this.attributeColumnsSync();
+        jQuery('#attr_column_add_attr').val('0');
+        this.attributeColumnAddSelect();
+        this.attributeColumnControls();
+        this.attributeCheckDuplicates();
+        return 1;
+    };
+
+    this.attributeColumnsSync = function(){
+        let box = jQuery('#attr_delete_ids');
+        box.find("input[name^='attr_column_']").remove();
+        jQuery.each(this.attr_columns_removed, function(i, attr_id){
+            box.append(jQuery("<input type='hidden'>").attr({name: 'attr_column_remove[]', value: attr_id}));
+        });
+        jQuery.each(this.attr_columns_added, function(attr_id, value_id){
+            box.append(jQuery("<input type='hidden'>").attr({name: 'attr_column_add['+attr_id+']', value: value_id}));
+        });
+    };
+
+    // the same combinations after removing a column: warning, on save only the first row is kept
+    this.attributeCheckDuplicates = function(){
+        let rows = jQuery('#list_attr_value tbody tr');
+        rows.find('.attr_duplicate_icon').remove();
+        if (!this.attr_columns_removed.length){
+            return 0;
+        }
+        let groups = {};
+        rows.each(function(){
+            let key = jQuery(this).children('td.atr').map(function(){
+                let s = jQuery(this).find('select:enabled');
+                return jQuery(this).attr('data-attr-id')+'_'+(s.length ? s.val() : jQuery(this).attr('data-value-id'));
+            }).get().join('|');
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(jQuery(this));
+        });
+        let count = 0;
+        jQuery.each(groups, function(key, list){
+            if (list.length < 2) return;
+            jQuery.each(list, function(i, row){
+                let icon = jQuery('<span class="icon-warning text-warning ms-1 attr_duplicate_icon" aria-hidden="true"></span>').attr('title', that.lang_attr_duplicate);
+                row.children('td.atr').last().append(icon);
+                count++;
+            });
+        });
+        return count;
     };
 
     this.updateDisplayControllDepAttrs = function() {
@@ -940,7 +1270,10 @@ var jshopAdminClass = function(){
     
     this.changeProductField = function(obj){
         isChecked = jQuery(obj).is(':checked');
-        var div_inputs = jQuery(obj).parents('div:first');        
+        var div_inputs = jQuery(obj).closest('.product_image_upload_item');
+        if (!div_inputs.length) {
+            div_inputs = jQuery(obj).parents('div:first');
+        }
         if (isChecked) {
             div_inputs.find(".product_img_name").hide();
             div_inputs.find(".product_file_image").hide();
@@ -1241,21 +1574,16 @@ var jshopAdminClass = function(){
                         jQuery(this).hide();
                     }
                 }
-                if (jQuery(".prod_extrafield_values input[type=hidden]", this).length) {
+                let emptyVal = edittype == 'list' ? '-1' : '0';
+                if (jQuery(".prod_extrafield_values select", this).length) {
+                    let val = [].concat(jQuery(".prod_extrafield_values select", this).val() ?? []);
+                    val = val.filter(v => v != emptyVal && v != '');
+                    if (val.length == 0) {
+                        jQuery(this).hide();
+                    }
+                } else if (jQuery(".prod_extrafield_values input[type=hidden]", this).length) {
                     let val = jQuery(".prod_extrafield_values input[type=hidden]", this).val();
-                    if (edittype == '' && (val == '0' || val == '')) {
-                        jQuery(this).hide();
-                    }
-                    if (edittype == 'list' && (val == '-1' || val == '')) {
-                        jQuery(this).hide();
-                    }
-                }
-                if (jQuery(".prod_extrafield_values select", this).length) {   
-                    let val = jQuery(".prod_extrafield_values select", this).val();
-                    if (edittype == '' && (val=='0' || val.length==0)) {
-                        jQuery(this).hide();
-                    }
-                    if (edittype == 'list' && (val=='-1' || val.length==0)) {
+                    if (val == emptyVal || val == '') {
                         jQuery(this).hide();
                     }
                 }

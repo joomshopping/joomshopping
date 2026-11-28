@@ -25,7 +25,7 @@ class ShippingExtTable extends ShopbaseTable{
     }
     
     function loadFromAlias($alias){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT id FROM `#__jshopping_shipping_ext_calc` WHERE `alias`='".$db->escape($alias)."'";
         extract(Helper::Js_add_trigger(get_defined_vars(), "query"));
         $db->setQuery($query);
@@ -50,7 +50,7 @@ class ShippingExtTable extends ShopbaseTable{
     }
     
     function getList($active = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $adv_query = "";
         if ($active==1){
             $adv_query = "where `published`='1'";

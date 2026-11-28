@@ -135,7 +135,7 @@ class UpdateModel extends BaseadminModel{
     }
 
     public function updateSqlExecute($file) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lines = file($file);
         $fullline = implode(" ", $lines);
         $queryes = $db->splitSql($fullline);

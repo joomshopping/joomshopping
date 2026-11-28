@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.8.0 17.06.2025
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -57,15 +57,15 @@ jshopAdmin.userinfo_link = "<?php print "index.php?option=com_jshopping&controll
 <?php if (!$order->order_created){?>
     <div class="row mb-2">
       <div class="col d-flex">
-        <div class="mr-2"><b><?php print Text::_('JSHOP_FINISHED')?>:</b></div>
-        <div><input class="va-middle" type="checkbox" name="order_created" value="1" <?php if (!$order->order_id){?>checked<?php }?>></div>
+        <div class="me-2 d-flex align-items-center" style="min-width:130px;"><b><?php print Text::_('JSHOP_FINISHED')?>:</b></div>
+        <div class="form-check form-switch mb-0 pt-0 d-flex align-items-center"><input class="form-check-input mt-0" role="switch" type="checkbox" name="order_created" value="1" <?php if (!$order->order_id){?>checked<?php }?>></div>
       </div>
     </div>
 <?php }?>
 
 <div class="row mb-2">
     <div class="col d-flex">      
-      <div class="mr-2 d-flex align-items-center"><b><?php print Text::_('JSHOP_USER')?>:</b></div>  
+      <div class="me-2 d-flex align-items-center" style="min-width:130px;"><b><?php print Text::_('JSHOP_USER')?>:</b></div>  
       <div class="input-group d-flex" style="max-width: 320px;">
         <?php echo $this->users_list_select;?>
         <a class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal">
@@ -79,7 +79,7 @@ jshopAdmin.userinfo_link = "<?php print "index.php?option=com_jshopping&controll
 <?php if ($this->config->date_invoice_in_invoice){?>
     <div class="row mb-2">
       <div class="col d-flex"> 
-          <div class="mr-2 d-flex align-items-center"><b><?php print Text::_('JSHOP_INVOICE_DATE')?>:</b></div>
+          <div class="me-2 d-flex align-items-center" style="min-width:130px;"><b><?php print Text::_('JSHOP_INVOICE_DATE')?>:</b></div>
           <div class="span10"><?php echo HTMLHelper::_('calendar', Helper::getDisplayDate($order->invoice_date, $this->config->store_date_format), 'invoice_date', 'invoice_date', $this->config->store_date_format , array('class'=>'inputbox', 'size'=>'25', 'maxlength'=>'19'));?></div>
       </div>
     </div>

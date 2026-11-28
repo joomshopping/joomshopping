@@ -4,7 +4,7 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 
 /**
-* @version      5.5.5 31.01.2025
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -20,7 +20,9 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_PUBLISH')?>
        </td>
        <td>
-         <input type="checkbox" name="product_publish" id="product_publish" value="1" <?php if ($row->product_publish) echo 'checked="checked"'?> />
+         <div class="form-check form-switch">
+             <input role="switch" class="form-check-input" type="checkbox" name="product_publish" id="product_publish" value="1" <?php if ($row->product_publish) echo 'checked="checked"'?> />
+         </div>
        </td>
     </tr>
     <tr>
@@ -57,7 +59,9 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_PRODUCT_ADD_PRICE')?>
        </td>
        <td>
-         <input type="checkbox" name="product_is_add_price"  id="product_is_add_price" value="1" <?php if ($row->product_is_add_price) echo 'checked="checked"';?>  onclick="jshopAdmin.showHideAddPrice()" />
+         <div class="form-check form-switch">
+             <input role="switch" class="form-check-input" type="checkbox" name="product_is_add_price"  id="product_is_add_price" value="1" <?php if ($row->product_is_add_price) echo 'checked="checked"';?>  onclick="jshopAdmin.showHideAddPrice()" />
+         </div>
        </td>
     </tr>
     <tr id="tr_add_price">
@@ -210,7 +214,7 @@ defined('_JEXEC') or die();
              <?php if ($this->product_with_attribute){ echo HelperAdmin::tooltip(Text::_('JSHOP_INFO_PLEASE_EDIT_AMOUNT_FOR_ATTRIBUTE')); } ?>
          </div>
          <div>         
-            <input type="checkbox" name="unlimited"  value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" <?php if ($row->unlimited) print "checked";?> /> <?php print Text::_('JSHOP_UNLIMITED')?>
+            <input class="form-check-input" type="checkbox" name="unlimited"  value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" <?php if ($row->unlimited) print "checked";?> /> <?php print Text::_('JSHOP_UNLIMITED')?>
          </div>         
        </td>
     </tr>
@@ -337,7 +341,9 @@ defined('_JEXEC') or die();
        </td>
        <td>
          <input type="hidden" name="options[no_return]"  value="0" />
-         <input type="checkbox" name="options[no_return]" value="1" <?php if (isset($row->product_options['no_return']) && $row->product_options['no_return']) echo 'checked = "checked"';?> />
+         <div class="form-check form-switch">
+             <input role="switch" class="form-check-input" type="checkbox" name="options[no_return]" value="1" <?php if (isset($row->product_options['no_return']) && $row->product_options['no_return']) echo 'checked = "checked"';?> />
+         </div>
        </td>
     </tr>
     <?php }?>

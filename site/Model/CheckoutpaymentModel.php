@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 23.10.2026
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -128,7 +128,7 @@ class CheckoutPaymentModel  extends CheckoutModel{
         $pmconfigs = $paym_method->getConfigs();
         $paymentsysdata = $paym_method->getPaymentSystemData();
         $payment_system = $paymentsysdata->paymentSystem;
-        if ($paym_method->payment_publish==0){
+        if ($paym_method->payment_publish < 1){
             $cart->setPaymentParams('');
 			$this->setError(Text::_('JSHOP_ERROR_PAYMENT'));
             return 0;

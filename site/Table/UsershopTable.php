@@ -19,7 +19,7 @@ class UserShopTable extends UsershopbaseTable{
     }
     
 	function isUserInShop($id) {
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "SELECT user_id FROM `#__jshopping_users` WHERE `user_id`='".$db->escape($id)."'";
 		$db->setQuery($query);
 		$res = $db->execute();
@@ -27,7 +27,7 @@ class UserShopTable extends UsershopbaseTable{
 	}
     	
 	function addUserToTableShop($user){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$this->u_name = $user->username;
 		$this->email = $user->email;
 		$this->user_id = $user->id;
@@ -61,14 +61,14 @@ class UserShopTable extends UsershopbaseTable{
     }
     
 	function getCountryId($id_user) {
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "SELECT country FROM `#__jshopping_users` WHERE user_id=".(int)$id_user;
 		$db->setQuery($query);
 		return $db->loadResult();
 	}
 	
 	function getDiscount(){
-		$db = Factory::getDBO(); 
+		$db = $this->getDatabase(); 
 		$query = "SELECT usergroup.usergroup_discount FROM `#__jshopping_usergroups` AS usergroup
 				  INNER JOIN `#__jshopping_users` AS users ON users.usergroup_id = usergroup.usergroup_id
 				  WHERE users.user_id = '".$db->escape($this->user_id)."' ";
@@ -77,7 +77,7 @@ class UserShopTable extends UsershopbaseTable{
 	}
 	
 	function getIdUserFromField($field, $value){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "SELECT id FROM `#__users` WHERE ".$db->quoteName($field)." = '".$db->escape($value)."'";
 		$db->setQuery($query);
 		return $db->loadResult();

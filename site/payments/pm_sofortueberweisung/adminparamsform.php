@@ -4,7 +4,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -54,7 +54,7 @@ defined('_JEXEC') or die;
    </td>
    <td>
      <?php
-     print HTMLHelper::_('select.genericlist', $orders->getAllOrderStatus(), 'pm_params[transaction_end_status]', 'class = "inputbox custom-select" style="display:inline-block; max-width:240px"', 'status_id', 'name', $params['transaction_end_status'] );
+     print HTMLHelper::_('select.genericlist', $orderstatus->getListItems(['publish' => 1, 'current' => $params['transaction_end_status'] ?? 0]), 'pm_params[transaction_end_status]', 'class = "inputbox custom-select" style="display:inline-block; max-width:240px"', 'status_id', 'name', $params['transaction_end_status'] );
      ?>
    </td>
  </tr>
@@ -64,7 +64,7 @@ defined('_JEXEC') or die;
    </td>
    <td>
      <?php
-     echo HTMLHelper::_('select.genericlist',$orders->getAllOrderStatus(), 'pm_params[transaction_pending_status]', 'class = "inputbox custom-select" style="display:inline-block; max-width:240px"', 'status_id', 'name', $params['transaction_pending_status']);
+     echo HTMLHelper::_('select.genericlist',$orderstatus->getListItems(['publish' => 1, 'current' => $params['transaction_pending_status'] ?? 0]), 'pm_params[transaction_pending_status]', 'class = "inputbox custom-select" style="display:inline-block; max-width:240px"', 'status_id', 'name', $params['transaction_pending_status']);
      ?>
    </td>
  </tr>
@@ -74,7 +74,7 @@ defined('_JEXEC') or die;
    </td>
    <td>
      <?php
-     echo HTMLHelper::_('select.genericlist',$orders->getAllOrderStatus(), 'pm_params[transaction_failed_status]', 'class = "inputbox custom-select" style="display:inline-block; max-width:240px"', 'status_id', 'name', $params['transaction_failed_status']);
+     echo HTMLHelper::_('select.genericlist',$orderstatus->getListItems(['publish' => 1, 'current' => $params['transaction_failed_status'] ?? 0]), 'pm_params[transaction_failed_status]', 'class = "inputbox custom-select" style="display:inline-block; max-width:240px"', 'status_id', 'name', $params['transaction_failed_status']);
      ?>
    </td>
  </tr>

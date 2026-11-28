@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,11 +18,13 @@ class ProductFieldValueTable extends MultilangTable{
     }
     
     function getAllList($display = 0, $filter = []){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $where = '';
         if (isset($filter['publish'])) {
             $where .= ' AND publish='.$db->q($filter['publish']);
+        }else{
+            $where .= ' AND publish>=0';
         }
         $query = "SELECT id, `".$lang->get("name")."` as name, field_id 
                   FROM `#__jshopping_products_extra_field_values` 

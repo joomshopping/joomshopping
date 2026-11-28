@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 25.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -36,6 +36,8 @@ class AddonscatalogController extends BaseadminController{
         $limitstart = $app->getUserStateFromRequest($context.'limitstart', 'limitstart', 0, 'int');
 		$category_id = $app->getUserStateFromRequest($context.'category_id', 'category_id', 0, 'int');
         $type = $app->getUserStateFromRequest($context.'type', 'type', 0, 'int');
+        $label_id = $app->getUserStateFromRequest($context.'label_id', 'label_id', 0, 'int');
+        $vendor_id = (string)$app->getUserStateFromRequest($context.'vendor_id', 'vendor_id', '', 'string');
 		$text_search = $app->getUserStateFromRequest($context.'text_search', 'text_search', '');
 
         $model = JSFactory::getModel('addonscatalog');
@@ -46,6 +48,12 @@ class AddonscatalogController extends BaseadminController{
         }
         if ($type > 0) {
 		    $filter['type'] = $type;
+        }
+        if ($label_id > 0) {
+            $filter['label_id'] = $label_id;
+        }
+        if ($vendor_id !== '') {
+            $filter['vendor_id'] = (int)$vendor_id;
         }
         if (trim($text_search)) {
 		    $filter['text_search'] = $text_search;
@@ -59,12 +67,22 @@ class AddonscatalogController extends BaseadminController{
         $rows = $model->getList($filter, $filter_order, $filter_order_Dir, $pageNav->limitstart, $pageNav->limit, $domain, $back_url);
         $cats = $model->getListCategory();
         $types = $model->getListTypes();
+        $labels = [];
+        foreach($model->getListLabels() as $id => $name) {
+            $labels[] = (object)['id' => $id, 'name' => $name];
+        }
+        $sellers = [];
+        foreach($model->getListSellers() as $id => $name) {
+            $sellers[] = (object)['id' => $id, 'name' => $name];
+        }
 
         $view = $this->getView("addonscatalog", 'html');
         $view->setLayout("list");
         $view->rows = $rows;
         $view->cats = $cats;
         $view->types = $types;
+        $view->labels = $labels;
+        $view->sellers = $sellers;
         $view->filter_order = $filter_order;
         $view->filter_order_Dir = $filter_order_Dir;
         $view->filter = $filter;

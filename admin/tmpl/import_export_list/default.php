@@ -6,7 +6,7 @@ use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\Session\Session;
 
 /**
-* @version      5.10.0 18.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -28,7 +28,7 @@ $i=0;
       #
     </th>
     <th width="20">
-	  <input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
+	  <input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
     </th>
     <th align="left" width="25%">
       <?php echo Text::_('JSHOP_TITLE')?>

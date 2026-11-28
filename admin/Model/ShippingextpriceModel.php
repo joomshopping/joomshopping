@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 18.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,20 +18,25 @@ class ShippingExtPriceModel extends BaseadminModel{
     
     protected $nameTable = 'shippingext';
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getList($filters['active'] ?? 0);
-	}
-    
-    function getList($active = 0){
-        $db = Factory::getDBO();
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $active = $filters['active'] ?? 0;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $adv_query = "";
         if ($active==1){
             $adv_query = "where `published`='1'";
         }
         $query = "select * from `#__jshopping_shipping_ext_calc` ".$adv_query." order by `ordering`";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getList($active = 0){
+        return $this->getListItems(['active' => $active]);
     }
 
     public function save(array $post){

@@ -17,14 +17,14 @@ class TaxTable extends ShopbaseTable{
     }
     
     function getAllTaxes(){
-        $db = Factory::getDBO();                
+        $db = $this->getDatabase();                
         $query = "SELECT tax_id, tax_name, tax_value FROM `#__jshopping_taxes`";
         $db->setQuery($query);
         return $db->loadObJectList();
     }
     
     function getExtTaxes($tax_id = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = "";
         if ($tax_id) $where = " where tax_id=".(int)$tax_id;
         $query = "SELECT * FROM `#__jshopping_taxes_ext` ".$where;

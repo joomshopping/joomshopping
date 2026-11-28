@@ -2,9 +2,10 @@
 use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Session\Session;
 
 /**
-* @version      5.6.2 19.04.2025
+* @version      5.11.0 25.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -64,6 +65,32 @@ $print = $this->print;
           <?php echo $order->ip_address;?>
         </td>
       </tr>
+      <?php if ($order->lang){?>
+      <tr>
+        <td>
+          <b><?php echo Text::_('JSHOP_LANGUAGE_NAME')?></b>
+        </td>
+        <td>
+          <?php print htmlspecialchars($this->order_lang_name ?? $order->lang)?>
+        </td>
+      </tr>
+      <?php }?>
+      <?php if ($this->config->generate_pdf && ($order->pdf_file != '' || $order->order_created) && !$this->display_info_only_product){?>
+      <tr>
+        <td>
+          <b><?php echo Text::_('JSHOP_EMAIL_BILL')?></b>
+        </td>
+        <td>
+          <?php if ($order->pdf_file != ''){?>
+          <a class="js_window_popup" href="#" patch="<?php print $this->config->pdf_orders_live_path."/".$order->pdf_file?>" title="<?php print Text::_('JSHOP_EMAIL_BILL')?>"><i class="icon-print"></i></a>
+          <?php }?>
+          <?php if ($order->order_created && !$print){?>
+          <a class="ms-2" href="index.php?option=com_jshopping&controller=orders&task=regeneratepdf&order_id=<?php print $order->order_id?>&js_nolang=1&<?php print Session::getFormToken()?>=1" title="<?php print Text::_('JSHOP_UPDATE_PDF')?>"><i class="icon-refresh"></i></a>
+          <?php }?>
+          <?php print $this->tmp_html_order_pdf ?? ''?>
+        </td>
+      </tr>
+      <?php }?>
       <?php print $this->tmp_html_info?>
     </table>
   </td>
@@ -100,10 +127,14 @@ $print = $this->print;
                 <textarea id="comments" name="comments" class="form-control"></textarea>
               </td>
               <td style="padding-left:5px;">
-                <input type="checkbox" class="inputbox" name="notify" id="notify" value="1" <?php if ($this->config->order_status_notify_user_default){?>checked<?php }?>>
-                <label for="notify">  <?php echo Text::_('JSHOP_NOTIFY_USER')?></label><br>
-                <input type="checkbox" class="inputbox" name="include" id="include" value="1"  <?php if ($this->config->order_status_notify_inc_com_default){?>checked<?php }?>>
-                <label for="include">  <?php echo Text::_('JSHOP_INCLUDE_COMMENT')?></label>
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" name="notify" id="notify" value="1" <?php if ($this->config->order_status_notify_user_default){?>checked<?php }?>>
+                    <label class="form-check-label" for="notify"><?php echo Text::_('JSHOP_NOTIFY_USER')?></label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" name="include" id="include" value="1" <?php if ($this->config->order_status_notify_inc_com_default){?>checked<?php }?>>
+                    <label class="form-check-label" for="include"><?php echo Text::_('JSHOP_INCLUDE_COMMENT')?></label>
+                </div>
               </td>
           </tr>
 		  <?php print $this->_update_status_html?>
@@ -637,7 +668,7 @@ $print = $this->print;
 
 <?php if (count($this->stat_download)){?>
 <br/>
-<table class="adminlist order_stat_file_download">
+<table class="table table-striped order_stat_file_download">
 <thead>
 <tr>
     <th width="50%">

@@ -1,5 +1,6 @@
 <?php
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
@@ -64,7 +65,7 @@ class com_jshoppingInstallerScript{
             $loader->setPsr4($namespace, $path);
         }
 		require_once(JPATH_SITE.'/components/com_jshopping/bootstrap.php');
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $adminlang = Factory::getLanguage();
 		JSFactory::loadAdminLanguageFile();
 

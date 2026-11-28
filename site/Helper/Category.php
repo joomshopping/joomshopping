@@ -8,13 +8,14 @@
 */
 namespace Joomla\Component\Jshopping\Site\Helper;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 defined('_JEXEC') or die();
 
 class Category{
 	
 	public static function getListSubCatsId($ids = array()){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         if (!count($ids)){
             return array();
         }

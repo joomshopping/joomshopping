@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -47,23 +47,25 @@ class ProductfieldvaluesController extends BaseadminController{
         $filter = [
             "text_search" => $ifilter['search'] ?? '',
         ];
-        if ($ifilter['publish'] ?? 0) {
-            $filter['publish'] = $ifilter['publish'] % 2;
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
         }
         if ($ifilter['used'] ?? 0) {
             $filter['used'] = $ifilter['used'] % 2;
         }
 
-        $rows = $_productfieldvalues->getList($field_id, $filter_order, $filter_order_Dir, $filter, ['calculate_product_count' => 1]);
+        $rows = $_productfieldvalues->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir], [], ['field_id' => $field_id, 'calculate_product_count' => 1]);
         $productfield = JSFactory::getTable('productfield');
         $productfield->load($field_id);
 
         $filterinput = [];
-        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
         $filterinput['used'] = HTMLHelper::_('select.genericlist', SelectOptions::getUsed(), 'filter[used]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['used'] ?? 0);
 
         $view = $this->getView("product_field_values", 'html');
         $view->setLayout("list");
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
         $view->set('rows', $rows);
         $view->set('field_id', $field_id);
 		$view->set('ifilter', $ifilter);
@@ -89,8 +91,11 @@ class ProductfieldvaluesController extends BaseadminController{
 
         $productfieldvalue = JSFactory::getTable('productfieldvalue');
         $productfieldvalue->load($id);        
+        if (!$id){
+            $productfieldvalue->publish = 1;
+        }
 
-        $languages = JSFactory::getModel("languages")->getAllLanguages(1);
+        $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
 
         $view = $this->getView("product_field_values", 'html');

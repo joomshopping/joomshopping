@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,14 +17,31 @@ defined('_JEXEC') or die();
 class AttributesGroupsModel extends BaseadminModel{
     
     protected $nameTable = 'attributesgroup';
+    protected $softDelete = ['table' => '#__jshopping_attr_groups', 'key' => 'id', 'field' => 'publish'];
 
-    public function getList(){
-        $db = Factory::getDBO();
-        $lang = JSFactory::getLang(); 
-        $query = "SELECT id, `".$lang->get("name")."` as name, ordering FROM `#__jshopping_attr_groups` order by ordering";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+    // without $filters['publish'] trashed groups are excluded
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
+        $lang = JSFactory::getLang();
+        $where = '';
+        if (isset($filter['publish'])) {
+            $where .= ' AND publish='.(int)$filter['publish'];
+        }else{
+            $where .= ' AND publish>=0';
+        }
+        $query = "SELECT id, `".$lang->get("name")."` as name, ordering, publish FROM `#__jshopping_attr_groups` WHERE 1 ".$where." order by ordering";
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getList($filter = []){
+        return $this->getListItems((array)$filter);
     }
     
     public function save(array $post){
@@ -54,7 +71,7 @@ class AttributesGroupsModel extends BaseadminModel{
     }
     
     public function delete($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "DELETE FROM `#__jshopping_attr_groups` WHERE `id`=".(int)$id;
         $db->setQuery($query);
         $db->execute();

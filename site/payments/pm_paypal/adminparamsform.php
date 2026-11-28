@@ -4,7 +4,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -41,7 +41,7 @@ defined('_JEXEC') or die();
    </td>
    <td>
      <?php              
-     print HTMLHelper::_('select.genericlist', $orders->getAllOrderStatus(), 'pm_params[transaction_end_status]', 'class = "inputbox custom-select" size = "1" style="max-width:240px; display: inline-block"', 'status_id', 'name', $params['transaction_end_status'] );
+     print HTMLHelper::_('select.genericlist', $orderstatus->getListItems(['publish' => 1, 'current' => $params['transaction_end_status'] ?? 0]), 'pm_params[transaction_end_status]', 'class = "inputbox custom-select" size = "1" style="max-width:240px; display: inline-block"', 'status_id', 'name', $params['transaction_end_status'] );
      echo " ".HelperAdmin::tooltip(Text::_('JSHOP_PAYPAL_TRANSACTION_END_DESCRIPTION'));
      ?>
    </td>
@@ -52,7 +52,7 @@ defined('_JEXEC') or die();
    </td>
    <td>
      <?php 
-     echo HTMLHelper::_('select.genericlist',$orders->getAllOrderStatus(), 'pm_params[transaction_pending_status]', 'class = "inputbox custom-select" size = "1" style="max-width:240px; display: inline-block"', 'status_id', 'name', $params['transaction_pending_status']);
+     echo HTMLHelper::_('select.genericlist',$orderstatus->getListItems(['publish' => 1, 'current' => $params['transaction_pending_status'] ?? 0]), 'pm_params[transaction_pending_status]', 'class = "inputbox custom-select" size = "1" style="max-width:240px; display: inline-block"', 'status_id', 'name', $params['transaction_pending_status']);
      echo " ".HelperAdmin::tooltip(Text::_('JSHOP_PAYPAL_TRANSACTION_PENDING_DESCRIPTION'));
      ?>
    </td>
@@ -63,7 +63,7 @@ defined('_JEXEC') or die();
    </td>
    <td>
      <?php 
-     echo HTMLHelper::_('select.genericlist',$orders->getAllOrderStatus(), 'pm_params[transaction_failed_status]', 'class = "inputbox custom-select" size = "1" style="max-width:240px; display: inline-block"', 'status_id', 'name', $params['transaction_failed_status']);
+     echo HTMLHelper::_('select.genericlist',$orderstatus->getListItems(['publish' => 1, 'current' => $params['transaction_failed_status'] ?? 0]), 'pm_params[transaction_failed_status]', 'class = "inputbox custom-select" size = "1" style="max-width:240px; display: inline-block"', 'status_id', 'name', $params['transaction_failed_status']);
      echo " ".HelperAdmin::tooltip(Text::_('JSHOP_PAYPAL_TRANSACTION_FAILED_DESCRIPTION'));
      ?>
    </td>

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -46,9 +46,9 @@ class Product_List_SelectableController extends BaseadminController{
         if (!$jsfname) $jsfname = 'selectProductBehaviour';
 		
 		$filter = array("category_id" => $category_id,"manufacturer_id" => $manufacturer_id, "label_id" => $label_id,"publish" => $publish,"text_search" => $text_search);
-		$total = $prodMdl->getCountAllProducts($filter);
+		$total = $prodMdl->getCountItems($filter);
 		$pagination = new Pagination($total, $limitstart, $limit);
-		$rows = $prodMdl->getAllProducts($filter, $pagination->limitstart, $pagination->limit);
+		$rows = $prodMdl->getListItems($filter, [], ['limitstart' => $pagination->limitstart, 'limit' => $pagination->limit]);
 
 		$lists['treecategories'] = HTMLHelper::_('select.genericlist', SelectOptions::getCategories(), 'category_id', 'class="form-select" style="width: 150px;" onchange="document.adminForm.submit();"', 'category_id', 'name', $category_id);
 		$lists['manufacturers'] = HTMLHelper::_('select.genericlist', SelectOptions::getManufacturers(), 'manufacturer_id', 'class="form-select" style="width: 220px;" onchange="document.adminForm.submit();"', 'manufacturer_id', 'name', $manufacturer_id);

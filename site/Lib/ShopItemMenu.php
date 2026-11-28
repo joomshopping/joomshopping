@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Site\Lib;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 defined('_JEXEC') or die();
 
 class ShopItemMenu{
@@ -130,7 +131,7 @@ class ShopItemMenu{
     public function getIdByUrl($url) {
         $user = Factory::getUser();
         $groups = implode(',', $user->getAuthorisedViewLevels());
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         $query = "SELECT id FROM #__menu 
                   WHERE published=1 and link like ".$db->q($url)." and client_id=0 
                   and (language='*' or language=".$db->q($this->lang).") and access IN (".$groups.")";
@@ -143,7 +144,7 @@ class ShopItemMenu{
             $jshopConfig = JSFactory::getConfig();
             $user = Factory::getUser();
             $groups = implode(',', $user->getAuthorisedViewLevels());
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $query = "select id,link from #__menu 
 			          where `type`='component' and published=1 and link like '%option=com_jshopping%' and client_id=0 
 					  and (language='*' or language=".$db->q($this->lang).") and access IN (".$groups.")";

@@ -74,15 +74,23 @@ class AddonTable extends ShopbaseTable{
     }
     
     public function getKeyForAlias($alias){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = "select `key` from #__jshopping_addons where `alias`=".$db->q($alias);
         $db->setQuery($query);
         return $db->loadResult();
     }
 	
 	public function installJoomlaExtension($data, $installexist = 0){
-        $db = Factory::getDbo();
-        $db->setQuery("SELECT extension_id FROM `#__extensions` WHERE element=".$db->q($data['element'])." AND folder=".$db->q($data['folder']));
+        $db = $this->getDatabase();
+        $query = "SELECT extension_id FROM `#__extensions` WHERE element=".$db->q($data['element'])." AND folder=".$db->q($data['folder'] ?? '');
+        // a template, module and component can share the same element (all have folder='')
+        if (isset($data['type'])) {
+            $query .= " AND `type`=".$db->q($data['type']);
+        }
+        if (isset($data['client_id'])) {
+            $query .= " AND `client_id`=".(int)$data['client_id'];
+        }
+        $db->setQuery($query);
         $exid = (int)$db->loadResult();
         if ($exid && !$installexist){
             return -1;
@@ -101,8 +109,9 @@ class AddonTable extends ShopbaseTable{
     }
 	
 	public function installJoomlaModule($data, $installexist = 0){
-        $db = Factory::getDbo();
-        $db->setQuery("SELECT id FROM `#__modules` WHERE module=".$db->q($data['module']));
+        $db = $this->getDatabase();
+        // existing instance of the same client, trashed modules (published=-2) are ignored
+        $db->setQuery("SELECT id FROM `#__modules` WHERE module=".$db->q($data['module'])." AND `client_id`=".(int)($data['client_id'] ?? 0)." AND `published`<>-2 ORDER BY `published` DESC, `id`", 0, 1);
         $exid = (int)$db->loadResult();
         if ($exid && !$installexist){
             return -1;
@@ -127,7 +136,7 @@ class AddonTable extends ShopbaseTable{
     }
     
     public function installShipping($data, $installexist = 0){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT id FROM `#__jshopping_shipping_ext_calc` WHERE `alias`=".$db->q($data['alias']));
         $exid = (int)$db->loadResult();
         if ($exid && !$installexist){
@@ -152,7 +161,7 @@ class AddonTable extends ShopbaseTable{
     }
 
 	public function installShippingMethod($data, $installexist = 0){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT shipping_id FROM `#__jshopping_shipping_method` WHERE `alias`=".$db->q($data['alias']));
         $exid = (int)$db->loadResult();
         if ($exid && !$installexist){
@@ -177,7 +186,7 @@ class AddonTable extends ShopbaseTable{
     }
     
     public function installPayment($data, $installexist = 0){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT payment_id FROM `#__jshopping_payment_method` WHERE `payment_class`=".$db->q($data['payment_class']));
         $exid = (int)$db->loadResult();
         if ($exid && !$installexist){
@@ -201,7 +210,7 @@ class AddonTable extends ShopbaseTable{
         }
     }
     public function installImportExport($data, $installexist = 0){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT id FROM `#__jshopping_import_export` WHERE `alias`=".$db->q($data['alias']));
         $exid = (int)$db->loadResult();
         if ($exid && !$installexist){
@@ -221,7 +230,7 @@ class AddonTable extends ShopbaseTable{
     }
     
     public function addFieldTable($table, $field, $type){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $listfields = $db->getTableColumns($table);
         if (!isset($listfields[$field])){
             $query = "ALTER TABLE ".$db->quoteName($table)." ADD ".$db->quoteName($field)." ".$type;
@@ -231,7 +240,7 @@ class AddonTable extends ShopbaseTable{
     }
 
     public function addMultiLangFieldTable($table, $field, $type){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $listfields = $db->getTableColumns($table);
         $langs = JSFactory::getModel('languages')->getAllTags();
         foreach($langs as $lang) {
@@ -245,35 +254,49 @@ class AddonTable extends ShopbaseTable{
     }
 	
 	public function deleteFieldTable($table, $field){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
+		try {
+			$listfields = $db->getTableColumns($table);
+		} catch (\Throwable $e) {
+			return; // table does not exist
+		}
+		if (!isset($listfields[$field])) {
+			return;
+		}
 		$query = "ALTER TABLE ".$db->quoteName($table)." DROP ".$db->quoteName($field);
 		$db->setQuery($query);
 		$db->execute();
 	}
 
 	public function deleteTable($name) {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = 'DROP TABLE IF EXISTS '.$db->quoteName($name);
         $db->setQuery($query);
 		$db->execute();
     }
 	
 	public function unInstallJoomlaExtension($type, $element, $folder){
-		$db = Factory::getDbo();
+		$db = $this->getDatabase();
 		$query = "delete from `#__extensions` WHERE element=".$db->q($element)." AND folder=".$db->q($folder)." AND `type`=".$db->q($type);
 		$db->setQuery($query);
 		return $db->execute();
 	}
 	
 	public function unInstallJoomlaModule($name){
-		$db = Factory::getDbo();
-		$query = "DELETE FROM `#__modules` WHERE module=".$db->q($name);
+		$db = $this->getDatabase();
+		$db->setQuery("SELECT `id` FROM `#__modules` WHERE module=".$db->q($name));
+		$ids = array_map('intval', $db->loadColumn());
+		if (!$ids) {
+			return true;
+		}
+		$db->setQuery("DELETE FROM `#__modules_menu` WHERE `moduleid` IN (".implode(',', $ids).")")->execute();
+		$query = "DELETE FROM `#__modules` WHERE `id` IN (".implode(',', $ids).")";
 		$db->setQuery($query);
 		return $db->execute();
 	}
 
     public function uninstallShipping($alias){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT id FROM `#__jshopping_shipping_ext_calc` WHERE `alias`=".$db->q($alias));
         $exid = (int)$db->loadResult();
         if (!$exid){
@@ -338,7 +361,7 @@ class AddonTable extends ShopbaseTable{
     }
 
     public function getJoomlaExtensionsDefault() {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select(['type','element','folder']);
         $query->from($db->qn('#__extensions'));
@@ -357,7 +380,7 @@ class AddonTable extends ShopbaseTable{
     }
 
     public function joomlaExtensionsPublish($list, $flag) {
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         foreach($list as $item) {
             $query = $db->getQuery(true);
             $query->update('#__extensions')
@@ -382,7 +405,7 @@ class AddonTable extends ShopbaseTable{
     }
 
     public function placeJoomlaModule(array $data, $assignment = 0){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT COUNT(*) FROM `#__modules` WHERE `module`=".$db->q($data['module'])." AND `position`=".$db->q($data['position'] ?? '')." AND `client_id`=0 AND `published`=1");
         if ((int)$db->loadResult()) {
             return -1;
@@ -398,7 +421,7 @@ class AddonTable extends ShopbaseTable{
     }
 
     public function moveJoomlaModule($module, $position, array $data = []){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT `id` FROM `#__modules` WHERE `module`=".$db->q($module)." AND `client_id`=0 AND `published`>=0 ORDER BY (`position`=".$db->q($position)." AND `published`=1) DESC, `published` DESC, `id`", 0, 1);
         $id = (int)$db->loadResult();
         if (!$id) {
@@ -416,13 +439,13 @@ class AddonTable extends ShopbaseTable{
     }
 
     public function positionHasModules($position){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT COUNT(*) FROM `#__modules` WHERE `position`=".$db->q($position)." AND `client_id`=0 AND `published`=1");
         return (int)$db->loadResult();
     }
 
     public function setJoomlaModuleAssignment($moduleId, $assignment = 0){
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("DELETE FROM `#__modules_menu` WHERE `moduleid`=".(int)$moduleId)->execute();
         $menuid = 0;
         if ($assignment == 1 || $assignment == 2) {
@@ -433,7 +456,12 @@ class AddonTable extends ShopbaseTable{
         $db->setQuery("INSERT INTO `#__modules_menu` (`moduleid`, `menuid`) VALUES (".(int)$moduleId.", ".(int)$menuid.")")->execute();
     }
 
-    public function installJoomlaTemplate($element, $title, $home = 1, $params = null, array $data = []){
+    /**
+     * Register a site template and create its style.
+     * $home: make the new style the site default. An existing style is kept as is,
+     * unless $forceHome = true - then it becomes the site default too.
+     */
+    public function installJoomlaTemplate($element, $title, $home = 1, $params = null, array $data = [], $forceHome = false){
         $this->installJoomlaExtension(array_merge([
             'name' => $element,
             'type' => 'template',
@@ -445,10 +473,14 @@ class AddonTable extends ShopbaseTable{
             'protected' => 0,
         ], $data));
 
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $db->setQuery("SELECT `id` FROM `#__template_styles` WHERE `template`=".$db->q($element)." AND `client_id`=0 ORDER BY `home` DESC, `id`", 0, 1);
         $id = (int)$db->loadResult();
         if ($id) {
+            if ($home && $forceHome) {
+                $db->setQuery("UPDATE `#__template_styles` SET `home`='0' WHERE `client_id`=0 AND `id`<>".$id)->execute();
+                $db->setQuery("UPDATE `#__template_styles` SET `home`='1' WHERE `id`=".$id)->execute();
+            }
             return $id;
         }
         if ($home) {
@@ -465,8 +497,12 @@ class AddonTable extends ShopbaseTable{
         return (int)$style->id;
     }
 
-    public function migrateJoomlaTemplate($old, $new){
-        $db = Factory::getDbo();
+    /**
+     * Move style params / site default from template $old to $new.
+     * $deleteOld: uninstall $old (styles, extension record and the templates/$old folder).
+     */
+    public function migrateJoomlaTemplate($old, $new, $deleteOld = true){
+        $db = $this->getDatabase();
         $db->setQuery("SELECT `params`, `home` FROM `#__template_styles` WHERE `template`=".$db->q($old)." AND `client_id`=0 ORDER BY `home` DESC, `id`", 0, 1);
         $oldStyle = $db->loadObject();
         if (!$oldStyle) {
@@ -480,14 +516,18 @@ class AddonTable extends ShopbaseTable{
             $db->setQuery("UPDATE `#__template_styles` SET `home`='0' WHERE `client_id`=0")->execute();
             $set[] = "`home`='1'";
         }
-        if ($set) {
-            $db->setQuery("SELECT `id` FROM `#__template_styles` WHERE `template`=".$db->q($new)." AND `client_id`=0 ORDER BY `id`", 0, 1);
-            $newId = (int)$db->loadResult();
-            if ($newId) {
-                $db->setQuery("UPDATE `#__template_styles` SET ".implode(',', $set)." WHERE `id`=".$newId)->execute();
-            }
+        $db->setQuery("SELECT `id` FROM `#__template_styles` WHERE `template`=".$db->q($new)." AND `client_id`=0 ORDER BY `id`", 0, 1);
+        $newId = (int)$db->loadResult();
+        if ($set && $newId) {
+            $db->setQuery("UPDATE `#__template_styles` SET ".implode(',', $set)." WHERE `id`=".$newId)->execute();
         }
-        $this->uninstallJoomlaTemplate($old, '');
+        if ($deleteOld) {
+            // menu items assigned to a style of $old get the style of $new
+            if ($newId) {
+                $db->setQuery("UPDATE `#__menu` SET `template_style_id`=".$newId." WHERE `template_style_id` IN (SELECT `id` FROM `#__template_styles` WHERE `template`=".$db->q($old)." AND `client_id`=0)")->execute();
+            }
+            $this->uninstallJoomlaTemplate($old, '');
+        }
         return true;
     }
 
@@ -496,7 +536,7 @@ class AddonTable extends ShopbaseTable{
         if ($element == '' || preg_match('/[^a-zA-Z0-9_\-.]/', $element) || strpos($element, '..') !== false) {
             return;
         }
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         // default styles of the template: home = '1' or a language code (multilingual site)
         $db->setQuery("SELECT `home` FROM `#__template_styles` WHERE `template`=".$db->q($element)." AND `client_id`=0 AND `home`<>'0'");
         $homes = $db->loadColumn();
@@ -509,6 +549,8 @@ class AddonTable extends ShopbaseTable{
                 $db->setQuery("UPDATE `#__template_styles` SET `home`=".$db->q($home)." WHERE `id`=".$fallbackId)->execute();
             }
         }
+        // menu items assigned to a deleted style fall back to the default style
+        $db->setQuery("UPDATE `#__menu` SET `template_style_id`=0 WHERE `template_style_id` IN (SELECT `id` FROM `#__template_styles` WHERE `template`=".$db->q($element)." AND `client_id`=0)")->execute();
         $db->setQuery("DELETE FROM `#__template_styles` WHERE `template`=".$db->q($element)." AND `client_id`=0")->execute();
         $db->setQuery("DELETE FROM `#__extensions` WHERE `type`='template' AND `client_id`=0 AND `element`=".$db->q($element))->execute();
         $this->deleteFolders(['templates/'.$element]);
@@ -542,7 +584,7 @@ class AddonTable extends ShopbaseTable{
             return 0;
         }
         $items = explode(',', (string)base64_decode($this->key));
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $updated = 0;
         foreach ($bundled as $alias) {
             $addonItems = [];

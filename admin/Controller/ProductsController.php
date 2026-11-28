@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.5 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -49,6 +49,10 @@ class ProductsController extends BaseadminController{
             $app->setUserState($context.'label_id', 0);
             $app->setUserState($context.'publish', 0);
             $app->setUserState($context.'text_search', '');
+            $app->setUserState($context.'attr_id', 0);
+            $app->setUserState($context.'attr_value_id', 0);
+            $app->setUserState($context.'extra_field_id', 0);
+            $app->setUserState($context.'extra_field_value_id', 0);
         }
 
         $category_id = $app->getUserStateFromRequest($context.'category_id', 'category_id', 0, 'int');
@@ -57,11 +61,16 @@ class ProductsController extends BaseadminController{
         $label_id = $app->getUserStateFromRequest($context.'label_id', 'label_id', 0, 'int');
         $publish = $app->getUserStateFromRequest($context.'publish', 'publish', 0, 'int');
         $text_search = $app->getUserStateFromRequest($context.'text_search', 'text_search', '');
+        $attr_id = $app->getUserStateFromRequest($context.'attr_id', 'attr_id', 0, 'int');
+        $attr_value_id = $attr_id ? $app->getUserStateFromRequest($context.'attr_value_id', 'attr_value_id', 0, 'int') : 0;
+        $extra_field_id = $app->getUserStateFromRequest($context.'extra_field_id', 'extra_field_id', 0, 'int');
+        $extra_field_value_id = $extra_field_id ? $app->getUserStateFromRequest($context.'extra_field_value_id', 'extra_field_value_id', 0, 'int') : 0;
         if ($category_id && $filter_order=='category'){
             $filter_order = 'product_id';
         }
 
-        $filter = array("category_id"=>$category_id, "manufacturer_id"=>$manufacturer_id, "vendor_id"=>$vendor_id, "label_id"=>$label_id, "publish"=>$publish, "text_search"=>$text_search);
+        $filter = array("category_id"=>$category_id, "manufacturer_id"=>$manufacturer_id, "vendor_id"=>$vendor_id, "label_id"=>$label_id, "publish"=>$publish, "text_search"=>$text_search,
+            "attr_id"=>$attr_id, "attr_value_id"=>$attr_value_id, "extra_field_id"=>$extra_field_id, "extra_field_value_id"=>$extra_field_value_id);
         if ($id_vendor_cuser){
             $filter["vendor_id"] = $id_vendor_cuser;
         }
@@ -71,14 +80,12 @@ class ProductsController extends BaseadminController{
             $show_vendor = 0;
         }
 
-        $total = $products->getCountAllProducts($filter);
+        $total = $products->getCountItems($filter);
         $pagination = new Pagination($total, $limitstart, $limit);
-        $rows = $products->getAllProducts(
+        $rows = $products->getListItems(
             $filter,
-            $pagination->limitstart,
-            $pagination->limit,
-            $filter_order,
-            $filter_order_Dir,
+            ['order' => $filter_order, 'dir' => $filter_order_Dir],
+            ['limitstart' => $pagination->limitstart, 'limit' => $pagination->limit],
             array(
                 'label_image' => 1,
                 'vendor_name' => $show_vendor
@@ -93,12 +100,29 @@ class ProductsController extends BaseadminController{
         if ($jshopConfig->admin_show_product_labels) {
             $lists['labels'] = HTMLHelper::_('select.genericlist', SelectOptions::getLabels(), 'label_id','style="width: 120px;" class="form-select" onchange="document.adminForm.submit();"','id','name', $label_id);
         }
-        $lists['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'publish', 'style="width: 120px;" class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $publish);
+        $lists['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'publish', 'style="width: 120px;" class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $publish);
 
         $app->triggerEvent('onBeforeDisplayListProducts', array(&$rows));
 
+        $filter_options = array();
+        if ($attr_id){
+            $text = Text::_('JSHOP_ATTRIBUTES').': '.JSFactory::getTable('attribut')->getName($attr_id);
+            if ($attr_value_id){
+                $text .= ' = '.JSFactory::getTable('attributvalue')->getName($attr_value_id);
+            }
+            $filter_options[] = array('text'=>$text, 'fields'=>array('attr_id'=>$attr_id, 'attr_value_id'=>$attr_value_id));
+        }
+        if ($extra_field_id){
+            $text = Text::_('JSHOP_EXTRA_FIELDS').': '.JSFactory::getTable('productfield')->getName($extra_field_id);
+            if ($extra_field_value_id){
+                $text .= ' = '.JSFactory::getTable('productfieldvalue')->getName($extra_field_value_id);
+            }
+            $filter_options[] = array('text'=>$text, 'fields'=>array('extra_field_id'=>$extra_field_id, 'extra_field_value_id'=>$extra_field_value_id));
+        }
+
         $view = $this->getView("product_list", 'html');
         $view->rows = $rows;
+        $view->trash_view = ($publish == 3);
         $view->lists = $lists;
         $view->filter_order = $filter_order;
         $view->filter_order_Dir = $filter_order_Dir;
@@ -108,6 +132,7 @@ class ProductsController extends BaseadminController{
         $view->text_search = $text_search;
         $view->config = $jshopConfig;
         $view->show_vendor = $show_vendor;
+        $view->filter_options = $filter_options;
         foreach($rows as $row) {
             $row->tmp_html_col_after_title = "";
         }
@@ -168,7 +193,7 @@ class ProductsController extends BaseadminController{
 		$app->triggerEvent('onBeforeDisplayEditProductStart', array(&$product));
 
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
         $edit = intval($product_id);
 
@@ -203,7 +228,7 @@ class ProductsController extends BaseadminController{
             $related_products = [];
         }
         if ($jshopConfig->tax){
-            $list_tax = SelectOptions::getTaxs();
+            $list_tax = SelectOptions::getTaxs(0, 0, ['publish' => 1, 'current' => $product->product_tax_id]);
             $withouttax = 0;
         }else{
             $withouttax = 1;
@@ -221,12 +246,26 @@ class ProductsController extends BaseadminController{
 
         //Attributes
         $_attribut = JSFactory::getModel('attribut');
-        $list_all_attributes = $_attribut->getAllAttributes(2, $categories_select_list, null, null, ['not_delete_for_category' => 1]);
+        $list_all_attributes = $_attribut->getListItems([], [], [], ['result' => 2, 'categorys' => $categories_select_list, 'not_delete_for_category' => 1, 'show_trash' => 1]);
         $_attribut_value = JSFactory::getModel('attributvalue');
         $lists['attribs'] = $product->getAttributes();
         $lists['attribs_dep_active'] = $products->getAttribsDependentActiveByAttrList($lists['attribs']);
         $lists['ind_attribs'] = $product->getAttributes2();
         $lists['attribs_indep_active'] = $products->getAttribsInDependentActiveByAttrList($lists['ind_attribs']);
+        // a trashed attribute is shown only when the product uses it (data is kept on save), it is not offered for new values
+        foreach($list_all_attributes as $_type => $_list){
+            foreach($_list as $_attr_id => $_attr){
+                if ($_attr->publish >= 0){
+                    continue;
+                }
+                if (in_array($_attr_id, $lists['attribs_dep_active']) || in_array($_attr_id, $lists['attribs_indep_active'])){
+                    $list_all_attributes[$_type][$_attr_id]->trash = 1;
+                    $list_all_attributes[$_type][$_attr_id]->name .= ' ('.Text::_('JTRASHED').')';
+                }else{
+                    unset($list_all_attributes[$_type][$_attr_id]);
+                }
+            }
+        }
         $lists['attribs_values'] = $_attribut_value->getAllAttributeValues(2);
         $all_attributes = $list_all_attributes['dependent'];
         $attr_hidden_for_category = $products->getAttribsHiddenForCategoryByAttrList($list_all_attributes);
@@ -252,7 +291,7 @@ class ProductsController extends BaseadminController{
         $first[] = HTMLHelper::_('select.option', '0',Text::_('JSHOP_SELECT'), 'value_id','name');
 
         foreach ($all_attributes as $key => $value){
-            $values_for_attribut = $_attribut_value->getAllValues($value->attr_id);
+            $values_for_attribut = $_attribut_value->getListItems([], [], [], ['attr_id' => $value->attr_id]);
             $all_attributes[$key]->values_select = HTMLHelper::_('select.genericlist', array_merge($first, $values_for_attribut),'value_id['.$value->attr_id.']','class = "inputbox form-select" size = "5" multiple="multiple" id = "value_id_'.$value->attr_id.'"','value_id','name');
             $all_attributes[$key]->values = $values_for_attribut;
         }
@@ -265,7 +304,7 @@ class ProductsController extends BaseadminController{
         $price_modification = SelectOptions::getProductAttributPriceModify();
 
         foreach ($all_independent_attributes as $key => $value){
-            $values_for_attribut = $_attribut_value->getAllValues($value->attr_id);
+            $values_for_attribut = $_attribut_value->getListItems([], [], [], ['attr_id' => $value->attr_id]);
             $all_independent_attributes[$key]->values_select = HTMLHelper::_('select.genericlist', array_merge($first, $values_for_attribut),'attr_ind_id_tmp_'.$value->attr_id.'','class = "inputbox form-select middle2" ','value_id','name');
             $all_independent_attributes[$key]->values = $values_for_attribut;
             $all_independent_attributes[$key]->price_modification_select = HTMLHelper::_('select.genericlist', $price_modification,'attr_price_mod_tmp_'.$value->attr_id.'','class = "inputbox form-select small3" ','id','name');
@@ -276,20 +315,20 @@ class ProductsController extends BaseadminController{
         // End work with attributes and values
 
         if ($jshopConfig->admin_show_delivery_time){
-            $lists['deliverytimes'] = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes(),'delivery_times_id','class = "inputbox form-select"','id','name',$product->delivery_times_id);
+            $lists['deliverytimes'] = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes(2, 0, 1, $product->delivery_times_id),'delivery_times_id','class = "inputbox form-select"','id','name',$product->delivery_times_id);
         }
 
-        // units
-        $allunits = SelectOptions::getUnits();
+        // units: published + the units of the product (also unpublished / trashed)
+        if (!$product->add_price_unit_id) $product->add_price_unit_id = $jshopConfig->product_add_price_default_unit;
+        $allunits = SelectOptions::getUnits(0, 0, 1, [$product->basic_price_unit_id, $product->add_price_unit_id]);
         if ($jshopConfig->admin_show_product_basic_price){
             $lists['basic_price_units'] = HTMLHelper::_('select.genericlist', $allunits, 'basic_price_unit_id','class = "inputbox form-select"','id','name',$product->basic_price_unit_id);
         }
-        if (!$product->add_price_unit_id) $product->add_price_unit_id = $jshopConfig->product_add_price_default_unit;
         $lists['add_price_units'] = HTMLHelper::_('select.genericlist', $allunits, 'add_price_unit_id','class = "inputbox middle form-select"','id','name', $product->add_price_unit_id);
         //
 
         if ($jshopConfig->admin_show_product_labels){
-            $lists['labels'] = HTMLHelper::_('select.genericlist', SelectOptions::getLabels(2), 'label_id','class = "inputbox form-select"','id','name',$product->label_id);
+            $lists['labels'] = HTMLHelper::_('select.genericlist', SelectOptions::getLabels(2, 0, 1, $product->label_id), 'label_id','class = "inputbox form-select"','id','name',$product->label_id);
         }
 
         $lists['access'] = HTMLHelper::_('select.genericlist', SelectOptions::getAccessGroups(), 'access','class = "inputbox form-select"','id','title', $product->access);
@@ -299,7 +338,7 @@ class ProductsController extends BaseadminController{
         if (!$current_currency) $current_currency = $jshopConfig->mainCurrency;
         /** @var \Joomla\Component\Jshopping\Administrator\Model\CurrenciesModel $currenciesModel */
         $currenciesModel = JSFactory::getModel("currencies");
-        $lists['currency'] = HTMLHelper::_('select.genericlist', $currenciesModel->getAllCurrencies(0), 'currency_id','class = "inputbox middle form-select"','currency_id','currency_code', $current_currency);
+        $lists['currency'] = HTMLHelper::_('select.genericlist', $currenciesModel->getListItems(['active_id' => $current_currency]), 'currency_id','class = "inputbox middle form-select"','currency_id','currency_code', $current_currency);
 
         // vendors
         $display_vendor_select = 0;
@@ -320,7 +359,7 @@ class ProductsController extends BaseadminController{
         //free attribute
         if ($jshopConfig->admin_show_freeattributes){
             $_freeattributes = JSFactory::getModel("freeattribut");
-            $listfreeattributes = $_freeattributes->getAll();
+            $listfreeattributes = $_freeattributes->getListItems(['show_trash' => 1]);
             $activeFreeAttribute = $product->getListFreeAttributes(0);
             $listIdActiveFreeAttribute = [];
             foreach($activeFreeAttribute as $_obj){
@@ -329,6 +368,14 @@ class ProductsController extends BaseadminController{
             foreach($listfreeattributes as $k=>$v){
                 if (in_array($v->id, $listIdActiveFreeAttribute)){
                     $listfreeattributes[$k]->pactive = 1;
+                }
+                // a trashed free attribute is shown only when the product uses it
+                if ($v->publish < 0){
+                    if (isset($listfreeattributes[$k]->pactive)){
+                        $listfreeattributes[$k]->name .= ' ('.Text::_('JTRASHED').')';
+                    }else{
+                        unset($listfreeattributes[$k]);
+                    }
                 }
             }
         }
@@ -375,7 +422,7 @@ class ProductsController extends BaseadminController{
             $_statictext = JSFactory::getModel("statictext");
             $first = [];
             $first[] = HTMLHelper::_('select.option', '0', Text::_('JSHP_STPAGE_return_policy'), 'id', 'alias');
-            $statictext_list = $_statictext->getList(1);
+            $statictext_list = $_statictext->getListItems(['use_for_return_policy' => 1]);
             $product_options['return_policy'] = isset($product_options['return_policy']) ? $product_options['return_policy'] : "";
             $lists['return_policy'] = HTMLHelper::_('select.genericlist', array_merge($first, $statictext_list), 'options[return_policy]','class = "inputbox form-select"','id','alias', $product_options['return_policy']);
         }
@@ -458,25 +505,25 @@ class ProductsController extends BaseadminController{
 
         $product = JSFactory::getTable('product');
 
-        $all_taxes = JSFactory::getModel("taxes")->getAllTaxes();
-        $list_tax = SelectOptions::getTaxs(0, 1);
+        $all_taxes = JSFactory::getModel("taxes")->getListItems();
+        $list_tax = SelectOptions::getTaxs(0, 1, ['publish' => 1]);
         if (count($all_taxes)==0) $withouttax = 1; else $withouttax = 0;
 
         $categories = Helper::buildTreeCategory(0,1,0);
         $manufs = SelectOptions::getManufacturers(2, 1);        
-        $languages = JSFactory::getModel("languages")->getAllLanguages(1);
+        $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
 
         $price_modification = SelectOptions::getProductAttributPriceModify();
         $lists['price_mod_price'] = HTMLHelper::_('select.genericlist', $price_modification,'mod_price','class = "form-select"','id','name');
         $lists['price_mod_old_price'] = HTMLHelper::_('select.genericlist', $price_modification,'mod_old_price','class = "form-select"','id','name');
         if ($jshopConfig->admin_show_delivery_time) {
-            $lists['deliverytimes'] = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes(2, 1),'delivery_times_id','class = "inputbox form-select"','id','name');
+            $lists['deliverytimes'] = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes(2, 1, 1),'delivery_times_id','class = "inputbox form-select"','id','name');
         }
         if ($jshopConfig->admin_show_product_basic_price){
-            $lists['basic_price_units'] = HTMLHelper::_('select.genericlist', SelectOptions::getUnits(), 'basic_price_unit_id','class = "inputbox form-select"','id','name');
+            $lists['basic_price_units'] = HTMLHelper::_('select.genericlist', SelectOptions::getUnits(0, 0, 1), 'basic_price_unit_id','class = "inputbox form-select"','id','name');
         }
         if ($jshopConfig->admin_show_product_labels) {
-            $lists['labels'] = HTMLHelper::_('select.genericlist', SelectOptions::getLabels(2, 1), 'label_id','class = "inputbox form-select"','id','name');
+            $lists['labels'] = HTMLHelper::_('select.genericlist', SelectOptions::getLabels(2, 1, 1), 'label_id','class = "inputbox form-select"','id','name');
         }
         $lists['access'] = HTMLHelper::_('select.genericlist', SelectOptions::getAccessGroups(0, 1), 'access','class = "inputbox form-select"','id','title');
 
@@ -485,7 +532,7 @@ class ProductsController extends BaseadminController{
         if (!$current_currency) $current_currency = $jshopConfig->mainCurrency;
         /** @var \Joomla\Component\Jshopping\Administrator\Model\CurrenciesModel $currenciesModel */
         $currenciesModel = JSFactory::getModel("currencies");
-        $lists['currency'] = HTMLHelper::_('select.genericlist', $currenciesModel->getAllCurrencies(0), 'currency_id','class = "inputbox form-select"','currency_id','currency_code', $current_currency);
+        $lists['currency'] = HTMLHelper::_('select.genericlist', $currenciesModel->getListItems(['active_id' => $current_currency]), 'currency_id','class = "inputbox form-select"','currency_id','currency_code', $current_currency);
 
         // vendors
         $display_vendor_select = 0;
@@ -596,8 +643,8 @@ class ProductsController extends BaseadminController{
         $limit = $this->input->getInt("limit", $jshopConfig->admin_count_related_search);
 
         $filter = array("without_product_id"=>$no_id, "text_search"=>$text_search);
-        $total = $products->getCountAllProducts($filter);
-        $rows = $products->getAllProducts($filter, $limitstart, $limit);
+        $total = $products->getCountItems($filter);
+        $rows = $products->getListItems($filter, [], ['limitstart' => $limitstart, 'limit' => $limit]);
         $page = ceil($total/$limit);
 
         $view = $this->getView("product_list", 'html');
@@ -640,7 +687,7 @@ class ProductsController extends BaseadminController{
             }
         }
         $_productfields = JSFactory::getModel("productfields");
-        $list = $_productfields->getList(1);
+        $list = $_productfields->getListItems([], [], [], ['groupordering' => 1]);
         $ch_active = array_keys($_productfields->getListForCats($categorys));
         $fields = [];
         foreach($list as $v){
@@ -656,11 +703,11 @@ class ProductsController extends BaseadminController{
         $jshopConfig = JSFactory::getConfig();
 		if ($product === null) $product = new \stdClass;
 		$_productfields = JSFactory::getModel("productfields");
-        $list = $_productfields->getList(1);
+        $list = $_productfields->getListItems([], [], [], ['groupordering' => 1]);
         $ch_active = array_keys($_productfields->getListForCats($categorys));
 
         $_productfieldvalues = JSFactory::getModel("productfieldvalues");
-        $listvalue = $_productfieldvalues->getAllList(10, $jshopConfig->admin_ordering_extra_field_values_in_select);
+        $listvalue = $_productfieldvalues->getAllList(10, $jshopConfig->admin_ordering_extra_field_values_in_select, ['with_trash' => 1]);
 
         $f_option = array();
 		if ($edittype == 'list') {
@@ -699,10 +746,12 @@ class ProductsController extends BaseadminController{
                         $attr = "class = 'form-select' ";
                     }
                     $tmp = [];
+                    $selected_values = explode(',', $product->$name ?? '');
                     foreach($listvalue as $lv){
-                        if ($lv->field_id==$v->id) $tmp[] = $lv;
+                        // published values + the values of the product (also unpublished / trashed), so saving does not lose them
+                        if ($lv->field_id==$v->id && ($lv->publish == 1 || in_array($lv->id, $selected_values))) $tmp[] = $lv;
                     }
-                    $obj->values = HTMLHelper::_('select.genericlist', array_merge($f_option, $tmp), 'productfields['.$name.'][]', $attr, 'id', 'name', explode(',', $product->$name ?? ''));
+                    $obj->values = HTMLHelper::_('select.genericlist', array_merge($f_option, $tmp), 'productfields['.$name.'][]', $attr, 'id', 'name', $selected_values);
                     if ($v->multilist==1 && $edittype != 'list') {
                         $obj->values .= "<input type='hidden' name='productfields[".$name."][]' value='0'>";
                     }
@@ -905,7 +954,7 @@ class ProductsController extends BaseadminController{
             $productfieldvalue->load($value);            
             $res['id'] = $productfieldvalue->id ?? 0;
             $res['name'] = [];
-            $langs = JSFactory::getModel("languages")->getAllLanguages(1);
+            $langs = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
             foreach($langs as $lang) {
                 $res['name'][$lang->language] = $productfieldvalue->{'name_'.$lang->language};
             }            
@@ -914,6 +963,76 @@ class ProductsController extends BaseadminController{
         }
         print json_encode($res);
 		die();
+    }
+
+    // AJAX: publish / unpublish one dependent attribute combination
+    function attributepublish(){
+        if (!Session::checkToken('get') && !Session::checkToken()){
+            die('Invalid Token');
+        }
+        $app = Factory::getApplication();
+        // one id or a list of ids (checked rows)
+        $ids = array_filter(array_unique(array_map('intval', (array)$this->input->get('product_attr_id', [], 'array'))));
+        $flag = $this->input->getInt('publish');
+        $id_vendor_cuser = HelperAdmin::getIdVendorForCUser();
+        $res = ['success' => 0, 'publish' => $flag ? 1 : 0, 'ids' => []];
+        $product_ids = [];
+        foreach($ids as $product_attr_id){
+            $productAttribut = JSFactory::getTable('productAttribut');
+            $productAttribut->load($product_attr_id);
+            if (!$productAttribut->product_attr_id || $productAttribut->publish < 0){
+                continue;
+            }
+            if ($id_vendor_cuser){
+                HelperAdmin::checkAccessVendorToProduct($id_vendor_cuser, $productAttribut->product_id);
+            }
+            $app->triggerEvent('onBeforePublishProductAttribut', array(&$product_attr_id, &$flag));
+            $res['publish'] = $productAttribut->publishAttribute($product_attr_id, $flag);
+            $res['success'] = 1;
+            $res['ids'][] = $product_attr_id;
+            $product_ids[$productAttribut->product_id] = $productAttribut->product_id;
+            $app->triggerEvent('onAfterPublishProductAttribut', array(&$product_attr_id, &$flag, &$res));
+        }
+        // price "from" and quantity of the product are calculated from the published combinations
+        foreach($product_ids as $product_id){
+            $product = JSFactory::getTable('product');
+            if ($product->load($product_id)){
+                JSFactory::getModel('products')->updateProductFromAttributes($product);
+            }
+        }
+        print json_encode($res);
+        die();
+    }
+
+    // read mode of the product attributes: the row of inputs for one combination
+    function attributeeditrow(){
+        Session::checkToken('get') or die('Invalid Token');
+        $app = Factory::getApplication();
+        $jshopConfig = JSFactory::getConfig();
+        $product_attr_id = $this->input->getInt('product_attr_id');
+        $attr_tmp_row_num = $this->input->getInt('row_num');
+        $v = JSFactory::getTable('productAttribut');
+        $v->load($product_attr_id);
+        if (!$product_attr_id || !$v->product_attr_id || $v->publish < 0){
+            die();
+        }
+        $id_vendor_cuser = HelperAdmin::getIdVendorForCUser();
+        if ($id_vendor_cuser){
+            HelperAdmin::checkAccessVendorToProduct($id_vendor_cuser, $v->product_id);
+        }
+        $v->count = floatval($v->count);
+
+        $list_all_attributes = JSFactory::getModel('attribut')->getListItems([], [], [], ['result' => 2, 'show_trash' => 1]);
+        $lists = [];
+        $lists['all_attributes'] = $list_all_attributes['dependent'];
+        $lists['attribs_dep_active'] = JSFactory::getModel('products')->getAttribsDependentActiveByAttrList([$v]);
+        $lists['attribs_values'] = JSFactory::getModel('attributvalue')->getAllAttributeValues(2);
+        $read_mode = 0;
+        $edit_values = 1;
+        $td_row = null;
+        $app->triggerEvent('onBeforeDisplayEditProductAttributRow', array(&$v, &$lists, &$td_row, &$attr_tmp_row_num));
+        include(JPATH_JOOMSHOPPING_ADMIN.'/tmpl/product_edit/attribute_row.php');
+        die();
     }
 
 }

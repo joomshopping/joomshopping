@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -21,7 +21,7 @@ class HtmlView extends BaseHtmlView{
         ToolbarHelper::addNew();
         ToolbarHelper::publishList();
         ToolbarHelper::unpublishList();
-        ToolbarHelper::deleteList(Text::_('JSHOP_DELETE')."?");
+        HelperAdmin::toolbarDeleteList($this->trash_view ?? 0);
         HelperAdmin::btnHome();
         parent::display($tpl);
 	}

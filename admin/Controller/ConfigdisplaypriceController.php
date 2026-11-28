@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -25,7 +25,7 @@ class ConfigDisplayPriceController extends BaseadminController{
     
     function display($cachable = false, $urlparams = false){		
         $model = JSFactory::getModel("configdisplayprice");
-        $rows = $model->getList(1);
+        $rows = $model->getListItems([], [], [], ['loadCountiesInfo' => 1]);
         $typedisplay = $model->getPriceType();		
         
         $view = $this->getView("config_display_price", 'html');
@@ -57,7 +57,7 @@ class ConfigDisplayPriceController extends BaseadminController{
         $display_price_list = SelectOptions::getPriceType();        
         $lists['display_price'] = HTMLHelper::_('select.genericlist', $display_price_list, 'display_price', 'class = "inputbox form-select"', 'id', 'name', $configdisplayprice->display_price);
         $lists['display_price_firma'] = HTMLHelper::_('select.genericlist', $display_price_list, 'display_price_firma', 'class = "inputbox form-select"', 'id', 'name', $configdisplayprice->display_price_firma);
-        $lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0), 'countries_id[]', 'class = "inputbox form-select" size = "10" multiple = "multiple"', 'country_id', 'name', $zone_countries);
+        $lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(0, $zone_countries), 'countries_id[]', 'class = "inputbox form-select" size = "10" multiple = "multiple"', 'country_id', 'name', $zone_countries);
         
         OutputFilter::objectHTMLSafe($configdisplayprice, ENT_QUOTES);
 

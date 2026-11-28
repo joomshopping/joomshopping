@@ -51,7 +51,7 @@ class ReviewTable extends ShopbaseTable{
             if (!$this->product_id) {
                 $res = 0;
             } else {
-                $db = Factory::getDBO();
+                $db = $this->getDatabase();
                 $query = "SELECT product_id FROM `#__jshopping_products` WHERE product_id=" . intval($this->product_id);
                 $db->setQuery($query);
                 if (!intval($db->loadResult())) {

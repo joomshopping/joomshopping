@@ -4,7 +4,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Factory;
 
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -344,9 +344,14 @@ $config_fields=$this->config_fields;
             <?php echo Text::_('JSHOP_DELIVERY_ADRESS')?>
         </td>
         <td>
-            <input type="radio" name="delivery_adress" <?php if ($user->delivery_adress==0) {?> checked="checked" <?php } ?> value="0" onchange="jshopAdmin.userEditenableFields(this.value)"> <?php echo Text::_('JSHOP_NO')?>
-            &nbsp;
-            <input type="radio" name="delivery_adress" <?php if ($user->delivery_adress==1) {?> checked="checked" <?php } ?> value="1" onchange="jshopAdmin.userEditenableFields(this.value)"> <?php echo Text::_('JSHOP_YES')?>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="delivery_adress" id="delivery_adress_0" <?php if ($user->delivery_adress==0) {?> checked="checked" <?php } ?> value="0" onchange="jshopAdmin.userEditenableFields(this.value)">
+                <label class="form-check-label" for="delivery_adress_0"><?php echo Text::_('JSHOP_NO')?></label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="delivery_adress" id="delivery_adress_1" <?php if ($user->delivery_adress==1) {?> checked="checked" <?php } ?> value="1" onchange="jshopAdmin.userEditenableFields(this.value)">
+                <label class="form-check-label" for="delivery_adress_1"><?php echo Text::_('JSHOP_YES')?></label>
+            </div>
         </td>
     </tr>
     <?php if ($config_fields['d_title']['display']){?>

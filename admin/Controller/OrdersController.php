@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.3 14.03.2025
+* @version      5.11.0 25.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -53,27 +53,32 @@ class OrdersController extends BaseadminController{
         $filter_order_Dir = $app->getUserStateFromRequest($context.'filter_order_Dir', 'filter_order_Dir', "desc", 'cmd');
         $payment_id = $app->getUserStateFromRequest($context.'payment_id', 'payment_id', 0, 'int');
 	    $shipping_id = $app->getUserStateFromRequest($context.'shipping_id', 'shipping_id', 0, 'int');
+        if ($notfinished == 3 && !$jshopConfig->soft_delete){
+            $notfinished = $jshopConfig->order_notfinished_default;
+        }
+        $publish = ($notfinished == 3) ? 3 : 0;
+        $filter_notfinished = ($notfinished == 3) ? 1 : $notfinished;
   
-        $filter = array("status_id"=>$status_id, 'user_id'=>$client_id, "date_from"=>$date_from, "date_to"=>$date_to, "text_search"=>$text_search, 'notfinished'=>$notfinished, "payment_id"=>$payment_id, "shipping_id"=>$shipping_id);
+        $filter = array("status_id"=>$status_id, 'user_id'=>$client_id, "date_from"=>$date_from, "date_to"=>$date_to, "text_search"=>$text_search, 'notfinished'=>$filter_notfinished, "payment_id"=>$payment_id, "shipping_id"=>$shipping_id, "publish"=>$publish);
         if ($id_vendor_cuser){
             $filter["vendor_id"] = $id_vendor_cuser;
         }
         
         $orders = JSFactory::getModel("orders");
         
-        $total = $orders->getCountAllOrders($filter);
+        $total = $orders->getCountItems($filter);
         $pageNav = new Pagination($total, $limitstart, $limit);
         
-        $_list_order_status = $orders->getAllOrderStatus();
+        $_list_order_status = JSFactory::getModel('orderstatus')->getListItems(['with_trash' => 1]);
         $list_order_status = array();
         foreach($_list_order_status as $v){
             $list_order_status[$v->status_id] = $v->name;
         }
-        $rows = $orders->getAllOrders($pageNav->limitstart, $pageNav->limit, $filter, $filter_order, $filter_order_Dir);
+        $rows = $orders->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir], ['limitstart' => $pageNav->limitstart, 'limit' => $pageNav->limit]);
 
-        $lists['status_orders'] = SelectOptions::getOrderStatus();       
-        $lists['changestatus'] = HTMLHelper::_('select.genericlist', SelectOptions::getOrderStatus(1) ,'status_id','class="form-select middle2"','status_id','name', $status_id);
-        $lists['notfinished'] = HTMLHelper::_('select.genericlist', SelectOptions::getNotFinshed(), 'notfinished','class="form-select middle2" title="'.Text::_('JSHOP_NOT_FINISHED').'" default-value="'.$jshopConfig->order_notfinished_default.'"','id','name', $notfinished);
+        $lists['status_orders'] = SelectOptions::getOrderStatus(0, 0, 1, array_column($rows, 'order_status'));
+        $lists['changestatus'] = HTMLHelper::_('select.genericlist', SelectOptions::getOrderStatus(1, 0, 0, $status_id) ,'status_id','class="form-select middle2"','status_id','name', $status_id);
+        $lists['notfinished'] = HTMLHelper::_('select.genericlist', SelectOptions::getNotFinshed($jshopConfig->soft_delete), 'notfinished','class="form-select middle2" title="'.Text::_('JSHOP_NOT_FINISHED').'" default-value="'.$jshopConfig->order_notfinished_default.'"','id','name', $notfinished);
         $lists['payments'] = HTMLHelper::_('select.genericlist', SelectOptions::getPayments('- '.Text::_('JSHOP_PAYMENTS').'-'), 'payment_id','class="form-select middle2"','payment_id','name', $payment_id);
         $lists['shippings'] = HTMLHelper::_('select.genericlist', SelectOptions::getShippings('- '.Text::_('JSHOP_SHIPPINGS').'-'), 'shipping_id','class="form-select middle2"','shipping_id','name', $shipping_id);
 
@@ -133,6 +138,7 @@ class OrdersController extends BaseadminController{
 		
 		$view=$this->getView("orders", 'html');
         $view->setLayout("list");
+        $view->trash_view = ($publish == 3);
         $view->set('rows', $rows); 
         $view->set('lists', $lists); 
         $view->set('pageNav', $pageNav); 
@@ -191,8 +197,15 @@ class OrdersController extends BaseadminController{
             }
         }
 
-        $lists['status'] = SelectOptions::getOrderStatus();
-        
+        $lists['status'] = SelectOptions::getOrderStatus(0, 0, 1, $order->order_status);
+
+        $order_lang_name = $order->lang;
+        foreach(SelectOptions::getLanguages() as $language){
+            if ($language->language == $order->lang){
+                $order_lang_name = $language->name;
+            }
+        }
+
         $tmp_fields = $jshopConfig->getListFieldsRegister();
         $config_fields = $tmp_fields["address"];
         $count_filed_delivery = $jshopConfig->getEnableDeliveryFiledRegistration('address');
@@ -227,6 +240,7 @@ class OrdersController extends BaseadminController{
         $view->set('order_items', $order_items); 
         $view->set('lists', $lists); 
         $view->set('print', $print);
+        $view->set('order_lang_name', $order_lang_name);
         $view->set('config_fields', $config_fields);
         $view->set('count_filed_delivery', $count_filed_delivery);
         $view->set('display_info_only_product', $display_info_only_product);
@@ -236,6 +250,7 @@ class OrdersController extends BaseadminController{
         $view->_tmp_ext_shipping_package = '';
         $view->tmp_html_start = "";
         $view->tmp_html_info = "";
+        $view->tmp_html_order_pdf = "";
         $view->tmp_html_table_history_field = "";
         $view->tmp_fields = "";
         $view->tmp_d_fields = "";
@@ -318,7 +333,15 @@ class OrdersController extends BaseadminController{
 		Session::checkToken() or die('Invalid Token');
         $client_id = $this->input->getInt('client_id', 0);
         $cid = (array)$this->input->getVar("cid");
-        JSFactory::getModel("orders")->deleteList($cid);
+        $this->removeItems($cid);
+        $this->setRedirect("index.php?option=com_jshopping&controller=orders&client_id=".$client_id);
+    }
+
+    function restore(){
+		Session::checkToken() or die('Invalid Token');
+        $client_id = $this->input->getInt('client_id', 0);
+        $cid = (array)$this->input->getVar("cid");
+        JSFactory::getModel("orders")->restoreList($cid);
         $this->setRedirect("index.php?option=com_jshopping&controller=orders&client_id=".$client_id);
     }
     
@@ -366,16 +389,16 @@ class OrdersController extends BaseadminController{
         }
 
         $_currency = JSFactory::getModel("Currencies");
-        $currency_list = $_currency->getAllCurrencies();
+        $currency_list = $_currency->getListItems([], [], [], ['publish' => 1]);
         $order_currency = 0;
         foreach($currency_list as $k=>$v){
             if ($v->currency_code_iso==$order->currency_code_iso) $order_currency = $v->currency_id;
         }
         $select_currency = HTMLHelper::_('select.genericlist', $currency_list, 'currency_id','class = "inputbox form-select"','currency_id','currency_code', $order_currency);
         $display_price_select = HTMLHelper::_('select.genericlist', SelectOptions::getPriceType(), 'display_price', 'class="form-select" onchange="jshopAdmin.updateOrderTotalValue();"', 'id', 'name', $order->display_price);
-        $shippings_select = HTMLHelper::_('select.genericlist', SelectOptions::getShippings(), 'shipping_method_id', 'class="form-select" onchange="jshopAdmin.order_shipping_calculate()"', 'shipping_id', 'name', $order->shipping_method_id);
-        $payments_select = HTMLHelper::_('select.genericlist', SelectOptions::getPayments(), 'payment_method_id', 'class="form-select" onchange="jshopAdmin.order_payment_calculate()"', 'payment_id', 'name', $order->payment_method_id);
-        $delivery_time_select = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes('- - -'), 'order_delivery_times_id','class = "form-select"', 'id', 'name', $order->delivery_times_id);
+        $shippings_select = HTMLHelper::_('select.genericlist', SelectOptions::getShippings(1, $order->shipping_method_id), 'shipping_method_id', 'class="form-select" onchange="jshopAdmin.order_shipping_calculate()"', 'shipping_id', 'name', $order->shipping_method_id);
+        $payments_select = HTMLHelper::_('select.genericlist', SelectOptions::getPayments(1, $order->payment_method_id), 'payment_method_id', 'class="form-select" onchange="jshopAdmin.order_payment_calculate()"', 'payment_id', 'name', $order->payment_method_id);
+        $delivery_time_select = HTMLHelper::_('select.genericlist', SelectOptions::getDeliveryTimes('- - -', 0, 1, $order->delivery_times_id), 'order_delivery_times_id','class = "form-select"', 'id', 'name', $order->delivery_times_id);
         $users_list_select = HTMLHelper::_('select.genericlist', SelectOptions::getUsers(0, 1), 'user_id', 'class="form-select" onchange="jshopAdmin.updateBillingShippingForUser(this.value);"', 'user_id', 'name', $order->user_id);        
 
 		$shippings_form = JSFactory::getModel("shippings")->getListForms([], $order);
@@ -466,7 +489,20 @@ class OrdersController extends BaseadminController{
         }
         $this->setRedirect($backurl, Text::_('JSHOP_MAIL_HAS_BEEN_SENT'));
     }
-    
+
+    function regeneratepdf(){
+        Session::checkToken('get') or die('Invalid Token');
+        $order_id = $this->input->getInt("order_id");
+        $res = JSFactory::getModel("orders")->regeneratePdf($order_id);
+        JSFactory::loadAdminLanguageFile();
+        $backurl = "index.php?option=com_jshopping&controller=orders&task=show&order_id=".$order_id;
+        if ($res){
+            $this->setRedirect($backurl, Text::_('JSHOP_PDF_UPDATED'));
+        }else{
+            $this->setRedirect($backurl, Text::_('JSHOP_ERROR_PDF_UPDATE'), 'error');
+        }
+    }
+
     function transactions(){
         $order_id = $this->input->getInt("order_id");
         $jshopConfig = JSFactory::getConfig();
@@ -475,8 +511,8 @@ class OrdersController extends BaseadminController{
         $order = JSFactory::getTable('order');
         $order->load($order_id);
         $rows = $order->getListTransactions();
-        
-        $_list_order_status = $orders->getAllOrderStatus();
+
+        $_list_order_status = JSFactory::getModel('orderstatus')->getListItems(['with_trash' => 1]);
         $list_order_status = array();
         foreach($_list_order_status as $v){
             $list_order_status[$v->status_id] = $v->name;

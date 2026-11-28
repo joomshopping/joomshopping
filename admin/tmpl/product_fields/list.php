@@ -5,7 +5,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -73,7 +73,7 @@ if ($saveOrder){
             <?php echo HTMLHelper::_('grid.sort', $this->filter_order!='F.ordering' ? '#' : '', 'F.ordering', $this->filter_order_Dir, $this->filter_order); ?>
         </th>
         <th width="20">
-          <input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
+          <input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
         </th>
         <th width="200" align="left">
           <?php echo HTMLHelper::_('grid.sort', Text::_('JSHOP_TITLE'), 'name', $this->filter_order_Dir, $this->filter_order); ?>
@@ -153,11 +153,15 @@ if ($saveOrder){
         </td>
 	    <?php if ($this->config->shop_mode == 1){?>
             <td class="center">
-			    <?php echo $row->count_products?>
+                <?php if ($row->count_products && $row->type != 1){?>
+                <a href="index.php?option=com_jshopping&controller=products&category_id=0&limitstart=0&extra_field_id=<?php print $row->id?>"><?php echo $row->count_products?></a>
+                <?php }else{?>
+                <?php echo $row->count_products?>
+                <?php }?>
             </td>
 	    <?php }?>
         <td class="center">
-            <?php echo HTMLHelper::_('jgrid.published', $row->publish, $i);?>
+            <?php echo HTMLHelper::_('jgrid.published', $row->publish == -1 ? -2 : $row->publish, $i);?>
         </td>
         <td class="center">
             <a class="btn btn-micro btn-nopad"  href='index.php?option=com_jshopping&controller=productfields&task=edit&id=<?php print $row->id;?>'>

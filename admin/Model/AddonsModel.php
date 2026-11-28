@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -22,12 +22,17 @@ class AddonsModel extends BaseadminModel{
 
     protected $nameTable = 'addon';
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []) {
-		return $this->getList($params['details'] ?? 0, $filters, $params['domain'] ?? '', $params['back'] ?? '');
-	}
-
-    public function getList($details = 0, $filter = [], $domain = '', $back = ''){
-        $db = Factory::getDBO();
+    /**
+     * $filters: text_search, publish
+     * $params: details (1 - load catalog / file info), domain, back (for the update urls)
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $details = $params['details'] ?? 0;
+        $filter = $filters;
+        $domain = $params['domain'] ?? '';
+        $back = $params['back'] ?? '';
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $jshopConfig = JSFactory::getConfig();
         $where = '';
         if (isset($filter['text_search'])) {
@@ -38,7 +43,7 @@ class AddonsModel extends BaseadminModel{
             $where .= ' AND publish='.$db->q($filter['publish']);
         }
         $query = "SELECT * FROM `#__jshopping_addons` WHERE 1 ".$where;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         $rows = $db->loadObjectList();
         
@@ -80,7 +85,14 @@ class AddonsModel extends BaseadminModel{
         }
         return $rows;
     }
-    
+
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getList($details = 0, $filter = [], $domain = '', $back = ''){
+        return $this->getListItems((array)$filter, [], [], ['details' => $details, 'domain' => $domain, 'back' => $back]);
+    }
+
     public function save(array $post){
         $row = JSFactory::getTable('addon');
         $params = $post['params'] ?? [];
@@ -144,7 +156,7 @@ class AddonsModel extends BaseadminModel{
         $adModel = JSFactory::getModel('Addondependencies');
         $row = JSFactory::getTable('addon');
         $row->load($id);
-        $used = $adModel->getList(['alias' => $row->alias, 'required' => 1]);
+        $used = $adModel->getListItems(['alias' => $row->alias, 'required' => 1]);
         if (count($used)) {
             if ($msg){
                 JSError::raiseWarning("", $row->name." - ".Text::_('JSHOP_ADDON_NO_DELETED'));

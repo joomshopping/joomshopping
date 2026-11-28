@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.8.4 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,17 +17,16 @@ class CouponsModel extends BaseadminModel{
     
     protected $nameTable = 'coupon';
     protected $tableFieldPublish = 'coupon_publish';
+    protected $softDelete = ['table' => '#__jshopping_coupons', 'key' => 'coupon_id', 'field' => 'coupon_publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllCoupons($limit['limitstart'] ?? 0, $limit['limit'] ?? 0,$orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-
-	public function getCountItems(array $filters = [], array $params = []) {
-		return $this->getCountCoupons($filters);
-	}
-
-    function getAllCoupons($limitstart, $limit, $order = null, $orderDir = null, $filter = []) {
-        $db = Factory::getDBO(); 
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $limitstart = $limit['limitstart'] ?? 0;
+        $limit = $limit['limit'] ?? 0;
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $params);
+        $db = $this->getDatabase();
         $queryorder = 'ORDER BY C.used, C.coupon_id desc';
         if ($order && $orderDir){
             $queryorder = "ORDER BY ".$order." ".$orderDir;
@@ -39,6 +38,8 @@ class CouponsModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $where .= ' AND coupon_publish='.$db->q($filter['publish']);
+        } else {
+            $where .= ' AND coupon_publish>=0';
         }
         if (isset($filter['used'])) {
             if ($filter['used']) {
@@ -50,8 +51,8 @@ class CouponsModel extends BaseadminModel{
         $query = "SELECT C.*, U.f_name, U.l_name  FROM `#__jshopping_coupons` as C "
                 . "left join #__jshopping_users as U on C.for_user_id=U.user_id "
                 ."WHERE 1 ".$where
-                .$queryorder;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+                ." ".$queryorder;
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllCoupons'));
         $db->setQuery($query, $limitstart, $limit);
         $list = $db->loadObjectList();
         $date = date('Y-m-d');
@@ -63,9 +64,11 @@ class CouponsModel extends BaseadminModel{
         }
         return $list;
     }
-    
-    function getCountCoupons($filter = []){
-        $db = Factory::getDBO();
+
+    public function getCountItems(array $filters = [], array $params = []){
+        $filter = $filters;
+        unset($filters, $params);
+        $db = $this->getDatabase();
         $where = "";
         if (isset($filter['text_search'])) {
             $search = $db->escape($filter['text_search']);
@@ -73,6 +76,8 @@ class CouponsModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $where .= ' AND coupon_publish='.$db->q($filter['publish']);
+        } else {
+            $where .= ' AND coupon_publish>=0';
         }
         if (isset($filter['used'])) {
             if ($filter['used']) {
@@ -84,9 +89,23 @@ class CouponsModel extends BaseadminModel{
         $query = "SELECT count(C.coupon_id) FROM `#__jshopping_coupons` as C "
                 . "left join #__jshopping_users as U on C.for_user_id=U.user_id "
                 . "WHERE 1 ".$where;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getCountCoupons'));
         $db->setQuery($query);
-        return $db->loadResult();   
+        return $db->loadResult();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllCoupons($limitstart, $limit, $order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir], ['limitstart' => $limitstart, 'limit' => $limit]);
+    }
+
+    /**
+     * @deprecated use getCountItems()
+     */
+    function getCountCoupons($filter = []){
+        return $this->getCountItems($filter);
     }
     
     public function getPrepareDataSave($input){
@@ -130,7 +149,7 @@ class CouponsModel extends BaseadminModel{
     }
     
     public function deleteList(array $cid, $msg = 1){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveCoupon', array(&$cid));
         foreach($cid as $id){

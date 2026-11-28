@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 18.10.2026
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -23,7 +23,7 @@ class PaymentMethodTable extends MultilangTable{
     }
 
 	function loadFromClass($class, $use_scriptname = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
 		$field = 'payment_class';
 		if ($use_scriptname) {
 			$field = 'scriptname';
@@ -36,13 +36,15 @@ class PaymentMethodTable extends MultilangTable{
 	}
 
     function getAllPaymentMethods($publish = 1, $shipping_id = 0){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $JshopConfig = JSFactory::getConfig();
         $user = Factory::getUser();        
         $groups = implode(',', $user->getAuthorisedViewLevels());
         $query_where = 'WHERE `access` IN ('.$groups.')';
         if ($publish) {
             $query_where .= " AND payment_publish=1 ";
+        }else{
+            $query_where .= " AND payment_publish>=0 ";
         }
         $lang = JSFactory::getLang();
         $query = "SELECT payment_id, `".$lang->get("name")."` as name, `".$lang->get("description")."` as description , payment_code, payment_class, scriptname, payment_publish, payment_ordering, payment_params, payment_type, price, price_type, tax_id, image FROM `#__jshopping_payment_method` $query_where ORDER BY payment_ordering";
@@ -70,7 +72,7 @@ class PaymentMethodTable extends MultilangTable{
     * get id payment for payment_class
     */
     function getId(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT payment_id FROM `#__jshopping_payment_method` WHERE payment_class = '".$db->escape($this->class)."'";
         extract(Helper::Js_add_trigger(get_defined_vars(), "query"));
         $db->setQuery($query);
@@ -164,7 +166,7 @@ class PaymentMethodTable extends MultilangTable{
     * get config payment for classname
     */
     function getConfigsForClassName($classname) {
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase(); 
         $query = "SELECT payment_params FROM `#__jshopping_payment_method` WHERE payment_class = '".$db->escape($classname)."'";
         extract(Helper::Js_add_trigger(get_defined_vars(), "query"));
         $db->setQuery($query);

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 10.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Site\Lib;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Filesystem\Folder;
 use Joomla\Component\Jshopping\Site\Helper\Error as JSError;
 use Joomla\CMS\Table\Table;
@@ -47,7 +48,7 @@ class JSFactory{
     static $usershop;
         if (!isset($usershop)){
             $user = Factory::getUser(self::$load_user_id);
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $usershop = new \Joomla\Component\Jshopping\Site\Table\UsershopTable($db);
             if ($user->id){
                 if (!$usershop->isUserInShop($user->id)){
@@ -187,6 +188,21 @@ class JSFactory{
         return Factory::getLanguage()->load('com_jshopping', JPATH_ROOT.'/administrator/components/com_jshopping', $langtag, $reload);
     }
 
+    // help texts of the admin (popups), en-GB is loaded first as a fallback for missing keys
+    public static function loadAdminHelpLanguageFile(){
+        static $load;
+        if (!isset($load)){
+            $lang = Factory::getLanguage();
+            $path = JPATH_ROOT.'/administrator/components/com_jshopping';
+            $lang->load('com_jshopping_help', $path, 'en-GB');
+            if ($lang->getTag() != 'en-GB'){
+                $lang->load('com_jshopping_help', $path);
+            }
+            $load = 1;
+            Factory::getApplication()->triggerEvent('onAfterLoadAdminHelpLanguageFile', array(&$lang));
+        }
+    }
+
     public static function loadExtAdminLanguageFile($extname, $langtag = "", $reload = true){
         $lang = Factory::getLanguage();
         if ($langtag==""){
@@ -238,7 +254,7 @@ class JSFactory{
 			$alias = array();
 		}
         if (!isset($alias[$langtag])){
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $lang = new Multilangfield();
             $lang->setLang($langtag);
             $dbquery = "select category_id as id, `".$lang->get('alias')."` as alias from #__jshopping_categories where `".$lang->get('alias')."`!=''";
@@ -262,7 +278,7 @@ class JSFactory{
 			$alias = array();
 		}
         if (!isset($alias[$langtag])){
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $lang = new Multilangfield();
             $lang->setLang($langtag);
             $dbquery = "select manufacturer_id as id, `".$lang->get('alias')."` as alias from #__jshopping_manufacturers where `".$lang->get('alias')."`!=''";
@@ -286,7 +302,7 @@ class JSFactory{
 			$alias = array();
 		}
         if (!isset($alias[$langtag])){
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $lang = new Multilangfield();
             $lang->setLang($langtag);
             $dbquery = "select product_id as id, `".$lang->get('alias')."` as alias from #__jshopping_products where `".$lang->get('alias')."`!=''";
@@ -418,7 +434,7 @@ class JSFactory{
     public static function getAllManufacturer(){
     static $rows;
         if (!isset($rows)){
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $lang = JSFactory::getLang();
             $dispatcher = Factory::getApplication();
             $adv_result = "manufacturer_id as id, `".$lang->get('name')."` as name, manufacturer_logo, manufacturer_url";
@@ -447,7 +463,7 @@ class JSFactory{
     public static function getAllVendor(){
     static $rows;
         if (!isset($rows)){
-            $db = Factory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $query = "select id, shop_name, l_name, f_name from #__jshopping_vendors";
             $db->setQuery($query);
             $_rows = $db->loadObjectList();
@@ -462,38 +478,40 @@ class JSFactory{
     return $rows;
     }
 
-    public static function getAllDeliveryTime(){
-    static $rows;
-        if (!isset($rows)){
-            $db = Factory::getDBO();
+    // $with_trash = 1 - also the trashed delivery times (orders already placed), otherwise products / cart / checkout don't use them
+    public static function getAllDeliveryTime($with_trash = 0){
+    static $list;
+        $with_trash = $with_trash ? 1 : 0;
+        if (!isset($list[$with_trash])){
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $lang = JSFactory::getLang();
-            $query = "select id, `".$lang->get('name')."` as name from #__jshopping_delivery_times";
+            $query = "select id, `".$lang->get('name')."` as name from #__jshopping_delivery_times".($with_trash ? "" : " where publish>=0");
             $db->setQuery($query);
             $_rows = $db->loadObjectList();
             $rows = array();
             foreach($_rows as $row){
                 $rows[$row->id] = $row->name;
             }
-            unset($_rows);
+            $list[$with_trash] = $rows;
         }
-    return $rows;
+    return $list[$with_trash];
     }
 
-    public static function getAllDeliveryTimeDays(){
-    static $rows;
-        if (!isset($rows)){
-            $db = Factory::getDBO();
-            $lang = JSFactory::getLang();
-            $query = "select id, days from #__jshopping_delivery_times";
+    public static function getAllDeliveryTimeDays($with_trash = 0){
+    static $list;
+        $with_trash = $with_trash ? 1 : 0;
+        if (!isset($list[$with_trash])){
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
+            $query = "select id, days from #__jshopping_delivery_times".($with_trash ? "" : " where publish>=0");
             $db->setQuery($query);
             $_rows = $db->loadObjectList();
             $rows = array();
             foreach($_rows as $row){
                 $rows[$row->id] = $row->days;
             }
-            unset($_rows);
+            $list[$with_trash] = $rows;
         }
-    return $rows;
+    return $list[$with_trash];
     }
 
     public static function getAllProductExtraField($publish = null){

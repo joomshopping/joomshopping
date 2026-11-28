@@ -31,7 +31,7 @@ class ConfigdisplaypriceTable extends ShopbaseTable{
     }
     
     function getList(){
-        $db = Factory::getDBO();        
+        $db = $this->getDatabase();        
         $query = "SELECT * FROM `#__jshopping_config_display_prices`";
         $db->setQuery($query);
         $list = $db->loadObJectList();

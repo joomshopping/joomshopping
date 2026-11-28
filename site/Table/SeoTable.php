@@ -19,7 +19,7 @@ class SeoTable extends ShopbaseTable{
     
     function loadData($alias){
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT id, alias, `".$lang->get('title')."` as title, `".$lang->get('keyword')."` as keyword, `".$lang->get('description')."` as description FROM `#__jshopping_config_seo` where alias='".$db->escape($alias)."'";
         $db->setQuery($query);
 		$data = $db->loadObJect();

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.8.4 15.11.2025
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,13 +17,25 @@ class ReviewsModel extends BaseadminModel{
     
     protected $nameTable = 'review';
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllReviews($filters['category_id'] ?? null, $filters['product_id'] ?? null,$limit['limitstart'] ?? null, $limit['limit'] ?? null, $filters['text_search'] ?? null, $params['result'] ?? 'list', $filters['vendor_id'] ?? 0, $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $filters);
-	}
-
-    function getAllReviews($category_id = null, $product_id = null, $limitstart = null, $limit = null, $text_search = null, $result = "list", $vendor_id = 0, $order = null, $orderDir = null, $filter = []) {
+    /**
+     * $filters: category_id, product_id, text_search, vendor_id, publish
+     * $params: result ('list' (default) or 'count'),
+     *   category_id, product_id, text_search, vendor_id - replace the same keys of $filters
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $category_id = array_key_exists('category_id', $params) ? $params['category_id'] : ($filters['category_id'] ?? null);
+        $product_id = array_key_exists('product_id', $params) ? $params['product_id'] : ($filters['product_id'] ?? null);
+        $limitstart = $limit['limitstart'] ?? null;
+        $limit = $limit['limit'] ?? null;
+        $text_search = array_key_exists('text_search', $params) ? $params['text_search'] : ($filters['text_search'] ?? null);
+        $result = $params['result'] ?? 'list';
+        $vendor_id = array_key_exists('vendor_id', $params) ? $params['vendor_id'] : ($filters['vendor_id'] ?? 0);
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $params);
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = "";
         if ($product_id) $where .= " AND pr_rew.product_id='".$db->escape($product_id)."' ";
         if ($vendor_id) $where .= " AND pr.vendor_id='".$db->escape($vendor_id)."' ";
@@ -53,7 +65,7 @@ class ReviewsModel extends BaseadminModel{
             LEFT JOIN #__jshopping_products  as pr USING (product_id)
             WHERE 1 ".$where." ORDER BY ". $ordering ." ". $limit;
         }
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllReviews'));
         $db->setQuery($query);
         if ($result=="list"){
             return $db->loadObjectList();
@@ -63,8 +75,27 @@ class ReviewsModel extends BaseadminModel{
         }
     }
 
+    public function getCountItems(array $filters = [], array $params = []){
+        $params['result'] = 'count';
+        return $this->getListItems($filters, [], [], $params);
+    }
+
+    /**
+     * @deprecated use getListItems() / getCountItems()
+     */
+    function getAllReviews($category_id = null, $product_id = null, $limitstart = null, $limit = null, $text_search = null, $result = "list", $vendor_id = 0, $order = null, $orderDir = null, $filter = []){
+        $params = [
+            'category_id' => $category_id,
+            'product_id' => $product_id,
+            'text_search' => $text_search,
+            'result' => $result,
+            'vendor_id' => $vendor_id,
+        ];
+        return $this->getListItems((array)$filter, ['order' => $order, 'dir' => $orderDir], ['limitstart' => $limitstart, 'limit' => $limit], $params);
+    }
+
     function getReview($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "select pr_rew.*, pr.`".$lang->get('name')."` as name from #__jshopping_products_reviews as pr_rew LEFT JOIN #__jshopping_products  as pr USING (product_id)  where pr_rew.review_id = ".intval($id);
         $db->setQuery($query);
@@ -72,7 +103,7 @@ class ReviewsModel extends BaseadminModel{
     }
 
     function getProdNameById($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "select pr.`".$lang->get('name')."` as name from #__jshopping_products  as pr where pr.product_id =".intval($id);
         $db->setQuery($query);
@@ -80,7 +111,7 @@ class ReviewsModel extends BaseadminModel{
     }
 
     function deleteReview($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "delete from #__jshopping_products_reviews where review_id =".intval($id);
         $db->setQuery($query);
         return $db->execute();
@@ -137,7 +168,7 @@ class ReviewsModel extends BaseadminModel{
     }
     
     public function publish(array $cid, $flag){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforePublishReview', array(&$cid, &$flag));
         foreach($cid as $value){

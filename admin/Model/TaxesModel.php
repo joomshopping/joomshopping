@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.0 13.03.2025
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -16,25 +16,50 @@ use Joomla\CMS\Language\Text;
 class TaxesModel extends BaseadminModel{
     
     protected $nameTable = 'tax';
+    protected $softDelete = ['table' => '#__jshopping_taxes', 'key' => 'tax_id', 'field' => 'publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getAllTaxes($orderBy['order'] ?? null, $orderBy['dir'] ?? null);
-	}
-
-    function getAllTaxes($order = null, $orderDir = null) {
-        $db = Factory::getDBO();
+    /**
+    * @param array $filters publish (exact value, without it the trash is excluded),
+    *   with_trash (1 - include the trash), current (id or ids, always included)
+    */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit, $params);
+        $db = $this->getDatabase();
         $ordering = 'tax_name';
         if ($order && $orderDir){
             $ordering = $order." ".$orderDir;
         }
-        $query = "SELECT * FROM `#__jshopping_taxes` ORDER BY ".$ordering;
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        $where = '';
+        if (isset($filter['publish'])) {
+            $where = "`publish` = ".(int)$filter['publish'];
+        } elseif (empty($filter['with_trash'])) {
+            $where = "`publish` >= 0";
+        }
+        $current = array_filter(array_map('intval', (array)($filter['current'] ?? [])));
+        if ($where && count($current)) {
+            $where = "(".$where." OR `tax_id` IN (".implode(',', $current)."))";
+        }
+        if ($where) {
+            $where = " WHERE ".$where;
+        }
+        $query = "SELECT * FROM `#__jshopping_taxes`".$where." ORDER BY ".$ordering;
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllTaxes'));
         $db->setQuery($query);
         return $db->loadObjectList();
     }
 
+    /**
+     * @deprecated use getListItems()
+     */
+    function getAllTaxes($order = null, $orderDir = null, $filter = []){
+        return $this->getListItems($filter, ['order' => $order, 'dir' => $orderDir]);
+    }
+
     function getExtTaxes($tax_id = 0, $order = null, $orderDir = null) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $where = "";
         if ($tax_id){
             $where = " where ET.tax_id=".(int)$tax_id;
@@ -50,7 +75,7 @@ class TaxesModel extends BaseadminModel{
     }
 
     function getValue($id){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "select tax_value from #__jshopping_taxes where tax_id=".(int)$id;
         extract(Helper::js_add_trigger(get_defined_vars(), "before"));
         $db->setQuery($query);
@@ -73,7 +98,7 @@ class TaxesModel extends BaseadminModel{
 
     function deleteList(array $cid, $msg = 1){
         $app = Factory::getApplication();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveTax', array(&$cid));
         foreach($cid as $value) {

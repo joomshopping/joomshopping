@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.2 18.04.2025
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -19,6 +19,8 @@ class BaseadminModel extends BaseDatabaseModel{
     protected $nameTable = '';
     protected $tableFieldPublish = 'publish';
     protected $tableFieldOrdering = 'ordering';
+    protected $softDelete = [];
+    protected $softDeleteRestorePublish = 0;
 
     /**
      * Prepares data for saving by retrieving it from the input object.
@@ -114,6 +116,64 @@ class BaseadminModel extends BaseDatabaseModel{
     }
     
     /**
+     * Soft delete (config soft_delete): the item is not deleted, it gets publish = -1 (trash).
+     * A model supports it when it sets $softDelete = ['table' => '#__table', 'key' => 'id_field', 'field' => 'publish_field'].
+     */
+    public function isSoftDelete(){
+        return !empty($this->softDelete) && JSFactory::getConfig()->soft_delete;
+    }
+
+    // ids from $cid that are already in the trash
+    public function getTrashedIds(array $cid){
+        $cid = array_filter(array_map('intval', $cid));
+        if (empty($this->softDelete) || !count($cid)){
+            return [];
+        }
+        $db = $this->getDatabase();
+        $sd = $this->softDelete;
+        $query = "SELECT ".$db->qn($sd['key'])." FROM ".$db->qn($sd['table'])." WHERE ".$db->qn($sd['field'])."=-1 AND ".$db->qn($sd['key'])." IN (".implode(',', $cid).")";
+        $db->setQuery($query);
+        return $db->loadColumn();
+    }
+
+    // moves the items to the trash (publish = -1), related data stays untouched
+    public function trashList(array $cid, $msg = 1){
+        $app = Factory::getApplication();
+        $obj = $this;
+        $app->triggerEvent('onBeforeTrashList', array(&$obj, &$cid));
+        $this->setSoftDeletePublish($cid, -1);
+        $app->triggerEvent('onAfterTrashList', array(&$obj, &$cid));
+        if ($msg && count($cid)){
+            $app->enqueueMessage(Text::plural('JSHOP_N_ITEMS_TRASHED', count($cid)), 'message');
+        }
+    }
+
+    // restores the items from the trash, they get publish = $softDeleteRestorePublish (unpublished)
+    public function restoreList(array $cid, $msg = 1){
+        $app = Factory::getApplication();
+        $obj = $this;
+        $cid = $this->getTrashedIds($cid);
+        $app->triggerEvent('onBeforeRestoreList', array(&$obj, &$cid));
+        $this->setSoftDeletePublish($cid, $this->softDeleteRestorePublish);
+        $app->triggerEvent('onAfterRestoreList', array(&$obj, &$cid));
+        if ($msg && count($cid)){
+            $app->enqueueMessage(Text::plural('JSHOP_N_ITEMS_RESTORED', count($cid)), 'message');
+        }
+    }
+
+    protected function setSoftDeletePublish(array $cid, $value){
+        $cid = array_filter(array_map('intval', $cid));
+        if (empty($this->softDelete) || !count($cid)){
+            return;
+        }
+        $db = $this->getDatabase();
+        $sd = $this->softDelete;
+        $query = "UPDATE ".$db->qn($sd['table'])." SET ".$db->qn($sd['field'])."=".(int)$value." WHERE ".$db->qn($sd['key'])." IN (".implode(',', $cid).")";
+        $db->setQuery($query);
+        $db->execute();
+    }
+
+    /**
      * Changes the ordering of an item.
      * 
      * @param int $id The ID of the item to move.
@@ -190,7 +250,7 @@ class BaseadminModel extends BaseDatabaseModel{
         } else {
             throw new \Exception('Error get table for '.static::class);
         }
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select($fields);
         $query->from($db->qn($tablename));
@@ -214,7 +274,7 @@ class BaseadminModel extends BaseDatabaseModel{
         } else {
             throw new \Exception('Error get Table for '.static::class);
         }
-        $db = Factory::getDbo();
+        $db = $this->getDatabase();
         $query = $db->getQuery(true);
         $query->select('count(*)');
         $query->from($db->qn($tablename));

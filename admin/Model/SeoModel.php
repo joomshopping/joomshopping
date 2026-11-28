@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -14,17 +14,21 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 class SeoModel extends BaseadminModel{
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getList();
-	}
-
-    public function getList(){
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        unset($filters, $orderBy, $limit, $params);
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();         
+        $db = $this->getDatabase();
         $query = "SELECT id, alias, `".$lang->get('title')."` as title, `".$lang->get('keyword')."` as keyword, `".$lang->get('description')."` as description FROM `#__jshopping_config_seo` ORDER BY ordering";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getList(){
+        return $this->getListItems();
     }
     
     public function save(array $post){

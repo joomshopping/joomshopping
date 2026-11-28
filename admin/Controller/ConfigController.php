@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Administrator\Controller;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Session\Session;
@@ -109,14 +110,15 @@ class ConfigController extends BaseadminController{
         
         if ($jshopConfig->admin_show_product_extra_field){
             $_productfields = JSFactory::getModel("productfields");
-            $rows = $_productfields->getList();
+            // also trashed fields: their settings are kept when the config is saved
+            $rows = $_productfields->getListItems(['with_trash' => 1]);
             $lists['product_list_display_extra_fields'] = HTMLHelper::_('select.genericlist', $rows, "product_list_display_extra_fields[]", ' class = "form-select" size="10" multiple = "multiple" ', 'id','name', $jshopConfig->getProductListDisplayExtraFields() );
             $lists['filter_display_extra_fields'] = HTMLHelper::_('select.genericlist', $rows, "filter_display_extra_fields[]", ' class = "form-select" size="10" multiple = "multiple" ', 'id','name', $jshopConfig->getFilterDisplayExtraFields() );
             $lists['product_hide_extra_fields'] = HTMLHelper::_('select.genericlist', $rows, "product_hide_extra_fields[]", ' class = "form-select" size="10" multiple = "multiple" ', 'id','name', $jshopConfig->getProductHideExtraFields() );
             $lists['cart_display_extra_fields'] = HTMLHelper::_('select.genericlist', $rows, "cart_display_extra_fields[]", ' class = "form-select" size="10" multiple = "multiple" ', 'id','name', $jshopConfig->getCartDisplayExtraFields() );
         }
 
-        $lists['units'] = HTMLHelper::_('select.genericlist', SelectOptions::getUnits(), "main_unit_weight", 'class = "form-select"', 'id','name', $jshopConfig->main_unit_weight);        
+        $lists['units'] = HTMLHelper::_('select.genericlist', SelectOptions::getUnits(0, 0, 1, $jshopConfig->main_unit_weight), "main_unit_weight", 'class = "form-select"', 'id','name', $jshopConfig->main_unit_weight);        
             
         $view = $this->getView("config", 'html');
         $view->setLayout("categoryproduct");
@@ -132,9 +134,9 @@ class ConfigController extends BaseadminController{
     function checkout(){
         $jshopConfig = JSFactory::getConfig();
 
-        $lists['status'] = HTMLHelper::_('select.genericlist', SelectOptions::getOrderStatus(), 'default_status_order', 'class = "inputbox form-select"', 'status_id', 'name', $jshopConfig->default_status_order);
+        $lists['status'] = HTMLHelper::_('select.genericlist', SelectOptions::getOrderStatus(0, 0, 1, $jshopConfig->default_status_order), 'default_status_order', 'class = "inputbox form-select"', 'status_id', 'name', $jshopConfig->default_status_order);
         $currency_code = Helper::getMainCurrencyCode();        
-        $lists['default_country'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(3), 'default_country','class = "inputbox form-select"','country_id','name', $jshopConfig->default_country);
+        $lists['default_country'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(3, $jshopConfig->default_country), 'default_country','class = "inputbox form-select"','country_id','name', $jshopConfig->default_country);
         
         $vendor_order_message_type = array();
         $vendor_order_message_type[] = HTMLHelper::_('select.option', 0, Text::_('JSHOP_NOT_SEND_MESSAGE'), 'id', 'name' );
@@ -258,7 +260,7 @@ class ConfigController extends BaseadminController{
     function storeinfo(){
         $vendor = JSFactory::getTable('vendor');
         $vendor->loadMain();
-		$lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(3), 'country', 'class = "inputbox form-select"', 'country_id', 'name', $vendor->country);
+		$lists['countries'] = HTMLHelper::_('select.genericlist', SelectOptions::getCountrys(3, $vendor->country), 'country', 'class = "inputbox form-select"', 'country_id', 'name', $vendor->country);
         
         OutputFilter::objectHTMLSafe($vendor, ENT_QUOTES);
 
@@ -289,7 +291,7 @@ class ConfigController extends BaseadminController{
         Session::checkToken() or die('Invalid Token');
 	    $jshopConfig = JSFactory::getConfig();
 		$tab = $this->input->getVar('tab');
-		$db = Factory::getDBO();
+		$db = Factory::getContainer()->get(DatabaseInterface::class);
         
         $dispatcher = Factory::getApplication();
 		$extconf = array('imageheader'=>'header.jpg', 'imagefooter'=>'footer.jpg');	
@@ -344,6 +346,10 @@ class ConfigController extends BaseadminController{
             $post['fields_register'] = serialize($post['field']);
         }
         
+        if ($tab == 10){
+            $post = $this->checkOtherConfigSelect($post);
+        }
+
         if ($tab != 4){
 		    $config = JSFactory::getTable('Config');
 		    $config->id = $jshopConfig->load_id;
@@ -420,7 +426,7 @@ class ConfigController extends BaseadminController{
     }
     
     function seo(){        
-        $rows = JSFactory::getModel("seo")->getList();
+        $rows = JSFactory::getModel("seo")->getListItems();
         
         $view = $this->getView("config", 'html');
         $view->setLayout("listseo");
@@ -441,7 +447,7 @@ class ConfigController extends BaseadminController{
         $seo->load($id);
         
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;        
         OutputFilter::objectHTMLSafe($seo, ENT_QUOTES);
         
@@ -471,7 +477,7 @@ class ConfigController extends BaseadminController{
     }
     
     function statictext(){
-        $rows = JSFactory::getModel("statictext")->getList();
+        $rows = JSFactory::getModel("statictext")->getListItems();
 
         $view = $this->getView("config", 'html');
         $view->setLayout("liststatictext");
@@ -493,7 +499,7 @@ class ConfigController extends BaseadminController{
         $statictext->load($id);
         
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
         
         OutputFilter::objectHTMLSafe( $statictext, ENT_QUOTES);
@@ -601,6 +607,7 @@ class ConfigController extends BaseadminController{
         $config = new \stdClass();
 		include($jshopConfig->path.'config/default_config.php');
         $other_config = array_values(array_diff($other_config, JSFactory::getTable('Config')->getServiceKeysDisabled()));
+        $other_config_select = $this->getOtherConfigSelect($other_config_select);
         $tax_rule_for = array();
         $tax_rule_for[] = HTMLHelper::_('select.option', 0, Text::_('JSHOP_FIRMA_CLIENT'), 'id', 'name' );
         $tax_rule_for[] = HTMLHelper::_('select.option', 1, Text::_('JSHOP_VAT_NUMBER'), 'id', 'name' );
@@ -611,6 +618,8 @@ class ConfigController extends BaseadminController{
         $view->set("other_config", $other_config);
         $view->set("other_config_checkbox", $other_config_checkbox);
         $view->set("other_config_select", $other_config_select);
+        $view->set("other_config_header", $other_config_header);
+        $view->set("other_config_array", JSFactory::getTable('Config')->getArrayKeys());
         $view->set("config", $jshopConfig);
         $view->set('etemplatevar', '');
 		$view->set("lists", $lists);
@@ -621,5 +630,57 @@ class ConfigController extends BaseadminController{
 		$dispatcher->triggerEvent('onBeforeEditConfigOtherConfig', array(&$view));
 		$view->display();
 	}
-    
+
+    // select lists of the "Other config" page, with lists from the DB
+    protected function getOtherConfigSelect($other_config_select){
+        $jshopConfig = JSFactory::getConfig();
+        $list_status = JSFactory::getModel('orderstatus')->getListItems(['with_trash' => 1]);
+        foreach(['payment_status_paid', 'payment_status_for_cancel_client', 'payment_status_enable_download_sale_file',
+            'payment_status_return_product_in_stock', 'payment_status_disable_cancel_client', 'payment_status_no_create_order',
+            'payment_status_no_send_mail_status'] as $k){
+            // published statuses + the current value
+            $current = array_map('intval', (array)($jshopConfig->$k ?? []));
+            $statuses = [];
+            foreach($list_status as $row){
+                if ($row->publish == 1 || in_array((int)$row->status_id, $current, true)){
+                    $statuses[$row->status_id] = $row->name;
+                }
+            }
+            $other_config_select[$k] = $statuses;
+        }
+        $units = [];
+        $default_unit = JSFactory::getConfig()->product_add_price_default_unit;
+        foreach(JSFactory::getAllUnits() as $row){
+            // published units + the current value
+            if ($row->publish == 1 || $row->id == $default_unit){
+                $units[$row->id] = $row->name;
+            }
+        }
+        $other_config_select['product_add_price_default_unit'] = $units;
+        Factory::getApplication()->triggerEvent('onAfterGetOtherConfigSelect', array(&$other_config_select));
+        return $other_config_select;
+    }
+
+    // a value of a select of the "Other config" page must be one of its options
+    protected function checkOtherConfigSelect($post){
+        $jshopConfig = JSFactory::getConfig();
+        $config = new \stdClass();
+        include($jshopConfig->path.'config/default_config.php');
+        $other_config_select = $this->getOtherConfigSelect($other_config_select);
+        foreach($other_config_select as $k => $options){
+            if (!isset($post[$k])){
+                continue;
+            }
+            $allowed = array_map('strval', array_keys($options));
+            if (is_array($post[$k])){
+                $post[$k] = array_values(array_filter($post[$k], function($v) use ($allowed){
+                    return in_array((string)$v, $allowed, true);
+                }));
+            }elseif (!in_array((string)$post[$k], $allowed, true)){
+                unset($post[$k]);
+            }
+        }
+        return $post;
+    }
+
 }

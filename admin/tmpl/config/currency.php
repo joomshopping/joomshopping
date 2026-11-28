@@ -5,7 +5,7 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -33,6 +33,7 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key" >
       <?php echo Text::_('JSHOP_MAIN_CURRENCY')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_MAINCURRENCY', Text::_('JSHOP_MAIN_CURRENCY'))?>
     </td>
     <td>
       <?php echo $lists['currencies'];?>
@@ -43,19 +44,19 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key" >
       <?php echo Text::_('JSHOP_DECIMAL_COUNT')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_DECIMAL_COUNT', Text::_('JSHOP_DECIMAL_COUNT'))?>
     </td>
     <td>
       <input type="text" name="decimal_count" class = "form-control" id="decimal_count" value ="<?php echo $jshopConfig->decimal_count?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_DECIMAL_COUNT_DESCRIPTION'));?>
     </td>
   </tr>
   <tr>
     <td class="key" >
       <?php echo Text::_('JSHOP_DECIMAL_SYMBOL')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_DECIMAL_SYMBOL', Text::_('JSHOP_DECIMAL_SYMBOL'))?>
     </td>
     <td>
       <input type="text" name="decimal_symbol" class = "form-control" id="decimal_symbol" value ="<?php echo $jshopConfig->decimal_symbol?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_DECIMAL_SYMBOL_DESCRIPTION'));?>
     </td>
     <td>
     </td>
@@ -63,10 +64,10 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key" >
       <?php echo Text::_('JSHOP_THOUSAND_SEPARATOR')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_THOUSAND_SEPARATOR', Text::_('JSHOP_THOUSAND_SEPARATOR'))?>
     </td>
     <td>
       <input type="text" name="thousand_separator" class = "form-control" id="thousand_separator" value ="<?php echo $jshopConfig->thousand_separator?>" />
-      <?php echo HelperAdmin::tooltip(Text::_('JSHOP_THOUSAND_SEPARATOR_DESCRIPTION'));?>
     </td>
     <td>
     </td>
@@ -74,9 +75,10 @@ HTMLHelper::_('bootstrap.tooltip');
   <tr>
     <td class="key" >
       <?php echo Text::_('JSHOP_CURRENCY_FORMAT')?>
+      <?php print HelperAdmin::helpPopup('JSHOP_HELP_CURRENCY_FORMAT', Text::_('JSHOP_CURRENCY_FORMAT'))?>
     </td>
     <td>
-      <?php echo $lists['format_currency']; echo " ".HelperAdmin::tooltip(Text::_('JSHOP_CURRENCY_FORMAT_DESCRIPTION')) ?>
+      <?php echo $lists['format_currency']; ?>
     </td>
     <td>
     </td>

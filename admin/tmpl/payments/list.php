@@ -5,7 +5,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -54,7 +54,7 @@ if ($saveOrder){
             <?php echo HTMLHelper::_('grid.sort', $this->filter_order!='payment_ordering' ? '#' : '', 'payment_ordering', $this->filter_order_Dir, $this->filter_order); ?>
         </th>
         <th width="20">
-          <input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
+          <input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
         </th>
         <th align="left">
           <?php echo HTMLHelper::_('grid.sort', Text::_('JSHOP_TITLE'), 'name', $this->filter_order_Dir, $this->filter_order); ?>
@@ -108,7 +108,7 @@ if ($saveOrder){
          <?php echo $row->scriptname;?>
        </td>
        <td class="center">
-         <?php echo HTMLHelper::_('jgrid.published', $row->payment_publish, $i);?>
+         <?php echo HTMLHelper::_('jgrid.published', $row->payment_publish == -1 ? -2 : $row->payment_publish, $i);?>
        </td>
        <td class="center">
             <a class="btn btn-micro btn-nopad" href='index.php?option=com_jshopping&controller=payments&task=edit&payment_id=<?php print $row->payment_id?>'>

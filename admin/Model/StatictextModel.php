@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -15,23 +15,28 @@ defined('_JEXEC') or die();
 
 class StatictextModel extends BaseadminModel{
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
-		return $this->getList($filters['use_for_return_policy'] ?? 0);
-	}
-    
-    function getList($use_for_return_policy = 0){
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $use_for_return_policy = $filters['use_for_return_policy'] ?? 0;
+        unset($filters, $orderBy, $limit, $params);
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO(); 
+        $db = $this->getDatabase();
         $where = $use_for_return_policy?' WHERE use_for_return_policy=1 ':'';
         $query = "SELECT id, alias, use_for_return_policy FROM `#__jshopping_config_statictext` ".$where." ORDER BY id";
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getList'));
         $db->setQuery($query);
         return $db->loadObjectList();
+    }
+
+    /**
+     * @deprecated use getListItems()
+     */
+    function getList($use_for_return_policy = 0){
+        return $this->getListItems(['use_for_return_policy' => $use_for_return_policy]);
     }
     
     public function getPrepareDataSave($input){
         $post = $input->post->getArray();
-        $languages = JSFactory::getModel("languages")->getAllLanguages(1);
+        $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
         foreach($languages as $lang){
             $post['text_'.$lang->language] = $input->get('text'.$lang->id, '', 'RAW');
         }
@@ -68,7 +73,7 @@ class StatictextModel extends BaseadminModel{
     }
     
     public function useReturnPolicy(array $cid, $flag){
-        $db = Factory::getDBO();        
+        $db = $this->getDatabase();        
         foreach($cid as $value){
             $query = "UPDATE `#__jshopping_config_statictext` SET `use_for_return_policy` = '" . $db->escape($flag) . "' "
                     . "WHERE `id` = '" . $db->escape($value) . "'";

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.1.3 14.01.2023
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,7 +17,7 @@ defined('_JEXEC') or die();
 class Selects{
 	
 	public static function getCountry($selected = null, $attribs = null, $name = 'country'){
-		$options = SelectOptions::getCountrys();
+		$options = SelectOptions::getCountrys(1, $selected);
 		if (is_null($attribs)){
 			$attribs = self::getDataultAttribs();
 		}

@@ -4,7 +4,7 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -31,6 +31,7 @@ $jshopConfig=$this->config;
 <tr>
     <td class="key" style="width:220px">
         <?php echo Text::_('JSHOP_EXTENDED_TAX_RULE_FOR')?>
+        <?php print HelperAdmin::helpPopup('JSHOP_HELP_EXT_TAX_RULE_FOR', Text::_('JSHOP_EXTENDED_TAX_RULE_FOR'))?>
     </td>
     <td>
         <?php print $lists['tax_rule_for'];?>
@@ -40,23 +41,37 @@ $jshopConfig=$this->config;
 <tr>
     <td class="key">
         <?php echo Text::_('JSHOP_SAVE_ALIAS_AUTOMATICAL')?>
+        <?php print HelperAdmin::helpPopup('JSHOP_HELP_CREATE_ALIAS_PRODUCT_CATEGORY_AUTO', Text::_('JSHOP_SAVE_ALIAS_AUTOMATICAL'))?>
     </td>
     <td>
         <input type="hidden" name="create_alias_product_category_auto" value="0">
-        <input type="checkbox" name="create_alias_product_category_auto" value="1" <?php if ($jshopConfig->create_alias_product_category_auto) echo 'checked="checked"';?> />
+        <div class="form-check form-switch">
+            <input role="switch" class="form-check-input" type="checkbox" name="create_alias_product_category_auto" value="1" <?php if ($jshopConfig->create_alias_product_category_auto) echo 'checked="checked"';?> />
+        </div>
     </td>
 </tr>
 
-<?php foreach($this->other_config as $k){    
+<?php
+$other_config_header = $this->other_config_header ?? [];
+$other_config_array = $this->other_config_array ?? [];
+foreach($this->other_config as $k){
 ?>
+<?php if (isset($other_config_header[$k])){?>
+<tr>
+    <td colspan="2"><h4 class="mt-3 mb-1"><?php print Text::_($other_config_header[$k])?></h4></td>
+</tr>
+<?php }?>
 <tr>
 	<td class="key">		
         <?php print Text::_("JSHOP_OC_".$k)?>
+        <?php $_help = HelperAdmin::helpPopup("JSHOP_HELP_".strtoupper($k), Text::_("JSHOP_OC_".$k)); print $_help?>
 	</td>
 	<td>
         <?php if (in_array($k, $this->other_config_checkbox)){?>
             <input type="hidden" name="<?php print $k?>" value="0">
-            <input type="checkbox" name="<?php print $k?>" value="1" <?php if ($jshopConfig->$k==1) print 'checked'?>>
+            <div class="form-check form-switch">
+                <input role="switch" class="form-check-input" type="checkbox" name="<?php print $k?>" value="1" <?php if ($jshopConfig->$k==1) print 'checked'?>>
+            </div>
         <?php }elseif (isset($this->other_config_select[$k])){?>
             <?php 
             $option = array();
@@ -67,13 +82,20 @@ $jshopConfig=$this->config;
                 }
                 $option[] = HTMLHelper::_('select.option', $k2, $option_name, 'id', 'name');
             }
-            print HTMLHelper::_('select.genericlist', $option, $k, 'class = "inputbox form-select"', 'id', 'name', $jshopConfig->$k);
+            if (in_array($k, $other_config_array)){
+                print '<input type="hidden" name="'.$k.'[]" value="">';
+                print HTMLHelper::_('select.genericlist', $option, $k.'[]', 'class = "inputbox form-select" multiple="multiple" size="'.min(count($option), 8).'"', 'id', 'name', (array)$jshopConfig->$k);
+            }else{
+                print HTMLHelper::_('select.genericlist', $option, $k, 'class = "inputbox form-select"', 'id', 'name', $jshopConfig->$k);
+            }
             ?>
+        <?php }elseif (in_array($k, $other_config_array)){?>
+            <input type="text" name="<?php print $k?>" class = "form-control" value="<?php print htmlspecialchars(implode(', ', (array)$jshopConfig->$k), ENT_QUOTES)?>">
         <?php }else{?>
-		    <input type="text" name="<?php print $k?>" class = "form-control" value="<?php echo $jshopConfig->$k?>">
+		    <input type="text" name="<?php print $k?>" class = "form-control" value="<?php print htmlspecialchars((string)$jshopConfig->$k, ENT_QUOTES)?>">
         <?php }?>
         
-		<?php if (Text::_("JSHOP_OC_".$k."_INFO")!="JSHOP_OC_".$k."_INFO") echo HelperAdmin::tooltip(Text::_("JSHOP_OC_".$k."_INFO"));?>
+		<?php if ($_help == '' && Text::_("JSHOP_OC_".$k."_INFO")!="JSHOP_OC_".$k."_INFO") echo HelperAdmin::tooltip(Text::_("JSHOP_OC_".$k."_INFO"));?>
 	</td>
 </tr>
 <?php } ?>

@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Factory;
 
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -43,7 +43,9 @@ function clear_product_commentar(){
                         <?php echo Text::_('JSHOP_PUBLISH');?>
                     </td>
                     <td>
-                        <input type="checkbox" name="publish" value="<?php echo $this->review->publish; ?>" <?php if ($this->review->publish){ echo 'checked="checked"'; } ?> />
+                        <div class="form-check form-switch">
+                            <input role="switch" class="form-check-input" type="checkbox" name="publish" value="<?php echo $this->review->publish; ?>" <?php if ($this->review->publish){ echo 'checked="checked"'; } ?> />
+                        </div>
                     </td>
                 </tr>
                 <?php if ($this->review->review_id){ ?>

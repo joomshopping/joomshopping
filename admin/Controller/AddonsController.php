@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -41,22 +41,55 @@ class AddonsController extends BaseadminController{
             $filter['publish'] = $ifilter['publish'] % 2;
         }
 
+        $show_extensions = JSFactory::getConfig()->addons_show_joomla_extensions;
+        $extension = $ifilter['extension'] ?? '';
+        if (!in_array($extension, ['addons', 'modules', 'plugins']) || !$show_extensions) {
+            $extension = '';
+        }
+
         $addons = JSFactory::getModel("addons");
         $back = "index.php?option=com_jshopping&controller=addons";
         $domain = Helper::getClearHost();
-        $rows = $addons->getList(1, $filter, $domain, $back);
+        $rows = [];
+        $modules = [];
+        $plugins = [];
+        if ($extension == '' || $extension == 'addons') {
+            $rows = $addons->getListItems($filter, [], [], ['details' => 1, 'domain' => $domain, 'back' => $back]);
+        }
+        if ($show_extensions) {
+            $extensions = JSFactory::getModel("addonsextensions");
+            if ($extension == '' || $extension == 'modules') {
+                $modules = $extensions->getListItems($filter, [], [], ['type' => 'module', 'domain' => $domain, 'back' => $back]);
+            }
+            if ($extension == '' || $extension == 'plugins') {
+                $plugins = $extensions->getListItems($filter, [], [], ['type' => 'plugin', 'domain' => $domain, 'back' => $back]);
+            }
+        }
         $back64 = base64_encode($back);
         $filterinput = [];
         $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
+        $filterinput['extension'] = '';
+        if ($show_extensions) {
+            $extension_options = [
+                HTMLHelper::_('select.option', '', " - ".Text::_('JSHOP_EXTENSION')." - ", 'id', 'name'),
+                HTMLHelper::_('select.option', 'addons', Text::_('JSHOP_ADDONS'), 'id', 'name'),
+                HTMLHelper::_('select.option', 'modules', Text::_('JSHOP_MODULES'), 'id', 'name'),
+                HTMLHelper::_('select.option', 'plugins', Text::_('JSHOP_PLUGINS'), 'id', 'name'),
+            ];
+            $filterinput['extension'] = HTMLHelper::_('select.genericlist', $extension_options, 'filter[extension]', 'class="form-select" default-value="" onchange="document.adminForm.submit();"', 'id', 'name', $extension);
+        }
 
         $view = $this->getView("addons", 'html');
         $view->setLayout("list");
         $view->rows = $rows;
+        $view->modules = $modules;
+        $view->plugins = $plugins;
         $view->back64 = $back64;
         $view->config = JSFactory::getConfig();
         $view->tmp_html_start = "";
         $view->tmp_html_end = "";
         $view->ifilter = $ifilter;
+        $view->extension = $extension;
         $view->filterinput = $filterinput;
 
         $dispatcher = Factory::getApplication();
@@ -307,6 +340,37 @@ class AddonsController extends BaseadminController{
         }
         $app->close();
     }    
+
+    public function extpublish(){
+        $this->checkToken('get');
+        $back = "index.php?option=com_jshopping&controller=addons";
+        if (!Factory::getUser()->authorise('core.edit.state', 'com_installer')) {
+            $this->setRedirect($back, Text::_('JLIB_APPLICATION_ERROR_EDITSTATE_NOT_PERMITTED'), 'error');
+            return 0;
+        }
+        $id = $this->input->getInt('id');
+        $value = $this->input->getInt('value');
+        if (JSFactory::getModel("addonsextensions")->publish($id, $value)) {
+            $this->setRedirect($back, Text::_('JSHOP_COMPLETED'));
+        } else {
+            $this->setRedirect($back, Text::_('JLIB_APPLICATION_ERROR_EDITSTATE_NOT_PERMITTED'), 'error');
+        }
+    }
+
+    public function extremove(){
+        $this->checkToken('get');
+        $back = "index.php?option=com_jshopping&controller=addons";
+        if (!Factory::getUser()->authorise('core.delete', 'com_installer')) {
+            $this->setRedirect($back, Text::_('JERROR_CORE_DELETE_NOT_PERMITTED'), 'error');
+            return 0;
+        }
+        $id = $this->input->getInt('id');
+        if (JSFactory::getModel("addonsextensions")->uninstall($id)) {
+            $this->setRedirect($back, Text::_('JSHOP_COMPLETED'));
+        } else {
+            $this->setRedirect($back, Text::_('JERROR_CORE_DELETE_NOT_PERMITTED'), 'error');
+        }
+    }
 
     public function agreeinstalldependency(){
         Session::checkToken('get') or die('Invalid Token');

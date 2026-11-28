@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.1 15.09.2022
+* @version      5.11.0 21.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -24,12 +24,12 @@ class ManufacturerTable extends MultilangTable{
 	function getAllManufacturers($publish = 0, $order = "ordering", $dir ="asc" ) {
 		$lang = JSFactory::getLang();
         $jshopConfig = JSFactory::getConfig();
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
         if ($order=="id") $orderby = "manufacturer_id";
         if ($order=="name") $orderby = "name";
         if ($order=="ordering") $orderby = "ordering";
         if (!$orderby) $orderby = "ordering"; 
-		$query_where = ($publish)?("WHERE manufacturer_publish = '1'"):("");
+		$query_where = ($publish)?("WHERE manufacturer_publish = '1'"):("WHERE manufacturer_publish >= 0");
 		$query = "SELECT manufacturer_id, manufacturer_url, manufacturer_logo, manufacturer_publish, `".$lang->get('name')."` as name, `".$lang->get('description')."` as description,  `".$lang->get('short_description')."` as short_description, img_alt, img_title 
 				  FROM `#__jshopping_manufacturers` $query_where ORDER BY ".$orderby." ".$dir;
 		$db->setQuery($query);
@@ -100,7 +100,7 @@ class ManufacturerTable extends MultilangTable{
         $JshopConfig = JSFactory::getConfig();
         $user = Factory::getUser();
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $adv_query = "";
         $groups = implode(',', $user->getAuthorisedViewLevels());
         $adv_query .=' AND prod.access IN ('.$groups.') AND cat.access IN ('.$groups.')';
@@ -133,7 +133,7 @@ class ManufacturerTable extends MultilangTable{
 	}
     
     function checkView(){
-        if (!$this->manufacturer_publish){
+        if ($this->manufacturer_publish < 1){
             return 0;
         }else{
             return 1;
@@ -145,7 +145,7 @@ class ManufacturerTable extends MultilangTable{
 	}
 
     public function delete($manufacturer_id = null){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $result = false;
         if (is_null($manufacturer_id)){
             $manufacturer_id = $this->manufacturer_id;

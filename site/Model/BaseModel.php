@@ -1,19 +1,25 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.10.0 26.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
 * @license      GNU/GPL
 */
 namespace Joomla\Component\Jshopping\Site\Model;
+use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 defined('_JEXEC') or die();
 
 abstract class BaseModel{
 
 	private $error;
-	
+
+    protected function getDatabase(): DatabaseInterface{
+        return Factory::getContainer()->get(DatabaseInterface::class);
+    }
+
 	public function setError($error){
         $this->error = $error;
     }

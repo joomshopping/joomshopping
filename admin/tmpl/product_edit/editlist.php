@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -66,7 +66,24 @@ $lists=$this->lists;
     <input type = "text" class = "form-control" name = "product_old_price" value = "" />
     <span style="width:5px;"></span>
     </span>
-    <input type="checkbox" name="use_old_val_price" value="1" onclick="jshopAdmin.shfoldprice(this.checked)"> <?php print Text::_('JSHOP_USE_OLD_VALUE_PRICE')?>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="use_old_val_price" id="use_old_val_price" value="1" onclick="jshopAdmin.shfoldprice(this.checked)">
+        <label class="form-check-label" for="use_old_val_price"><?php print Text::_('JSHOP_USE_OLD_VALUE_PRICE')?></label>
+    </div>
+   </td>
+ </tr>
+ <tr>
+   <td class="key">
+     <?php echo Text::_('JSHOP_ATTRIBUTES')?>
+   </td>
+   <td>
+     <input type="hidden" name="price_attr_depend" value="0">
+     <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="price_attr_depend" id="price_attr_depend" value="1" checked> <label class="form-check-label" for="price_attr_depend"><?php print Text::_('JSHOP_APPLY_PRICE_TO_DEPENDENT_ATTR')?></label>
+     </div>
+     <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="price_attr_independ" id="price_attr_independ" value="1"> <label class="form-check-label" for="price_attr_independ"><?php print Text::_('JSHOP_APPLY_PRICE_TO_INDEPENDENT_ATTR')?></label>
+     </div>
    </td>
  </tr>
  <?php if ($jshopConfig->admin_show_product_bay_price) { ?>
@@ -97,7 +114,7 @@ $lists=$this->lists;
          <input type="text" class = "form-control" name="product_quantity" id="product_quantity" value="" />
      </div>
      <div>         
-        <input type="checkbox" name="unlimited" value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" /> <?php print Text::_('JSHOP_UNLIMITED')?>
+        <input class="form-check-input" type="checkbox" name="unlimited" value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" /> <?php print Text::_('JSHOP_UNLIMITED')?>
      </div>         
    </td>
  </tr>

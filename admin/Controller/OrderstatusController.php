@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -12,6 +12,8 @@ use Joomla\CMS\Factory;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\HTML\Helpers\Sidebar;
 use Joomla\CMS\Filter\OutputFilter;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\Component\Jshopping\Site\Helper\SelectOptions;
 defined('_JEXEC') or die();
 
 class OrderStatusController extends BaseadminController{
@@ -29,15 +31,25 @@ class OrderStatusController extends BaseadminController{
         $context = "jshoping.list.admin.orderstatus";
         $filter_order = $app->getUserStateFromRequest($context.'filter_order', 'filter_order', "status_id", 'cmd');
         $filter_order_Dir = $app->getUserStateFromRequest($context.'filter_order_Dir', 'filter_order_Dir', "asc", 'cmd');
-        
-		$_order = JSFactory::getModel("orders");
-		$rows = $_order->getAllOrderStatus($filter_order, $filter_order_Dir);
+        $ifilter = $app->getUserStateFromRequest($context.'filter', 'filter', [], 'array');
+        $filter = [];
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
+        }
+
+		$rows = JSFactory::getModel("orderstatus")->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir]);
+        $filterinput = [];
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
 
 		$view = $this->getView("orderstatus", 'html');
         $view->setLayout("list");
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
         $view->set('rows', $rows);
         $view->set('filter_order', $filter_order);
         $view->set('filter_order_Dir', $filter_order_Dir);
+        $view->ifilter = $ifilter;
+        $view->filterinput = $filterinput;
         $view->tmp_html_start = "";
         $view->tmp_html_end = "";          
 		$view->sidebar = Sidebar::render();
@@ -51,9 +63,12 @@ class OrderStatusController extends BaseadminController{
 		$status_id = $this->input->getInt("status_id");
 		$order_status = JSFactory::getTable('orderstatus');
 		$order_status->load($status_id);
+        if (!$status_id){
+            $order_status->publish = 1;
+        }
 		$edit = ($status_id)?($edit = 1):($edit = 0);
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
         
         OutputFilter::objectHTMLSafe($order_status, ENT_QUOTES);

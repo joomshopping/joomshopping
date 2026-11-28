@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_categories` (
 `category_id` int(11) NOT NULL auto_increment,
 `category_image` VARCHAR(255) NOT NULL default '',
 `category_parent_id` int(11) NOT NULL default 0,
-`category_publish` tinyint(1) unsigned NOT NULL default 1,
+`category_publish` tinyint(1) NOT NULL default 1,
 `category_template` varchar(64) NOT NULL default '',
 `ordering` int(3) NOT NULL default 0,
 `category_add_date` datetime DEFAULT NULL,
@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_delivery_times` (
 `id` int(11) NOT NULL auto_increment,
 `days` DECIMAL(8,2) NOT NULL default 0,
 `min_days` DECIMAL(8,2) NOT NULL default 0,
+`publish` TINYINT(1) NOT NULL default 1,
 PRIMARY KEY  (`id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -159,6 +160,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_taxes` (
 `tax_id` int(11) NOT NULL auto_increment,
 `tax_name` VARCHAR(50) NOT NULL default '',
 `tax_value` DECIMAL(12,2) NOT NULL default 0,
+`publish` TINYINT(1) NOT NULL default 1,
 `ordering` INT NOT NULL default 0,
 PRIMARY KEY  (`tax_id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
@@ -287,6 +289,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_usergroups` (
 `usergroup_discount` DECIMAL(12,2) NOT NULL default 0,
 `usergroup_description` text DEFAULT NULL,
 `usergroup_is_default` TINYINT(1) NOT NULL default 0,
+`publish` TINYINT(1) NOT NULL default 1,
 `name_en-GB` VARCHAR(255) NOT NULL default '',
 `name_de-DE` VARCHAR(255) NOT NULL default ''
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
@@ -390,6 +393,7 @@ PRIMARY KEY (`order_item_id`)
 CREATE TABLE IF NOT EXISTS `#__jshopping_order_status` (
 `status_id` int(11) NOT NULL auto_increment,
 `status_code` char(1) NOT NULL default '',
+`publish` TINYINT(1) NOT NULL default 1,
 `name_en-GB` VARCHAR(100) NOT NULL default '',
 `name_de-DE` VARCHAR(100) NOT NULL default '',
 `ordering` int(3) NOT NULL default 0,
@@ -491,6 +495,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_orders`(
 `lang` VARCHAR(16) NOT NULL default '',
 `transaction` text DEFAULT NULL,
 `product_stock_removed` TINYINT(1) NOT NULL default 0,
+`publish` TINYINT(1) NOT NULL default 1,
 PRIMARY KEY  (`order_id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -520,6 +525,7 @@ PRIMARY KEY (`value_id`)
 CREATE TABLE IF NOT EXISTS `#__jshopping_attr_groups`(
 `id` int(11) NOT NULL auto_increment,
 `ordering` int(6) NOT NULL default 0,
+`publish` TINYINT(1) NOT NULL default 1,
 PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -536,6 +542,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_products_attr` (
 `weight` DECIMAL(12,4) NOT NULL default 0,
 `weight_volume_units` DECIMAL(14,4) NOT NULL default 0,
 `ext_attribute_product_id` int(11) NOT NULL default 0,
+`publish` TINYINT(1) NOT NULL default 1,
 PRIMARY KEY  (`product_attr_id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -546,6 +553,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_products_attr2`(
 `attr_value_id` int(11) NOT NULL default 0,
 `price_mod` char(1) NOT NULL default '',
 `addprice` DECIMAL(14,4) NOT NULL default 0,
+`old_price` DECIMAL(14,4) NOT NULL default 0,
 PRIMARY KEY  (`id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -580,6 +588,7 @@ PRIMARY KEY  (`id`)
 CREATE TABLE IF NOT EXISTS `#__jshopping_unit` (
 `id` int(11) NOT NULL auto_increment,
 `qty` int(11) NOT NULL default 1,
+`publish` TINYINT(1) NOT NULL default 1,
 `name_de-DE` VARCHAR(255) NOT NULL default '',
 `name_en-GB` VARCHAR(255) NOT NULL default '',
 PRIMARY KEY  (`id`)
@@ -591,6 +600,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_product_labels` (
 `name_en-GB` VARCHAR(255) NOT NULL default '',
 `name_de-DE` VARCHAR(255) NOT NULL default '',
 `image` VARCHAR(255) NOT NULL default '',
+`publish` TINYINT(1) NOT NULL default 1,
 PRIMARY KEY  (`id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -640,6 +650,7 @@ PRIMARY KEY (`product_id`)
 CREATE TABLE IF NOT EXISTS `#__jshopping_products_extra_field_groups` (
 `id` int(11) NOT NULL auto_increment,  
 `ordering` int(6) NOT NULL default 0,
+`publish` TINYINT(1) NOT NULL default 1,
 PRIMARY KEY  (`id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -775,6 +786,8 @@ ALTER TABLE `#__jshopping_attr` ADD INDEX(`allcats`);
 ALTER TABLE `#__jshopping_attr_values` ADD INDEX(`attr_id`);
 ALTER TABLE `#__jshopping_attr_values` ADD INDEX(`value_ordering`);
 
+ALTER TABLE `#__jshopping_attr_groups` ADD INDEX(`publish`);
+
 ALTER TABLE `#__jshopping_cart_temp` ADD INDEX(`id_cookie`);
 ALTER TABLE `#__jshopping_cart_temp` ADD INDEX(`type_cart`);
 ALTER TABLE `#__jshopping_cart_temp` ADD INDEX `user_id_type_cart` (`user_id`, `type_cart`);
@@ -818,6 +831,8 @@ ALTER TABLE `#__jshopping_currencies` ADD INDEX(`currency_code_num`);
 ALTER TABLE `#__jshopping_currencies` ADD INDEX(`currency_ordering`);
 ALTER TABLE `#__jshopping_currencies` ADD INDEX(`currency_publish`);
 
+ALTER TABLE `#__jshopping_delivery_times` ADD INDEX(`publish`);
+
 ALTER TABLE `#__jshopping_languages` ADD INDEX(`publish`);
 ALTER TABLE `#__jshopping_languages` ADD INDEX(`ordering`);
 
@@ -837,6 +852,7 @@ ALTER TABLE `#__jshopping_order_item` ADD INDEX(`delivery_times_id`);
 ALTER TABLE `#__jshopping_order_item` ADD INDEX(`vendor_id`);
 
 ALTER TABLE `#__jshopping_order_status` ADD INDEX(`status_code`);
+ALTER TABLE `#__jshopping_order_status` ADD INDEX(`publish`);
 
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`order_number`);
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`user_id`);
@@ -848,6 +864,7 @@ ALTER TABLE `#__jshopping_orders` ADD INDEX(`delivery_times_id`);
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`payment_method_id`);
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`coupon_id`);
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`client_type`);
+ALTER TABLE `#__jshopping_orders` ADD INDEX(`publish`);
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`country`);
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`phone`);
 ALTER TABLE `#__jshopping_orders` ADD INDEX(`d_title`);
@@ -893,6 +910,7 @@ ALTER TABLE `#__jshopping_products` ADD INDEX(`access`);
 
 ALTER TABLE `#__jshopping_products_attr` ADD INDEX(`product_id`);
 ALTER TABLE `#__jshopping_products_attr` ADD INDEX(`ext_attribute_product_id`);
+ALTER TABLE `#__jshopping_products_attr` ADD INDEX(`publish`);
 
 ALTER TABLE `#__jshopping_products_attr2` ADD INDEX(`product_id`);
 ALTER TABLE `#__jshopping_products_attr2` ADD INDEX(`attr_id`);
@@ -900,6 +918,7 @@ ALTER TABLE `#__jshopping_products_attr2` ADD INDEX(`attr_value_id`);
 ALTER TABLE `#__jshopping_products_attr2` ADD INDEX(`price_mod`);
 
 ALTER TABLE `#__jshopping_products_extra_field_groups` ADD INDEX(`ordering`);
+ALTER TABLE `#__jshopping_products_extra_field_groups` ADD INDEX(`publish`);
 
 ALTER TABLE `#__jshopping_products_extra_field_values` ADD INDEX(`field_id`);
 ALTER TABLE `#__jshopping_products_extra_field_values` ADD INDEX(`ordering`);
@@ -957,12 +976,18 @@ ALTER TABLE `#__jshopping_shipping_method_price_countries` ADD INDEX(`sh_method_
 
 ALTER TABLE `#__jshopping_shipping_method_price_weight` ADD INDEX( `sh_pr_weight_id`, `sh_pr_method_id`);
 
+ALTER TABLE `#__jshopping_product_labels` ADD INDEX(`publish`);
+
+ALTER TABLE `#__jshopping_taxes` ADD INDEX(`publish`);
+
 ALTER TABLE `#__jshopping_taxes_ext` ADD INDEX(`tax_id`);
 
 ALTER TABLE `#__jshopping_unit` ADD INDEX(`qty`);
+ALTER TABLE `#__jshopping_unit` ADD INDEX(`publish`);
 
 ALTER TABLE `#__jshopping_usergroups` ADD INDEX(`usergroup_name`);
 ALTER TABLE `#__jshopping_usergroups` ADD INDEX(`usergroup_is_default`);
+ALTER TABLE `#__jshopping_usergroups` ADD INDEX(`publish`);
 
 ALTER TABLE `#__jshopping_users` ADD INDEX(`usergroup_id`);
 ALTER TABLE `#__jshopping_users` ADD INDEX(`payment_id`);
@@ -1247,7 +1272,7 @@ INSERT INTO `#__jshopping_shipping_method_price_countries` VALUES (1, 239, 1), (
 
 INSERT INTO `#__jshopping_shipping_ext_calc` (`id`, `name`, `alias`, `description`, `params`, `shipping_method`, `published`, `ordering`) VALUES (1, 'StandartWeight', 'sm_standart_weight', 'StandartWeight', '', '', 1, 1);
 
-INSERT INTO `#__jshopping_usergroups` VALUES (1 , 'Default', '0.00', 'Default', 1, 'Default', 'Default');
+INSERT INTO `#__jshopping_usergroups` (`usergroup_id`, `usergroup_name`, `usergroup_discount`, `usergroup_description`, `usergroup_is_default`, `name_en-GB`, `name_de-DE`) VALUES (1, 'Default', '0.00', 'Default', 1, 'Default', 'Default');
 
 INSERT INTO `#__jshopping_config_seo` (`alias`, `ordering`) VALUES ('category', 10),('manufacturers', 20), ('cart', 30), ('wishlist', 40), ('login', 50), ('register', 60), ('editaccount', 70), ('myorders', 80), ('myaccount', 90), ('search', 100), ('search-result', 110), ('myorder-detail', 120), ('vendors', 130),('content-agb', 140),('content-return_policy', 150),('content-shipping', 160),('content-privacy_statement',161),('checkout-address', 170),('checkout-payment', 180),('checkout-shipping', 190),('checkout-preview', 200),('lastproducts', 210),('randomproducts', 220),('bestsellerproducts', 230),('labelproducts', 240),('topratingproducts', 250),('tophitsproducts', 260),('all-products', 270);
 

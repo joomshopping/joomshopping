@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.2 25.08.2023
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -181,6 +181,10 @@ class ProductShopModel extends BaseModel{
         }
 		
 		if (!$jshopConfig->admin_show_product_labels){
+			$product->label_id = null;
+		}
+		// unpublished / trashed label is not shown
+		if ($product->label_id && Helper::getNameImageLabel($product->label_id, 3) != 1){
 			$product->label_id = null;
 		}
         if ($product->label_id){

@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Model;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\Component\Jshopping\Site\Table\UsershopbaseTable;
 defined('_JEXEC') or die();
@@ -15,7 +16,7 @@ defined('_JEXEC') or die();
 class UserGuestModel  extends UsershopbaseTable{
     
     function __construct(){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
 		parent::__construct($db);
     }
     

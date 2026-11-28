@@ -1,5 +1,6 @@
 <?php
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Error as JSError;
@@ -47,7 +48,7 @@ class IeSimpleImport extends IeController{
         if (!$ie_id) $ie_id = $this->get('ie_id');
         
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         
         $_importexport = JSFactory::getTable('ImportExport'); 
         $_importexport->load($ie_id);

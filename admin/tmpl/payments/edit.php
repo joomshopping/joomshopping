@@ -6,7 +6,7 @@ use Joomla\CMS\Editor\Editor;
 use Joomla\CMS\HTML\HTMLHelper;
 
 /**
- * @version      5.9.4 17.10.2026
+ * @version      5.11.0 24.11.2026
  * @author       MAXXmarketing GmbH
  * @package      Jshopping
  * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -34,7 +34,9 @@ $lists = $this->lists;
                                     <?php echo Text::_('JSHOP_PUBLISH') ?>
                                 </td>
                                 <td>
-                                    <input type="checkbox" name="payment_publish" value="1" <?php if ($row->payment_publish) echo 'checked="checked"' ?> />
+                                    <div class="form-check form-switch">
+                                        <input role="switch" class="form-check-input" type="checkbox" name="payment_publish" value="1" <?php if ($row->payment_publish > 0) echo 'checked="checked"' ?> />
+                                    </div>
                                 </td>
                             </tr>
                             <tr>
@@ -139,7 +141,9 @@ $lists = $this->lists;
                                     <?php echo Text::_('JSHOP_SHOW_DESCR_IN_EMAIL') ?>
                                 </td>
                                 <td>
-                                    <input type="checkbox" name="show_descr_in_email" value="1" <?php if ($row->show_descr_in_email) echo 'checked="checked"' ?> />
+                                    <div class="form-check form-switch">
+                                        <input role="switch" class="form-check-input" type="checkbox" name="show_descr_in_email" value="1" <?php if ($row->show_descr_in_email) echo 'checked="checked"' ?> />
+                                    </div>
                                 </td>
                             </tr>
                             <tr>
@@ -148,7 +152,9 @@ $lists = $this->lists;
                                 </td>
                                 <td>
                                     <input type="hidden" name="show_bank_in_order" value="0">
-                                    <input type="checkbox" name="show_bank_in_order" value="1" <?php if ($row->show_bank_in_order) echo 'checked="checked"' ?> />
+                                    <div class="form-check form-switch">
+                                        <input role="switch" class="form-check-input" type="checkbox" name="show_bank_in_order" value="1" <?php if ($row->show_bank_in_order) echo 'checked="checked"' ?> />
+                                    </div>
                                 </td>
                             </tr>
                             <tr>

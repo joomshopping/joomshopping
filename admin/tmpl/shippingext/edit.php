@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\HTML\HTMLHelper;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -25,7 +25,9 @@ $row=$this->row;
      	</td>
      	<td>
             <input type="hidden" name="published" value="0" />
-       		<input type="checkbox" name="published" value="1" <?php if ($row->published) echo 'checked="checked"'?> />
+       		<div class="form-check form-switch">
+       		    <input role="switch" class="form-check-input" type="checkbox" name="published" value="1" <?php if ($row->published) echo 'checked="checked"'?> />
+       		</div>
      	</td>
    	</tr>    
    	<tr>
@@ -50,10 +52,10 @@ $row=$this->row;
          </td>
          <td>
             <?php foreach($this->list_shippings as $shipping){?>
-                <div style="padding:5px 0px;">
-                    <input type="hidden" name="shipping[<?php print $shipping->shipping_id?>]" value="0">
-                    <input type="checkbox" name="shipping[<?php print $shipping->shipping_id?>]" value="1" <?php if (!isset($this->shippings_conects[$shipping->shipping_id]) || $this->shippings_conects[$shipping->shipping_id]!=="0") print "checked"?>>
-                    <?php print $shipping->name;?>
+                <input type="hidden" name="shipping[<?php print $shipping->shipping_id?>]" value="0">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" role="switch" type="checkbox" name="shipping[<?php print $shipping->shipping_id?>]" id="shipping_<?php print $shipping->shipping_id?>" value="1" <?php if (!isset($this->shippings_conects[$shipping->shipping_id]) || $this->shippings_conects[$shipping->shipping_id]!=="0") print "checked"?>>
+                    <label class="form-check-label" for="shipping_<?php print $shipping->shipping_id?>"><?php print $shipping->name;?></label>
                 </div>
             <?php }?>
          </td>

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.1.0 15.09.2022
+* @version      5.11.0 27.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -10,6 +10,29 @@ namespace Joomla\Component\Jshopping\Site\Helper;
 defined('_JEXEC') or die();
 
 class File {
+
+    // deletes an image and its original copy full_<name>
+    public static function deleteImageWithFull($dir, $name) {
+        $name = Helper::getSafeFileName($name);
+        if ($name === '') {
+            return;
+        }
+        @unlink($dir."/".$name);
+        @unlink($dir."/full_".$name);
+    }
+
+    // renames the original copy full_<name> after the image was renamed
+    public static function renameFull($dir, $old_file_name, $new_file_name) {
+        $old_file_name = Helper::getSafeFileName($old_file_name);
+        $new_file_name = Helper::getSafeFileName($new_file_name);
+        if ($old_file_name === '' || $new_file_name === '' || $old_file_name === $new_file_name) {
+            return false;
+        }
+        if (!is_file($dir."/full_".$old_file_name)) {
+            return false;
+        }
+        return rename($dir."/full_".$old_file_name, $dir."/full_".$new_file_name);
+    }
 
     public static function rename($dir, $old_file_name, $name_new, $autoname = 1) {
         $old_file_name = Helper::getSafeFileName($old_file_name);

@@ -7,7 +7,7 @@ use Joomla\CMS\Editor\Editor;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -57,9 +57,12 @@ $field="text_".$lang->language;
 <tr>
    <td class="key">
      <?php echo Text::_('JSHOP_USE_FOR_RETURN_POLICY')?>
+     <?php print HelperAdmin::helpPopup('JSHOP_HELP_USE_FOR_RETURN_POLICY', Text::_('JSHOP_USE_FOR_RETURN_POLICY'))?>
    </td>
    <td>
-     <input type = "checkbox"  name = "use_for_return_policy" size="40" value = "1"  <?php if($this->row->use_for_return_policy) echo 'checked = "checked"';?> />
+     <div class="form-check form-switch">
+         <input role="switch" class="form-check-input" type = "checkbox"  name = "use_for_return_policy" size="40" value = "1"  <?php if($this->row->use_for_return_policy) echo 'checked = "checked"';?> />
+     </div>
    </td>
 </tr>    
 </table>

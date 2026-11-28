@@ -6,7 +6,7 @@ use Joomla\CMS\Editor\Editor;
 use Joomla\CMS\HTML\HTMLHelper;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -34,15 +34,27 @@ $usergroup=$this->usergroup;
          <input type = "text" class = "inputbox form-control" name = "<?php print $name?>" value = "<?php echo $usergroup->$name?>" />
        </td>
     </tr>
-    <?php } ?>	
+    <?php } ?>
     <tr>
+        <td class="key">
+            <?php echo Text::_('JSHOP_PUBLISH')?>
+        </td>
+        <td>
+            <input type="hidden" name="publish" value="<?php print ($usergroup->publish == -1) ? -1 : 0?>" />
+            <div class="form-check form-switch">
+                <input role="switch" type="checkbox" class="form-check-input" name="publish" value="1" <?php if ($usergroup->publish == 1) echo 'checked="checked"'?> />
+            </div>
+        </td>
+    </tr>
     <tr>
         <td class="key">
             <?php echo Text::_('JSHOP_USERGROUP_IS_DEFAULT')?>                
         </td>
         <td>
-            <input type="checkbox" name="usergroup_is_default" <?php if ($usergroup->usergroup_is_default) echo 'checked="checked"';?> value="1" />
-            <?php echo HelperAdmin::tooltip(Text::_('JSHOP_USERGROUP_IS_DEFAULT_DESCRIPTION'));?>
+            <div class="form-check form-switch">
+                <input role="switch" class="form-check-input" type="checkbox" name="usergroup_is_default" <?php if ($usergroup->usergroup_is_default) echo 'checked="checked"';?> value="1" />
+                <?php echo HelperAdmin::tooltip(Text::_('JSHOP_USERGROUP_IS_DEFAULT_DESCRIPTION'));?>
+            </div>
         </td>
     </tr>
     <tr>

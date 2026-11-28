@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 26.10.2026
+* @version      5.11.0 25.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,6 +18,7 @@ defined('_JEXEC') or die();
 
 $rows = $this->rows;
 $i = 0;
+$labelClass = [1 => 'bg-success', 2 => 'bg-danger', 3 => 'bg-info'];
 ?>
 <div class="row">
 <div class="col-md-12">
@@ -40,6 +41,16 @@ $i = 0;
             <div>
 				<?php echo HTMLHelper::_('select.genericlist', SelectOptions::getItems('- '.Text::_('JSHOP_TYPE').' -', $this->types), 'type', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $this->filter['type'] ?? '');?>
             </div>
+            <?php if (!empty($this->labels)) {?>
+            <div>
+				<?php echo HTMLHelper::_('select.genericlist', SelectOptions::getItems('- '.Text::_('JSHOP_LABEL').' -', $this->labels), 'label_id', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $this->filter['label_id'] ?? '');?>
+            </div>
+            <?php }?>
+            <?php if (!empty($this->sellers)) {?>
+            <div>
+				<?php echo HTMLHelper::_('select.genericlist', SelectOptions::getItems('- '.Text::_('JSHOP_DEVELOPER').' -', $this->sellers), 'vendor_id', 'class="form-select" default-value="" onchange="document.adminForm.submit();"', 'id', 'name', $this->filter['vendor_id'] ?? '');?>
+            </div>
+            <?php }?>
 			<div>
                 <input id="text_search" name="text_search" value="<?php echo htmlspecialchars($this->filter['text_search'] ?? '');?>" class="form-control"
                     placeholder="<?php print Text::_('JSHOP_SEARCH')?>" type="text">
@@ -59,7 +70,7 @@ $i = 0;
 		<thead>
 			<tr>
 				<th width="20">
-					<input type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
+					<input class="form-check-input" type="checkbox" name="checkall-toggle" value="" title="<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>" onclick="Joomla.checkAll(this)" />
 				</th>
                 <th width="93">
                     <?php echo Text::_('JSHOP_IMAGE')?>
@@ -96,7 +107,13 @@ $i = 0;
 				<a target="_blank" href="<?php echo $row->url; ?>">
 					<?php echo $row->name;?>
 				</a>
+                <?php if ($row->label_name ?? '') {?>
+                    <span class="badge <?php echo $labelClass[$row->label_id] ?? 'bg-secondary';?> ms-1"><?php echo htmlspecialchars($row->label_name);?></span>
+                <?php }?>
                 <div class="small"><?php echo $row->descr ?? '';?></div>
+                <?php if ($row->vendor_name ?? '') {?>
+                    <div class="small text-muted mt-1"><?php echo Text::_('JSHOP_DEVELOPER')?>: <?php echo htmlspecialchars($row->vendor_name);?></div>
+                <?php }?>
 			</td>
             <td>
                 <div class="small">

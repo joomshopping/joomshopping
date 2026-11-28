@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -10,6 +10,9 @@ namespace Joomla\Component\Jshopping\Administrator\Controller;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\Component\Jshopping\Site\Helper\SelectOptions;
 defined( '_JEXEC' ) or die();
 
 class StatisticController extends BaseadminController{
@@ -24,10 +27,30 @@ class StatisticController extends BaseadminController{
         $_statisctic = JSFactory::getModel("statistic");
         $rows = $_statisctic->getAllOrderStatus();
 
-        $today = $_statisctic->getOrderStatistics('day');  
-        $week = $_statisctic->getOrderStatistics('week');  
-        $month = $_statisctic->getOrderStatistics('month');  
-        $year = $_statisctic->getOrderStatistics('year');  
+        $app = Factory::getApplication();
+        $context = "jshopping.admin.statistic.";
+        $date_from = $app->getUserStateFromRequest($context.'date_from', 'date_from', date('Y-m-01'));
+        $date_to = $app->getUserStateFromRequest($context.'date_to', 'date_to', date('Y-m-d'));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_from)) $date_from = '';
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_to)) $date_to = '';
+        $status_id = (int)$app->getUserStateFromRequest($context.'status_id', 'status_id', 0);
+        $payment_id = (int)$app->getUserStateFromRequest($context.'payment_id', 'payment_id', 0);
+        $period = $_statisctic->getOrderStatisticsPeriod($date_from, $date_to, $status_id, $payment_id);
+        $orders_total = $orders_paid = 0;
+        foreach($_statisctic->getOrderStatisticsPeriod() as $res){
+            $orders_total += $res['amount'];
+            if (in_array($res['order_status'], (array)$jshopConfig->payment_status_enable_download_sale_file)){
+                $orders_paid += $res['amount'];
+            }
+        }
+        if ($status_id){
+            $rows = array_values(array_filter($rows, function($row) use ($status_id){
+                return $row['status_id'] == $status_id;
+            }));
+        }
+        $lists = array();
+        $lists['payments'] = HTMLHelper::_('select.genericlist', SelectOptions::getPayments('- '.Text::_('JSHOP_PAYMENTS').' -'), 'payment_id', 'class="form-select form-select-sm" onchange="document.adminForm.submit();"', 'payment_id', 'name', $payment_id);
+        $lists['status'] = HTMLHelper::_('select.genericlist', SelectOptions::getOrderStatus(1), 'status_id', 'class="form-select form-select-sm" onchange="document.adminForm.submit();"', 'status_id', 'name', $status_id);
 
         $category = $_statisctic->getCategoryStatistics(); 
         $manufacture = $_statisctic->getManufactureStatistics();     
@@ -48,10 +71,14 @@ class StatisticController extends BaseadminController{
 
         $view=$this->getView("statistic", 'html');        
         $view->set('rows', $rows);   
-        $view->set('today', $today);   
-        $view->set('week', $week); 
-        $view->set('month', $month); 
-        $view->set('year', $year); 
+        $view->set('period', $period);
+        $view->set('date_from', $date_from);
+        $view->set('date_to', $date_to);
+        $view->set('status_id', $status_id);
+        $view->set('payment_id', $payment_id);
+        $view->set('orders_total', $orders_total);
+        $view->set('orders_paid', $orders_paid);
+        $view->set('lists', $lists);
         $view->set('paid_status', $jshopConfig->payment_status_enable_download_sale_file);    
         $view->set('category', $category);  
         $view->set('manufacture', $manufacture);  

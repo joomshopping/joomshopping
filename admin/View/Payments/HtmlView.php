@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.6.2 15.04.2025
+* @version      5.11.0 22.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -22,7 +22,7 @@ class HtmlView extends BaseHtmlView{
         ToolbarHelper::custom('copy', 'copy', 'copy_f2.png', Text::_('JLIB_HTML_BATCH_COPY'));
         ToolbarHelper::publishList();
         ToolbarHelper::unpublishList();
-        ToolbarHelper::deleteList(Text::_('JSHOP_DELETE_ITEM_CAN_BE_USED'));
+        HelperAdmin::toolbarDeleteList($this->trash_view ?? 0, Text::_('JSHOP_DELETE_ITEM_CAN_BE_USED'));
         HelperAdmin::btnHome();
         parent::display($tpl);
     }

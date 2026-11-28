@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.2 25.04.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,22 +17,31 @@ defined('_JEXEC') or die();
 class AttributModel extends BaseadminModel{
     
     protected $tableFieldOrdering = 'attr_ordering';
+    protected $softDelete = ['table' => '#__jshopping_attr', 'key' => 'attr_id', 'field' => 'publish'];
 
-	public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []) {
-		return $this->getAllAttributes($params['result'] ?? null, $filters['categorys'] ?? null, $orderBy['order'] ?? null, $orderBy['dir'] ?? null, $params, $filters);
-	}
-    
     public function getNameAttribut($attr_id) {
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang();
         $query = "SELECT `".$lang->get("name")."` as name FROM `#__jshopping_attr` WHERE attr_id=".$db->q($attr_id);
         $db->setQuery($query);
         return $db->loadResult();
     }
     
-    public function getAllAttributes($result = 0, $categorys = null, $order = null, $orderDir = null, $params = [], $filter = []){
+    /**
+     * $filters: text_search, publish (without it trashed attributes are excluded), used, categorys
+     * $params: result (0 - list, 1 - [attr_id => obj], 2 - ['independent' => [], 'dependent' => []]),
+     *   categorys (replaces $filters['categorys']), show_trash (1 - include the trash),
+     *   calculate_product_count, not_delete_for_category
+     */
+    public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
+        $result = $params['result'] ?? null;
+        $categorys = array_key_exists('categorys', $params) ? $params['categorys'] : ($filters['categorys'] ?? null);
+        $order = $orderBy['order'] ?? null;
+        $orderDir = $orderBy['dir'] ?? null;
+        $filter = $filters;
+        unset($filters, $orderBy, $limit);
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $ordering = "A.attr_ordering asc";
         if ($order && $orderDir){
             $ordering = $order." ".$orderDir;
@@ -43,12 +52,14 @@ class AttributModel extends BaseadminModel{
         }
         if (isset($filter['publish'])) {
             $where .= ' AND A.publish='.$db->q($filter['publish']);
+        }elseif (!($params['show_trash'] ?? 0)) {
+            $where .= ' AND A.publish>=0';
         }
         $query = "SELECT A.attr_id, A.`".$lang->get("name")."` as name, A.attr_type, A.attr_ordering, A.independent, A.allcats, A.cats, A.required, A.publish, G.`".$lang->get("name")."` as groupname
                   FROM `#__jshopping_attr` as A left join `#__jshopping_attr_groups` as G on A.`group`=G.id
                   WHERE 1 ".$where."
-                  ORDER BY ".$ordering;        
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+                  ORDER BY ".$ordering;
+        extract(Helper::js_add_trigger(get_defined_vars(), "before", 'getAllAttributes'));
         $db->setQuery($query);
         $list = $db->loadObjectList();
 
@@ -111,11 +122,21 @@ class AttributModel extends BaseadminModel{
             return $attributes_format2;
         }
     }
-    
+
+    /**
+     * @deprecated use getListItems()
+     */
+    public function getAllAttributes($result = 0, $categorys = null, $order = null, $orderDir = null, $params = [], $filter = []){
+        $params = (array)$params;
+        $params['result'] = $result;
+        $params['categorys'] = $categorys;
+        return $this->getListItems((array)$filter, ['order' => $order, 'dir' => $orderDir], [], $params);
+    }
+
     function getPrepareDataSave($input){
         $post = $input->post->getArray();
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         foreach($languages as $lang){
             $post['description_'.$lang->language] = $input->get('description_'.$lang->language, '', 'RAW');
         }
@@ -168,14 +189,14 @@ class AttributModel extends BaseadminModel{
 	}
 	
 	public function deleteAttribute($id){
-		$db = Factory::getDBO();		
+		$db = $this->getDatabase();		
 		$query = "DELETE FROM `#__jshopping_attr` WHERE `attr_id`='".$db->escape($id)."'";
 		$db->setQuery($query);
 		$db->execute();
 	}
 	
 	public function deleteAttributeValues($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		
 		$attr_values = $this->getListAttributeValues($id);
 		foreach($attr_values as $attr_val){
@@ -190,7 +211,7 @@ class AttributModel extends BaseadminModel{
 	}
 	
 	public function getListAttributeValues($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "select * from `#__jshopping_attr_values` where `attr_id` = '".$db->escape($id)."' ";
 		$db->setQuery($query);
 		return $db->loadObjectList();
@@ -202,14 +223,14 @@ class AttributModel extends BaseadminModel{
 	}
 	
 	public function deleteProductAttributeDependent($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query="ALTER TABLE `#__jshopping_products_attr` DROP `attr_".(int)$id."`";
 		$db->setQuery($query);
 		$db->execute();
 	}
 	
 	public function deleteProductAttributeNotDependent($id){
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$query = "delete from `#__jshopping_products_attr2` where `attr_id` = '".$db->escape($id)."' ";
 		$db->setQuery($query);
 		$db->execute();
@@ -218,7 +239,7 @@ class AttributModel extends BaseadminModel{
 	public function getProductCount($attr_id) {
 		$attribut = JSFactory::getTable('attribut');
 		$attribut->load($attr_id);
-		$db = Factory::getDbo();
+		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
 		if($attribut->independent){
 			$query->select('COUNT(DISTINCT ' . $db->quoteName('product_id') . ')')

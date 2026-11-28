@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -26,7 +26,7 @@ class ShippingExtPriceController extends BaseadminController{
 
     function display($cachable = false, $urlparams = false){
 		$shippings = JSFactory::getModel("shippingextprice");
-		$rows = $shippings->getList();
+		$rows = $shippings->getListItems();
 
 		$view = $this->getView("shippingext", 'html');
         $view->setLayout("list");
@@ -52,7 +52,8 @@ class ShippingExtPriceController extends BaseadminController{
         $shippings_conects = $row->getShippingMethod();
 
         $shippings = JSFactory::getModel("shippings");
-        $list_shippings = $shippings->getAllShippings(0);
+        // with the trash: the saved settings of trashed shippings must not be lost on save
+        $list_shippings = $shippings->getListItems(['with_trash' => 1]);
 
         $nofilter = array("params", "shipping_method");
         OutputFilter::objectHTMLSafe($row, ENT_QUOTES, $nofilter);

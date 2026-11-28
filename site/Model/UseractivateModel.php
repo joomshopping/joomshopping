@@ -114,7 +114,7 @@ class UseractivateModel  extends UserbaseModel{
 	}
 	
 	private function getUserId($token) {
-		$db = Factory::getDBO();
+		$db = $this->getDatabase();
 		$db->setQuery(
             'SELECT '.$db->qn('id').' FROM '.$db->qn('#__users') .
             ' WHERE '.$db->qn('activation').' = '.$db->q($token) .

@@ -18,7 +18,7 @@ class ProductPriceTable extends ShopbaseTable{
     }
     
     function getAddPrices($product_id){        
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $query = "SELECT * FROM `#__jshopping_products_prices` WHERE product_id=".$db->q($product_id)." ORDER BY product_quantity_start";
         $db->setQuery($query);
         $rows = $db->loadObJectList();

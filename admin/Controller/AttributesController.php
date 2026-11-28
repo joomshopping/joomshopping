@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 23.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -13,6 +13,7 @@ use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Filter\OutputFilter;
+use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\SelectOptions;
 defined('_JEXEC') or die();
 
@@ -37,28 +38,30 @@ class AttributesController extends BaseadminController{
         if ($ifilter['text_search'] ?? '') {
             $filter['text_search'] = $ifilter['text_search'];
         }
-        if ($ifilter['publish'] ?? 0) {
-            $filter['publish'] = $ifilter['publish'] % 2;
+        $_publish = SelectOptions::getPublishFilterValue($ifilter['publish'] ?? 0);
+        if (isset($_publish)) {
+            $filter['publish'] = $_publish;
         }
         if ($ifilter['used'] ?? 0) {
             $filter['used'] = $ifilter['used'] % 2;
         }
-        
+
     	$attributes = JSFactory::getModel("attribut");
     	$attributesvalue = JSFactory::getModel("attributvalue");
-        $rows = $attributes->getAllAttributes(0, null, $filter_order, $filter_order_Dir, ['calculate_product_count' => 1], $filter);
+        $rows = $attributes->getListItems($filter, ['order' => $filter_order, 'dir' => $filter_order_Dir], [], ['calculate_product_count' => 1]);
         $jshopConfig = JSFactory::getConfig();
         foreach($rows as $key => $value){
-            $values = $attributesvalue->getAllValues($rows[$key]->attr_id);
+            $values = $attributesvalue->getListItems([], [], [], ['attr_id' => $rows[$key]->attr_id]);
             $rows[$key]->count_values = count($values);
             $rows[$key]->values = HelperAdmin::getListValuesText(array_column($values, 'name'), $jshopConfig->admin_display_attribute_values_in_list_max, $jshopConfig->admin_display_values_in_list_show_first, $jshopConfig->admin_display_values_in_list_name_length);
         }
         $filterinput = [];
-        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
+        $filterinput['publish'] = HTMLHelper::_('select.genericlist', SelectOptions::getPublish(1, 1), 'filter[publish]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['publish'] ?? 0);
         $filterinput['used'] = HTMLHelper::_('select.genericlist', SelectOptions::getUsed(), 'filter[used]', 'class="form-select" onchange="document.adminForm.submit();"', 'id', 'name', $ifilter['used'] ?? 0);
 
         $view = $this->getView("attributes", 'html');
         $view->setLayout("list");
+        $view->trash_view = (($ifilter['publish'] ?? 0) == 3);
         $view->set('rows', $rows);
         $view->set('filter_order', $filter_order);
         $view->set('filter_order_Dir', $filter_order_Dir);
@@ -77,6 +80,7 @@ class AttributesController extends BaseadminController{
         $attribut->load($attr_id);
         if (!$attr_id) {
             $attribut->required = 1;
+            $attribut->publish = 1;
         }
         if (!$attribut->independent){
             $attribut->independent = 0;
@@ -85,7 +89,7 @@ class AttributesController extends BaseadminController{
             $attribut->allcats = 1;
         }
         $_lang = JSFactory::getModel("languages");
-        $languages = $_lang->getAllLanguages(1);
+        $languages = $_lang->getListItems(['publish' => 1]);
         $multilang = count($languages)>1;
 
         $type_attribut = HTMLHelper::_('select.genericlist', SelectOptions::getAttributeType(), 'attr_type','class = "inputbox form-select"','attr_type_id','attr_type',$attribut->attr_type);
@@ -93,7 +97,16 @@ class AttributesController extends BaseadminController{
         $lists['allcats'] = HTMLHelper::_('select.radiolist', SelectOptions::getAttributeShowCategory(), 'allcats','onclick="jshopAdmin.PFShowHideSelectCats()"','id','value', $attribut->allcats);
         $categories_selected = $attribut->getCategorys();
         $lists['categories'] = HTMLHelper::_('select.genericlist', SelectOptions::getCategories(0), 'category_id[]','class="inputbox form-select" size="10" multiple = "multiple"','category_id','name', $categories_selected);
-        $lists['group'] = HTMLHelper::_('select.genericlist', SelectOptions::getAttributeGroups(),'group','class="inputbox form-select"','id','name', $attribut->group);
+        $groups = SelectOptions::getAttributeGroups();
+        if ($attribut->group && !in_array($attribut->group, array_column($groups, 'id'))){
+            // the current group is in the trash - keep it in the select, otherwise the attribute loses its group on save
+            $_group = JSFactory::getTable('attributesgroup');
+            $_group->load($attribut->group);
+            if ($_group->id){
+                $groups[] = HTMLHelper::_('select.option', $_group->id, $_group->getName().' ('.Text::_('JTRASHED').')', 'id', 'name');
+            }
+        }
+        $lists['group'] = HTMLHelper::_('select.genericlist', $groups,'group','class="inputbox form-select"','id','name', $attribut->group);
         
         OutputFilter::objectHTMLSafe($attribut, ENT_QUOTES);
 	    

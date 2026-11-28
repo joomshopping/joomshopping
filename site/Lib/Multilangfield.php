@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Lib;
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Helper\Error as JSError;
 
 defined('_JEXEC') or die();
@@ -61,7 +62,7 @@ class MultiLangfield{
     
     function addNewFieldLandInTables($lang, $defaultLang = ""){
         $finish = 1;
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         foreach($this->tableFields as $table_name_end=>$table){
             $table_name = "#__jshopping_".$table_name_end;
             
@@ -118,7 +119,7 @@ class MultiLangfield{
     }
 
     function updateFieldLandInTables($lang){
-        $db = Factory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
         foreach($this->tableFields as $table_name_end=>$table){
             foreach($table as $k=>$field){
                 $nf = $field[0]."_".$lang;

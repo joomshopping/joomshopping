@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 
 /**
-* @version      5.9.4 17.10.2026
+* @version      5.11.0 24.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -35,7 +35,9 @@ function selectUserBehaviour(uid){
        <?php echo Text::_('JSHOP_PUBLISH')?>
      </td>
      <td>
-       <input type="checkbox" name="coupon_publish" value="1" <?php if ($row->coupon_publish) echo 'checked="checked"'?> />
+       <div class="form-check form-switch">
+           <input role="switch" class="form-check-input" type="checkbox" name="coupon_publish" value="1" <?php if ($row->coupon_publish > 0) echo 'checked="checked"'?> />
+       </div>
      </td>
    </tr>
    <tr>
@@ -97,7 +99,9 @@ function selectUserBehaviour(uid){
        <?php echo Text::_('JSHOP_FINISHED_AFTER_USED')?>
      </td>
      <td>
-       <input type="checkbox" name="finished_after_used" value="1" <?php if ($row->finished_after_used) echo 'checked="true"'?> />
+       <div class="form-check form-switch">
+           <input role="switch" class="form-check-input" type="checkbox" name="finished_after_used" value="1" <?php if ($row->finished_after_used) echo 'checked="true"'?> />
+       </div>
      </td>
    </tr>
    <?php $pkey="etemplatevar";if ($this->$pkey){print $this->$pkey;}?>

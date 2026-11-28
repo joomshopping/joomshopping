@@ -19,7 +19,7 @@ class StaticTextTable extends ShopbaseTable{
     
     function loadData($alias){
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();         
+        $db = $this->getDatabase();         
         $query = "SELECT id, alias, `".$lang->get('text')."` as text FROM `#__jshopping_config_statictext` where alias='".$db->escape($alias)."'";
 		Factory::getApplication()->triggerEvent('onBeforeLoadDataStaticTextTable', array(&$query, &$alias));
         $db->setQuery($query);
@@ -31,7 +31,7 @@ class StaticTextTable extends ShopbaseTable{
             return array();
         }
         $lang = JSFactory::getLang();
-        $db = Factory::getDBO();  
+        $db = $this->getDatabase();  
         $ids = implode(',', $list);
         $query = "SELECT id, alias, `".$lang->get('text')."` as text FROM `#__jshopping_config_statictext` where id IN (".$db->escape($ids).")";
         $db->setQuery($query);

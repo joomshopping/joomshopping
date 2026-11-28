@@ -18,7 +18,7 @@ class AttributesGroupTable extends MultilangTable{
     }
     
     function getList(){
-        $db = Factory::getDBO();
+        $db = $this->getDatabase();
         $lang = JSFactory::getLang(); 
         $query = "SELECT id, `".$lang->get("name")."` as name, ordering FROM `#__jshopping_attr_groups` order by ordering";
         $db->setQuery($query);
