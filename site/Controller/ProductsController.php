@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.2.2 23.10.2023
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -71,6 +71,8 @@ class ProductsController extends BaseController{
 		$view->set("rows", $products);
 		$view->set("count_product_to_row", $productlist->getCountProductsToRow());
         $view->set('action', $action);
+        $view->set('filter_form_method', $productlist->getFilterFormMethod());
+        $view->set('filter_form_params', $productlist->getFilterFormParams());
         $view->set('allow_review', $allow_review);
 		$view->set('orderby', $orderby);		
 		$view->set('product_count', $product_count_sel);
@@ -157,6 +159,8 @@ class ProductsController extends BaseController{
         $view->set('display_pagination', 0);
         $view->set('shippinginfo', Helper::SEFLink($jshopConfig->shippinginfourl,1));
         $view->set('action', $action);
+        $view->set('filter_form_method', $productlist->getFilterFormMethod());
+        $view->set('filter_form_params', $productlist->getFilterFormParams());
         $view->set('orderby', $orderby);
 		$view->set('willBeUseFilter', $willBeUseFilter);
         $view->_tmp_list_products_html_start = "";

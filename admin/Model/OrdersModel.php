@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 25.11.2026
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -550,8 +550,7 @@ class OrdersModel extends BaseadminModel{
             $order->order_date = Helper::getJsDate();
             $orderNumber = $jshopConfig->getNextOrderNumber(1);
             $order->order_number = $order->formatOrderNumber($orderNumber);
-            $order->order_hash = md5(time().$order->order_total.$order->user_id);
-            $order->file_hash = md5(time().$order->order_total.$order->user_id."hashfile");
+            $order->generateHashes();
             $order->ip_address = $_SERVER['REMOTE_ADDR'];
             $order->order_status = $jshopConfig->default_status_order;
         }

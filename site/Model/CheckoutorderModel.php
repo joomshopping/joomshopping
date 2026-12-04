@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.3.1 15.01.2024
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -129,8 +129,7 @@ class CheckoutOrderModel  extends CheckoutModel{
         $order->currency_code = $jshopConfig->currency_code;
         $order->currency_code_iso = $jshopConfig->currency_code_iso;
         $order->order_number = $order->formatOrderNumber($orderNumber);
-        $order->order_hash = md5(time().$order->order_total.$order->user_id);
-        $order->file_hash = md5(time().$order->order_total.$order->user_id."hashfile");
+        $order->generateHashes();
         $order->display_price = $jshopConfig->display_price_front_current;
         $order->lang = $jshopConfig->getLang();
 

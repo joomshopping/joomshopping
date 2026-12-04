@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -12,7 +12,10 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 defined('_JEXEC') or die();
 ?>
 <?php print $this->_tmp_before_form_filter_html ?? '';?>
-<form action="<?php print $this->action;?>" method="post" name="sort_count" id="sort_count" class="form-horizontal">
+<form action="<?php print $this->action;?>" method="<?php print $this->filter_form_method ?? 'post'?>" name="sort_count" id="sort_count" class="form-horizontal">
+<?php foreach($this->filter_form_params ?? [] as $k => $v){?>
+<input type="hidden" name="<?php print htmlspecialchars($k, ENT_QUOTES)?>" value="<?php print htmlspecialchars($v, ENT_QUOTES)?>">
+<?php }?>
 <div class="form_sort_count">
 <?php if ($this->config->show_sort_product || $this->config->show_count_select_products) : ?>
 <div class="block_sorting_count_to_page">

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -119,6 +119,8 @@ class CategoryController extends BaseController{
         $view->product_count = $product_count_sel;
         $view->sorting = $sorting_sel;
         $view->action = $action;
+        $view->filter_form_method = $productlist->getFilterFormMethod();
+        $view->filter_form_params = $productlist->getFilterFormParams();
         $view->orderby = $orderby;
         $view->manufacuturers_sel = $manufacuturers_sel;
         $view->filters = $filters;

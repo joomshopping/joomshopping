@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -628,7 +628,7 @@ class Order extends \TCPDF{
         if ($order->pdf_file!=''){
             $name_pdf = $order->pdf_file;
         }else{
-            $name_pdf = $order->order_id."_".md5(uniqid(rand(0,100))).".pdf";
+            $name_pdf = $order->order_id."_".bin2hex(random_bytes(16)).".pdf";
         }
         $dispatcher->triggerEvent('onBeforeCreatePdfOrderEnd', array(&$order, &$pdf, &$name_pdf));
         $pdf->Output($jshopConfig->pdf_orders_path."/".$name_pdf, 'F');

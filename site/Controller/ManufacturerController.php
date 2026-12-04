@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -104,6 +104,8 @@ class ManufacturerController extends BaseController{
 		$view->set("count_product_to_row", $productlist->getCountProductsToRow());
 		$view->set("manufacturer", $manufacturer);
         $view->set('action', $action);
+        $view->set('filter_form_method', $productlist->getFilterFormMethod());
+        $view->set('filter_form_params', $productlist->getFilterFormParams());
         $view->set('allow_review', $allow_review);
 		$view->set('orderby', $orderby);		
 		$view->set('product_count', $product_count_sel);

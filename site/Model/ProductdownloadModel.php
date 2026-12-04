@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 21.11.2026
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -45,7 +45,9 @@ class ProductDownloadModel{
 	}
 	
 	public function checkHash(){
-		return $this->order->file_hash==$this->hash && $this->order->publish >= 0;
+		$file_hash = (string)$this->order->file_hash;
+		return $this->order->order_id && is_string($this->hash) && $this->hash !== '' && $file_hash !== ''
+			&& hash_equals($file_hash, $this->hash) && $this->order->publish >= 0;
 	}
     
 	public function checkOrderStatusPaid(){
@@ -125,7 +127,7 @@ class ProductDownloadModel{
 	
 	public function downloadFile($file_name){
 		if (!file_exists($file_name)){
-            throw new Exception('Error. File not exist');
+            throw new \Exception('Error. File not exist');
         }
 		
         header("Cache-Control: no-cache, must-revalidate");

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 22.11.2026
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -8,6 +8,7 @@
 */
 namespace Joomla\Component\Jshopping\Site\Model\Productlist;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Filter\InputFilter;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\Component\Jshopping\Site\Helper\Pagination;
@@ -18,19 +19,40 @@ defined('_JEXEC') or die();
 
 #[\AllowDynamicProperties]
 class ListModel{
+
+    protected $action = null;
+    protected $filter_form_route_keys =array('option', 'controller', 'view', 'task', 'Itemid', 'lang', 'category_id', 'manufacturer_id', 'vendor_id', 'label_id');
     	
     public $multi_page_list = 1;
     public $table = null;
     public $default_adv_query = "";
     public $default_adv_from = "";
 
+    // optional array param: order, orderby, limit, limitstart - a given key is used instead of the request
     public function loadRequestData(){
+        $params = func_num_args() ? (array)func_get_arg(0) : array();
 		$app = Factory::getApplication();
 		$context = $this->getContext();
-		$limitstart = $app->input->getInt('limitstart');
-        $orderby = $app->getUserStateFromRequest($context.'orderby', 'orderby', $this->getDefaultProductSortingDirection(), 'int');
-        $order = $app->getUserStateFromRequest($context.'order', 'order', $this->getDefaultProductSorting(), 'cmd');
-        $limit = $app->getUserStateFromRequest($context.'limit', 'limit', $this->getCountProductsPerPage(), 'int');
+        if (isset($params['limitstart'])){
+            $limitstart = (int)$params['limitstart'];
+        }else{
+            $limitstart = $app->input->getInt('limitstart');
+        }
+        if (isset($params['orderby'])){
+            $orderby = (int)$params['orderby'];
+        }else{
+            $orderby = $app->getUserStateFromRequest($context.'orderby', 'orderby', $this->getDefaultProductSortingDirection(), 'int');
+        }
+        if (isset($params['order'])){
+            $order = InputFilter::getInstance()->clean($params['order'], 'cmd');
+        }else{
+            $order = $app->getUserStateFromRequest($context.'order', 'order', $this->getDefaultProductSorting(), 'cmd');
+        }
+        if (isset($params['limit'])){
+            $limit = (int)$params['limit'];
+        }else{
+            $limit = $app->getUserStateFromRequest($context.'limit', 'limit', $this->getCountProductsPerPage(), 'int');
+        }
         if (!$limit){
             $limit = $this->getCountProductsPerPage();
         }
@@ -40,11 +62,13 @@ class ListModel{
         $this->setLimitStart($limitstart);
 	}
 
+    // optional array param: order, orderby, limit, limitstart, filters (merged over the request filters)
 	public function load(){
+        $params = func_num_args() ? (array)func_get_arg(0) : array();
         $app = Factory::getApplication();
 		$app->triggerEvent('onBeforeLoadProductList', array());
 
-		$this->loadRequestData();
+		$this->loadRequestData($params);
 		$limitstart = $this->getLimitStart();
 		$orderby = $this->getOrderBy();
 		$order = $this->getOrder();
@@ -55,6 +79,9 @@ class ListModel{
 		$this->setImageSortDir($image_sort_dir);
         $field_order = $this->getProductFieldSorting($order);
 		$filters = $this->getFilterListProduct();
+        if (isset($params['filters']) && is_array($params['filters'])){
+            $filters = array_merge($filters, $params['filters']);
+        }
         $this->setFilters($filters);
 
         if ($this->getMultiPageList()){
@@ -444,9 +471,42 @@ class ListModel{
         return $this->filters;
     }
 	
+    // own action of the filter form instead of the current url, e.g. Helper::SEFLink(...)
+    public function setAction($action){
+        $this->action = html_entity_decode((string)$action, ENT_QUOTES);
+    }
+
+    protected function getActionUrl(){
+        return $this->action ?? $_SERVER['REQUEST_URI'];
+    }
+
     public function getAction(){
-		$action = Helper::xhtmlUrl($_SERVER['REQUEST_URI']);
+		$action = Helper::xhtmlUrl($this->getActionUrl());
+        if ($this->getFilterFormMethod() == 'get'){
+            // a GET form drops the query of its action, routing params go to getFilterFormParams()
+            $action = strtok($action, '?');
+        }
         return $action;
+    }
+
+    public function getFilterFormMethod(){
+        return JSFactory::getConfig()->product_list_filter_form_method == 'get' ? 'get' : 'post';
+    }
+
+    // routing params of the current url, sent as hidden fields by the GET filter form
+    public function getFilterFormParams(){
+        $params = array();
+        if ($this->getFilterFormMethod() != 'get'){
+            return $params;
+        }
+        $query = array();
+        parse_str((string)parse_url($this->getActionUrl(), PHP_URL_QUERY), $query);
+        foreach($this->filter_form_route_keys as $key){
+            if (isset($query[$key]) && is_scalar($query[$key])){
+                $params[$key] = (string)$query[$key];
+            }
+        }
+        return $params;
     }
 	
     public function getProducts(){

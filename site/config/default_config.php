@@ -275,6 +275,7 @@ $config->hide_product_rating = 0;
 $config->show_client_id_in_my_account = 0;
 $config->orderchangestatus_email_html = 0;
 $config->search_form_method = 'post';
+$config->product_list_filter_form_method = 'post';
 $config->admin_list_related_show_prod_code = 1;
 $config->manufacturer_code_in_cart = 0;
 $config->manufacturer_code_in_product_list = 0;
@@ -533,6 +534,7 @@ $other_config = array(
     'category_sorting_direction',
     'manufacturer_sorting_direction',
     'search_form_method',
+    'product_list_filter_form_method',
     'frontend_select_class_css',
     'frontend_attribute_select_class_css',
     'frontend_attribute_select_size',
@@ -714,6 +716,10 @@ $other_config_select = array(
         'desc'=>'desc'
     ),
     'search_form_method'=>array(
+        'post'=>'post',
+        'get'=>'get'
+    ),
+    'product_list_filter_form_method'=>array(
         'post'=>'post',
         'get'=>'get'
     ),

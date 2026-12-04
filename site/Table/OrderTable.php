@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.1 04.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -34,6 +34,13 @@ class OrderTable extends ShopbaseTable{
         $obj = $this;
         Factory::getApplication()->triggerEvent('onBeforeStoreTableOrder', array(&$obj));
         return parent::store($updateNulls);
+    }
+
+    public function generateHashes(){
+        $this->order_hash = bin2hex(random_bytes(16));
+        $this->file_hash = bin2hex(random_bytes(32));
+        $obj = $this;
+        Factory::getApplication()->triggerEvent('onAfterGenerateOrderHashes', array(&$obj));
     }
 
     function getAllItems(){
