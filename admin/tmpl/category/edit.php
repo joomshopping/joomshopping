@@ -130,8 +130,9 @@ $jshopConfig = $this->config;
                                 <?php echo Text::_('JSHOP_PUBLISH') ?>
                             </td>
                             <td>
+                                <input type="hidden" name="category_publish" value="<?php print ($row->category_publish == -1) ? -1 : 0?>" />
                                 <div class="form-check form-switch">
-                                    <input role="switch" class="form-check-input" type="checkbox" name="category_publish" value="1" <?php if ($row->category_publish) echo 'checked="checked"' ?> />
+                                    <input role="switch" class="form-check-input" type="checkbox" name="category_publish" value="1" <?php if ($row->category_publish == 1) echo 'checked="checked"' ?> />
                                 </div>
                             </td>
                         </tr>

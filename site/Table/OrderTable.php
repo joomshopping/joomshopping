@@ -891,16 +891,22 @@ class OrderTable extends ShopbaseTable{
         $db->setQuery($query);
         return $db->loadObject();
 	}
-
-    public function orderCreateAndSetStatus($status, $need_create_order) {
+    
+    public function orderCreateAndSetStatus($status, $need_create_order, $lock_statuses = []) {
         $db = $this->getDatabase();
 		$db->lockTable('#__jshopping_orders');
-        $prev_order_status_data = $this->getCurrentOrderStatus();
-		$adv_query = $need_create_order ? ", order_created=1" : '';
-        $query = "UPDATE `#__jshopping_orders` SET order_status=".$db->q($status)." ".$adv_query." WHERE order_id=".$db->q($this->order_id);
-        $db->setQuery($query);
-        $db->execute();
-        $db->unlockTables();
+        try {
+            $prev_order_status_data = $this->getCurrentOrderStatus();
+            $locked = $prev_order_status_data->order_created && in_array($prev_order_status_data->order_status, $lock_statuses);
+            if (!$locked) {
+                $adv_query = $need_create_order ? ", order_created=1" : '';
+                $query = "UPDATE `#__jshopping_orders` SET order_status=".$db->q($status)." ".$adv_query." WHERE order_id=".$db->q($this->order_id);
+                $db->setQuery($query);
+                $db->execute();
+            }
+        } finally {
+            $db->unlockTables();
+        }
         $app = Factory::getApplication();
         $app->triggerEvent('onOrderCreateAndSetStatus', array(&$this->order_id, &$status, &$prev_order_status_data));
         return $prev_order_status_data;

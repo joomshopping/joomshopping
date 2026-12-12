@@ -252,7 +252,8 @@ class CheckoutBuyModel  extends CheckoutModel{
 
 		if ($status) {
 			$need_create_order = (!in_array($status, $jshopConfig->payment_status_no_create_order));
-			$prev_order_status_data = $order->orderCreateAndSetStatus($status, $need_create_order);
+			$lock_statuses = $jshopConfig->payment_status_lock_change_status_by_ps;
+			$prev_order_status_data = $order->orderCreateAndSetStatus($status, $need_create_order, $lock_statuses);
 			if (!$prev_order_status_data->order_created && $need_create_order) {
 				$order = JSFactory::getTable('order');
         		$order->load($order_id);
@@ -264,7 +265,7 @@ class CheckoutBuyModel  extends CheckoutModel{
 					$this->sendOrderEmail($order->order_id);
 				}
 				$this->changeStatusOrder($order_id, $status, 0, $prev_order_status_data->order_status, 1);
-			} elseif ($prev_order_status_data->order_status != $status) {
+			} elseif ($prev_order_status_data->order_status != $status && !in_array($prev_order_status_data->order_status, $lock_statuses)) {
 				$email_send = $prev_order_status_data->order_created && (!in_array($status, $jshopConfig->payment_status_no_send_mail_status));
 				$this->changeStatusOrder($order_id, $status, $email_send, $prev_order_status_data->order_status, $email_send);
 			}

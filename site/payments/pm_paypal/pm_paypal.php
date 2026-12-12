@@ -6,7 +6,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Uri\Uri;
 
 /**
- * @version      5.11.0 23.11.2026
+ * @version      5.11.2 12.12.2026
  * @author       MAXXmarketing GmbH
  * @package      Jshopping
  * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -74,10 +74,10 @@ class pm_paypal extends PaymentRoot {
         curl_setopt($ch, CURLOPT_HTTPHEADER, array('Connection: Close'));
         if (!($res = curl_exec($ch))) {
             Helper::saveToLog("payment.log", "Paypal failed: " . curl_error($ch) . '(' . curl_errno($ch) . ')');
-            curl_close($ch);
+            if (PHP_VERSION_ID < 80000) curl_close($ch);
             exit;
         } else {
-            curl_close($ch);
+            if (PHP_VERSION_ID < 80000) curl_close($ch);
         }
         Helper::saveToLog("paymentdata.log", "RES: $res");
 

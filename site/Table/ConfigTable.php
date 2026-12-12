@@ -76,6 +76,7 @@ class ConfigTable{
             'payment_status_disable_cancel_client',
             'payment_status_no_create_order',
             'payment_status_no_send_mail_status',
+            'payment_status_lock_change_status_by_ps',
             'allow_limit_request_cart_to',
             'allow_image_upload',
             'allow_video_upload',

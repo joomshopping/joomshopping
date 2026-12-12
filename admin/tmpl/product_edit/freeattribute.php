@@ -26,8 +26,9 @@ defined('_JEXEC') or die();
          <label for="freeattribut_<?php print $freeattrib->id?>" class="mb-0"><?php echo $freeattrib->name;?></label>
        </td>
        <td class="align-middle">
+         <input type="hidden" name="freeattribut[<?php print $freeattrib->id?>]" value="0" />
          <div class="form-check form-switch mb-0">
-           <input type="checkbox" class="form-check-input" role="switch" id="freeattribut_<?php print $freeattrib->id?>" name="freeattribut[<?php print $freeattrib->id?>]" value="1" <?php if (isset($freeattrib->pactive) && $freeattrib->pactive) echo 'checked="checked"'?> />
+           <input type="checkbox" class="form-check-input" role="switch" id="freeattribut_<?php print $freeattrib->id?>" name="freeattribut[<?php print $freeattrib->id?>]" value="1" <?php if (!empty($freeattrib->pactive)) echo 'checked="checked"'?> />
          </div>
        </td>
        <?php if (isset($freeattrib->ext_html)) print $freeattrib->ext_html?>

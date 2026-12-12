@@ -121,8 +121,9 @@ $jshopConfig=JSFactory::getConfig();
            <?php echo Text::_('JSHOP_PUBLISH')?>
          </td>
          <td>
+           <input type="hidden" name="manufacturer_publish" value="<?php print ($row->manufacturer_publish == -1) ? -1 : 0?>" />
            <div class="form-check form-switch">
-               <input role="switch" type="checkbox" class="form-check-input" id="manufacturer_publish" name="manufacturer_publish" value="1" <?php if ($row->manufacturer_publish) echo 'checked="checked"'?>  />
+               <input role="switch" type="checkbox" class="form-check-input" id="manufacturer_publish" name="manufacturer_publish" value="1" <?php if ($row->manufacturer_publish == 1) echo 'checked="checked"'?>  />
            </div>
          </td>
        </tr>

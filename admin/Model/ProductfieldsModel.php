@@ -136,12 +136,14 @@ class ProductfieldsModel extends BaseadminModel{
     }
     
     public function save(array $post){
-        $id = (int)$post["id"];
+        $id = (int)($post["id"] ?? 0);
         $productfield = JSFactory::getTable('productfield');
-        $post['multilist'] = 0;
-        if ($post['type']==-1){
-            $post['type'] = 0;
-            $post['multilist'] = 1;
+        if (isset($post['type'])){
+            $post['multilist'] = 0;
+            if ($post['type']==-1){
+                $post['type'] = 0;
+                $post['multilist'] = 1;
+            }
         }
         $app = Factory::getApplication();
         $app->triggerEvent('onBeforeSaveProductField', array(&$post));
@@ -149,13 +151,20 @@ class ProductfieldsModel extends BaseadminModel{
             $productfield->load($id);
             $old_type = $productfield->type;
             $old_multilist = $productfield->multilist;
-            if ($old_type == 1 && $post['type'] != 1) {
+            if ($old_type == 1 && isset($post['type']) && $post['type'] != 1) {
                 $this->converProductDataDeprecatedTextToList($id, $post['type']);
             }
         }
         $productfield->bind($post);
-        $categorys = $post['category_id'] ?? [];
-        $productfield->setCategorys($categorys);
+        if (isset($post['category_id']) || !empty($post['category_id_send'])){
+            $categorys = $post['category_id'] ?? [];
+            if (!is_array($categorys)){
+                $categorys = [];
+            }
+            $productfield->setCategorys($categorys);
+        } elseif (!$id){
+            $productfield->setCategorys([]);
+        }
         if (!$id){
             $productfield->ordering = null;
             $productfield->ordering = $productfield->getNextOrder();

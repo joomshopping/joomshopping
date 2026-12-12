@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.1 04.12.2026
+* @version      5.11.2 12.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -542,7 +542,7 @@ class ListModel{
     }
 
     function getProductFieldSorting($order){
-        return JSFactory::getConfig()->sorting_products_field_select[$order];
+        return JSFactory::getConfig()->sorting_products_field_select[$order ?? ''] ?? '';
     }
 
     public function getContext(){

@@ -111,7 +111,9 @@ class CouponsModel extends BaseadminModel{
     public function getPrepareDataSave($input){
         $post = $input->post->getArray();
         $post['coupon_code'] = $input->getVar("coupon_code");
-        $post['coupon_publish'] = $input->getInt("coupon_publish", 0);
+        if (isset($post['coupon_publish'])){
+            $post['coupon_publish'] = $input->getInt("coupon_publish");
+        }
         $post['finished_after_used'] = $input->getInt("finished_after_used", 0);
         $post['coupon_value'] = Helper::saveAsPrice($post['coupon_value']);
         return $post;

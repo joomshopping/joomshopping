@@ -71,6 +71,7 @@ $row=$this->row;
 
 <input type="hidden" name="task" value="" />
 <input type="hidden" name="id" value="<?php echo (int)$row->id?>" />
+<input type="hidden" name="params_send" value="1" />
 <?php print $this->tmp_html_end?>
 <?php print HTMLHelper::_('form.token');?>
 </form>

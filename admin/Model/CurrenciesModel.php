@@ -109,8 +109,9 @@ class CurrenciesModel extends BaseadminModel{
     
     public function getPrepareDataSave($input){
         $post = $input->post->getArray();
-        $post['currency_publish'] = $post['currency_publish'] ?? 0;
-        $post['currency_value'] = Helper::saveAsPrice($post['currency_value']);
+        if (isset($post['currency_value'])){
+            $post['currency_value'] = Helper::saveAsPrice($post['currency_value']);
+        }
         return $post;
     }
     
@@ -119,10 +120,24 @@ class CurrenciesModel extends BaseadminModel{
         $currency = JSFactory::getTable('currency');
         $dispatcher->triggerEvent('onBeforeSaveCurrencie', array(&$post));
         $currency->bind($post);
-        if ($currency->currency_value==0){
+        if ((!$currency->currency_id || isset($post['currency_value'])) && $currency->currency_value==0){
             $currency->currency_value = 1;
         }
-        $this->_reorderCurrency($currency);
+        $db = $this->getDatabase();
+        $currency_id = (int)$currency->currency_id;
+        if (isset($post['currency_ordering'])){
+            $old_ordering = null;
+            if ($currency_id){
+                $db->setQuery("SELECT `currency_ordering` FROM `#__jshopping_currencies` WHERE `currency_id` = ".$currency_id);
+                $old_ordering = $db->loadResult();
+            }
+            // the passed ordering is "after the item with this ordering"; the own ordering keeps the position
+            if ($old_ordering === null || (int)$old_ordering != (int)$currency->currency_ordering){
+                $this->_reorderCurrency($currency);
+            }
+        } elseif (!$currency_id){
+            $currency->currency_ordering = $currency->getNextOrder();
+        }
         if (!$currency->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE'));
             return 0;
@@ -142,7 +157,7 @@ class CurrenciesModel extends BaseadminModel{
         $db = $this->getDatabase();
         $query = "UPDATE `#__jshopping_currencies`
                     SET `currency_ordering` = currency_ordering + 1
-                    WHERE `currency_ordering` > '" . $currency->currency_ordering . "'";
+                    WHERE `currency_ordering` > " . (int)$currency->currency_ordering;
         $db->setQuery($query);
         $db->execute();
         $currency->currency_ordering++;

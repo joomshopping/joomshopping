@@ -111,6 +111,7 @@ defined('_JEXEC') or die();
        <?php echo Text::_('JSHOP_CATEGORIES')?>*
      </td>
      <td>
+       <input type="hidden" name="category_id_send" value="1" />
        <?php echo $this->lists['categories'];?>
      </td>
    </tr>

@@ -30,6 +30,34 @@ var jshopAdminClass = function(){
         });
     };
 
+    this.orderAdminCommentEdit = function(show){
+        jQuery('#order_admin_comment_form').toggle(!!show);
+        jQuery('#order_admin_comment_text, #order_admin_comment_edit').toggle(!show);
+        if (show){
+            jQuery('#order_admin_comment_value').trigger('focus');
+        }
+    };
+
+    this.orderAdminCommentSave = function(orderId, token){
+        let url = 'index.php?option=com_jshopping&controller=orders&task=saveadmincomment&ajax=1';
+        let data = {order_id: orderId, admin_comment: jQuery('#order_admin_comment_value').val()};
+        data[token] = 1;
+        jshopAdmin.ajaxLoadAnimate().show();
+        jQuery.ajax({url: url, type: 'POST', data: data, dataType: 'json', cache: false}).done(function(res){
+            if (res && res.success){
+                jQuery('#order_admin_comment_text').html(res.html);
+                jQuery('#order_admin_comment_value').val(res.admin_comment);
+                that.orderAdminCommentEdit(0);
+            }else{
+                alert(res && res.message ? res.message : 'Error');
+            }
+        }).fail(function(){
+            alert('Error');
+        }).always(function(){
+            jshopAdmin.ajaxLoadAnimate().hide();
+        });
+    };
+
     this.verifyStatus = function(orderStatus, orderId, message, extended){        
         if (extended == 0){
             var statusNewId = $('#select_status_id' + orderId).val();
@@ -1685,6 +1713,14 @@ jQuery(document).ready(function(){
 	jQuery(document).on('change', '.shop-list-order select[name^=select_status_id]', function(){
 		jQuery(this).closest('td').find('.update_status_panel').removeClass('d-none');
 	});
+
+    jQuery(document).on('click', '.shop-list-order .js-order-unlock', function(e){
+        e.preventDefault();
+        if (!confirm(Joomla.Text._('JSHOP_ORDER_UNLOCK_WARNING'))) return;
+        var tpl = jQuery(this).next('template');
+        jQuery(this).replaceWith(tpl[0].content.cloneNode(true));
+        tpl.remove();
+    });
 
     jQuery(document).on('click', '.jshop_edit .extrafields_btn_add', function(){
         jshopAdmin.productExtrafieldOptionPopup(this, 'add');

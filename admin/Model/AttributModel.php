@@ -152,15 +152,13 @@ class AttributModel extends BaseadminModel{
             $post['attr_ordering'] = $attribut->getNextOrder();
         }
         $attribut->bind($post);
-        if (isset($post['category_id'])){ 
-            $categorys = $post['category_id'];
-        }else{
-            $categorys = array();
+        if (isset($post['category_id']) || !empty($post['category_id_send'])){
+            $categorys = $post['category_id'] ?? [];
+            if (!is_array($categorys)){
+                $categorys = array();
+            }
+            $attribut->setCategorys($categorys);
         }
-        if (!is_array($categorys)){
-            $categorys = array();
-        }
-        $attribut->setCategorys($categorys);
         if (!$attribut->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE'));
             return 0;

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.1 03.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -417,6 +417,11 @@ class ProductsController extends BaseadminController{
         $_product_option = JSFactory::getTable('productoption');
         $product_options = $_product_option->getProductOptions($product_id);
         $product->product_options = $product_options;
+        $product->product_options_list = $_product_option->getProductOptionsFull($product_id, 0);
+        $lists['product_options_display'] = [
+            $_product_option::DISPLAY_HIDE => Text::_('JSHOP_HIDE'),
+            $_product_option::DISPLAY_FRONT => Text::_('JSHOP_PRODUCT_OPTION_DISPLAY_FRONT')
+        ];
 
         if ($jshopConfig->return_policy_for_product){
             $_statictext = JSFactory::getModel("statictext");
@@ -465,6 +470,7 @@ class ProductsController extends BaseadminController{
         $view->plugin_template_files='';
         $view->plugin_template_extrafields='';
         $view->plugin_template_video='';
+        $view->plugin_template_options='';
         $app->triggerEvent('onBeforeDisplayEditProductView', array(&$view) );
 		$view->display();
     }
@@ -481,6 +487,12 @@ class ProductsController extends BaseadminController{
         if (intval($product->parent_id)!=0){
             print "<script type='text/javascript'>window.close();</script>";
 			return;
+        }
+        if (($product->min_price==0 || $product->product_price==0) && !JSFactory::getConfig()->user_as_catalog){
+            JSError::raiseNotice("", Text::_('JSHOP_YOU_NOT_SET_PRICE'));
+        }
+        if (!count($model->getCategorysIdInProduct($product->product_id))){
+            JSError::raiseNotice("", Text::_('JSHOP_PRODUCT_WILL_NOT_SHOWN_WITHOUT_CATEGORY'));
         }
         if ($this->getTask()=='apply'){
             $this->setRedirect("index.php?option=com_jshopping&controller=products&task=edit&product_id=".$product->product_id, Text::_('JSHOP_PRODUCT_SAVED'));

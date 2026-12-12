@@ -84,7 +84,9 @@ class TaxesModel extends BaseadminModel{
 
     function save(array $post){
         $tax = JSFactory::getTable('tax');
-        $post['tax_value'] = Helper::saveAsPrice($post['tax_value']);
+        if (isset($post['tax_value'])){
+            $post['tax_value'] = Helper::saveAsPrice($post['tax_value']);
+        }
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeSaveTax', array(&$tax));
         $tax->bind($post);

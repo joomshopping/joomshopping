@@ -3,7 +3,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.6.2 15.04.2025
+* @version      5.11.1 03.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -250,6 +250,17 @@ include(__DIR__."/load.js.php");
                         <?php if ($extra_field['grshowclose']){?>
                             </div>
                         <?php }?>
+                    <?php }?>
+                    </div>
+                <?php }?>
+
+                <?php if (!empty($this->product->product_options_front)){?>
+                    <div class="product_options">
+                    <?php foreach($this->product->product_options_front as $product_option){?>
+                        <div class="product_options_el">
+                            <span class="product_options_name"><?php print htmlspecialchars($product_option->key)?></span>:
+                            <span class="product_options_value"><?php print nl2br(htmlspecialchars((string)$product_option->value))?></span>
+                        </div>
                     <?php }?>
                     </div>
                 <?php }?>

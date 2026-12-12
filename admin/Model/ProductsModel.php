@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.2 10.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -390,19 +390,24 @@ class ProductsModel extends BaseadminModel{
         $dispatcher = Factory::getApplication();
         $product = JSFactory::getTable('product');
         $id_vendor_cuser = HelperAdmin::getIdVendorForCUser();
+        $post['product_id'] = (int)($post['product_id'] ?? 0);
 
         if ($id_vendor_cuser && $post['product_id']){
             HelperAdmin::checkAccessVendorToProduct($id_vendor_cuser, $post['product_id']);
         }
-		$post['different_prices'] = 0;
-        if (isset($post['product_is_add_price']) && $post['product_is_add_price']){
-            $post['different_prices'] = 1;
+        if (isset($post['freeattribut'])){
+            $post['freeattribut'] = array_filter((array)$post['freeattribut']);
         }
-        if (!isset($post['product_publish'])) $post['product_publish'] = 0;
-        if (!isset($post['product_is_add_price'])) $post['product_is_add_price'] = 0;
-        if (!isset($post['unlimited'])) $post['unlimited'] = 0;
-        $post['product_price'] = Helper::saveAsPrice($post['product_price'] ?? 0);
-        $post['product_old_price'] = Helper::saveAsPrice($post['product_old_price'] ?? 0);
+        $categories_send = isset($post['category_id']) || !empty($post['category_id_send']);
+        if ($categories_send){
+            $post['category_id'] = array_values(array_filter(array_map('intval', (array)($post['category_id'] ?? []))));
+        }
+        $related_send = isset($post['related_products']) || !empty($post['related_products_send']);
+        if ($related_send){
+            $post['related_products'] = array_values(array_filter(array_map('intval', (array)($post['related_products'] ?? []))));
+        }
+        if (isset($post['product_price'])) $post['product_price'] = Helper::saveAsPrice($post['product_price']);
+        if (isset($post['product_old_price'])) $post['product_old_price'] = Helper::saveAsPrice($post['product_old_price']);
         if (isset($post['product_buy_price'])){
             $post['product_buy_price'] = Helper::saveAsPrice($post['product_buy_price']);
         }else{
@@ -410,37 +415,29 @@ class ProductsModel extends BaseadminModel{
         }
         if (isset($post['product_weight'])) $post['product_weight'] = Helper::saveAsPrice($post['product_weight']);
         if (isset($post['weight_volume_units'])) $post['weight_volume_units'] = Helper::saveAsPrice($post['weight_volume_units']);
-        if (!isset($post['related_products'])) $post['related_products'] = array();
         if (!$post['product_id']) $post['product_date_added'] = Helper::getJsDate();
         if (!isset($post['attrib_price'])) $post['attrib_price'] = null;
         if (!isset($post['attrib_ind_id'])) $post['attrib_ind_id'] = null;
         if (!isset($post['attrib_ind_price'])) $post['attrib_ind_price'] = null;
         if (!isset($post['attrib_ind_price_mod'])) $post['attrib_ind_price_mod'] = null;
-        if (!isset($post['freeattribut'])) $post['freeattribut'] = null;
         $post['date_modify'] = Helper::getJsDate();
-        $post['edit'] = intval($post['product_id']);
-        if (!isset($post['product_add_discount'])) $post['product_add_discount'] = [];
-        if (!isset($post['quantity_start'])) $post['quantity_start'] = [];
-		if (!isset($post['quantity_finish'])) $post['quantity_finish'] = [];
-        $post['min_price'] = $this->getMinimalPrice($post['product_price'], $post['attrib_price'], array($post['attrib_ind_id'], $post['attrib_ind_price_mod'], $post['attrib_ind_price']), $post['product_is_add_price'], $post['product_add_discount']);
+        $post['edit'] = $post['product_id'];
         if ($id_vendor_cuser){
             $post['vendor_id'] = $id_vendor_cuser;
         }
-        if (!isset($post['main_category_id']) || !$post['main_category_id']) {
-            $post['main_category_id'] = $post['category_id'][0] ?? 0;
+        if ($categories_send){
+            if (!isset($post['main_category_id']) || !in_array((int)$post['main_category_id'], $post['category_id'])){
+                $post['main_category_id'] = $post['category_id'][0] ?? 0;
+            }
         }
 
         if (isset($post['attr_count']) && is_array($post['attr_count'])){
-            $qty = 0;
             foreach($post['attr_count'] as $key => $_qty) {
-				$post['attr_count'][$key] = Helper::saveAsPrice($_qty);
-                if ($_qty > 0) $qty += $post['attr_count'][$key];
+                $post['attr_count'][$key] = Helper::saveAsPrice($_qty);
             }
-
-            $post['product_quantity'] = $qty;
         }
 
-        if ($post['unlimited']){
+        if (!empty($post['unlimited'])){
             $post['product_quantity'] = 1;
         }
 
@@ -469,26 +466,9 @@ class ProductsModel extends BaseadminModel{
             }
         }
 
-        if (is_array($post['attrib_price']) && count(array_unique($post['attrib_price']))>1){
-            $post['different_prices'] = 1;
-        }
-        if (is_array($post['attrib_ind_price'])){
-            $tmp_attr_ind_price = array();
-            foreach($post['attrib_ind_price'] as $k=>$v){
-                $tmp_attr_ind_price[] = $post['attrib_ind_price_mod'][$k].$post['attrib_ind_price'][$k];
-            }
-            if (count(array_unique($tmp_attr_ind_price))>1){
-                $post['different_prices'] = 1;
-            }
-        }
-
         $dispatcher->triggerEvent('onBeforeDisplaySaveProduct', array(&$post, &$product));
 
         $product->bind($post);
-
-        if (($product->min_price==0 || $product->product_price==0) && !$jshopConfig->user_as_catalog && $product->parent_id==0){
-            JSError::raiseNotice("", Text::_('JSHOP_YOU_NOT_SET_PRICE'));
-        }
 
         if (isset($post['set_main_image'])) {
             $image= JSFactory::getTable('image');
@@ -511,38 +491,48 @@ class ProductsModel extends BaseadminModel{
             $this->uploadVideo($product, $product_id, $post);
         }
 
+        $product->load($product_id);
         $this->uploadImages($product, $product_id, $post);
 
         if ($jshopConfig->admin_show_product_files){
             $this->uploadFiles($product, $product_id, $post);
         }
 
-        $this->saveAttributes($product, $product_id, $post);
+        if ($jshopConfig->admin_show_attributes){
+            $this->saveAttributes($product, $product_id, $post);
+        }
+
+        $add_price_send = isset($post['product_add_discount']) || !empty($post['product_add_price_send']);
+        if ($product->product_is_add_price == 1 && $add_price_send){
+            $this->saveAditionalPrice($product_id, $post['product_add_discount'] ?? [], $post['quantity_start'] ?? [], $post['quantity_finish'] ?? []);
+        }
+
+        $product->load($product_id);
         $this->updateProductFromAttributes($product, $post);
 
-        if ($jshopConfig->admin_show_freeattributes){
+        if ($jshopConfig->admin_show_freeattributes && isset($post['freeattribut'])){
             $this->saveFreeAttributes($product_id, $post['freeattribut']);
         }
-
-        if ($post['product_is_add_price']){
-            $this->saveAditionalPrice($product_id, $post['product_add_discount'], $post['quantity_start'], $post['quantity_finish']);
-        }
 		
-		$this->saveExtraFields($product_id, $post);
-
-        if ($product->parent_id==0){
-            $this->setCategoryToProduct($product_id, $post['category_id'] ?? []);
-            if (!isset($post['category_id']) || empty($post['category_id'])){
-                JSError::raiseNotice("", Text::_('JSHOP_PRODUCT_WILL_NOT_SHOWN_WITHOUT_CATEGORY'));
-            }
+        if ($jshopConfig->admin_show_product_extra_field){
+            $this->saveExtraFields($product_id, $post);
         }
 
-        $this->saveRelationProducts($product, $product_id, $post);
+        if ($categories_send){
+            $this->setCategoryToProduct($product_id, $post['category_id']);
+        }
+
+        if ($related_send){
+            $this->saveRelationProducts($product, $product_id, $post);
+        }
 		if (isset($post['options'])) {
 			$this->saveProductOptions($product_id, (array)$post['options']);
 		}
+        if (!empty($post['product_options_list_send'])){
+            $this->saveProductOptionsList($product_id, (array)($post['product_options_list'] ?? []));
+        }
 
-        $dispatcher->triggerEvent('onAfterSaveProductEnd', array($product->product_id));
+        $dispatcher->triggerEvent('onAfterSaveProductEnd', array($product_id));
 
         return $product;
     }
@@ -605,27 +595,28 @@ class ProductsModel extends BaseadminModel{
         return $add;
     }
 
-    // read mode: the form sends only edited attribute rows, so the values depending on all of them are calculated from the DB
-    // min_price, different_prices, product_quantity of the product from the published combinations in the DB (as on the frontend)
-    // $post - data of the product form (quantity discounts), without it the discounts are read from the DB
     public function updateProductFromAttributes($product, $post = null){
         $jshopConfig = JSFactory::getConfig();
+        $app = Factory::getApplication();
         $db = $this->getDatabase();
-        $count_all = count($product->getAttributes());
-        $attribs = $product->getAttributes(1);
-        $attribs2 = $product->getAttributes2();
+        // attributes are switched off - the shop does not use them, the product rows are ignored
+        if ($jshopConfig->admin_show_attributes){
+            $count_all = count($product->getAttributes());
+            $attribs = $product->getAttributes(1);
+            $attribs2 = $product->getAttributes2();
+        }else{
+            $count_all = 0;
+            $attribs = [];
+            $attribs2 = [];
+        }
         $attrib_prices = count($attribs) ? array_column($attribs, 'price') : null;
         if (count($attribs2)){
             $attrib_ind_price_data = [array_column($attribs2, 'attr_id'), array_column($attribs2, 'price_mod'), array_column($attribs2, 'addprice')];
         }else{
             $attrib_ind_price_data = [null, null, null];
         }
-        if (isset($post)){
-            $add_discounts = $post['product_add_discount'] ?? [];
-        }else{
-            $db->setQuery("SELECT `discount` FROM `#__jshopping_products_prices` WHERE `product_id`=".(int)$product->product_id);
-            $add_discounts = $db->loadColumn();
-        }
+        $db->setQuery("SELECT `discount` FROM `#__jshopping_products_prices` WHERE `product_id`=".(int)$product->product_id);
+        $add_discounts = $db->loadColumn();
         $product->min_price = $this->getMinimalPrice($product->product_price, $attrib_prices, $attrib_ind_price_data, $product->product_is_add_price, $add_discounts);
 
         $different_prices = $product->product_is_add_price ? 1 : 0;
@@ -649,7 +640,10 @@ class ProductsModel extends BaseadminModel{
             }
             $product->product_quantity = $qty;
         }
-        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+        if ($product->unlimited){
+            $product->product_quantity = 1;
+        }
+        $app->triggerEvent('onBeforeUpdateProductFromAttributes', array(&$product, &$post, &$attribs, &$attribs2, &$attrib_prices, &$count_all));
         return $product->store();
     }
 
@@ -679,11 +673,39 @@ class ProductsModel extends BaseadminModel{
     function saveProductOptions($product_id, $options){
         $db = $this->getDatabase();
         foreach($options as $key=>$value){
-            $query = "DELETE FROM `#__jshopping_products_option` WHERE `product_id` = '".$db->escape($product_id)."' AND `key`='".$db->escape($key)."'";
+            $query = "INSERT INTO `#__jshopping_products_option` SET `product_id`=".(int)$product_id.", `key`=".$db->q($key).", `value`=".$db->q($value)
+                ." ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)";
             $db->setQuery($query);
             $db->execute();
+        }
+    }
 
-            $query = "insert into `#__jshopping_products_option` set `product_id` = '".$db->escape($product_id)."', `key`='".$db->escape($key)."', `value`='".$db->escape($value)."'";
+    public function saveProductOptionsList($product_id, $list){
+        $db = $this->getDatabase();
+        $query = "SELECT `key` FROM `#__jshopping_products_option` WHERE `product_id`=".(int)$product_id." AND `hide`=1";
+        $db->setQuery($query);
+        $hidden_keys = $db->loadColumn();
+        $options = [];
+        foreach((array)($list['key'] ?? []) as $i=>$key){
+            $key = trim((string)$key);
+            if ($key === '' || in_array($key, $hidden_keys)) continue;
+            $options[$key] = [
+                'value' => (string)($list['value'][$i] ?? ''),
+                'display' => (int)($list['display'][$i] ?? 0)
+            ];
+        }
+        extract(Helper::js_add_trigger(get_defined_vars(), "before"));
+
+        $query = "DELETE FROM `#__jshopping_products_option` WHERE `product_id`=".(int)$product_id." AND `hide`=0";
+        if (count($options)){
+            $query .= " AND `key` NOT IN (".implode(',', $db->q(array_keys($options))).")";
+        }
+        $db->setQuery($query);
+        $db->execute();
+
+        foreach($options as $key=>$opt){
+            $query = "INSERT INTO `#__jshopping_products_option` SET `product_id`=".(int)$product_id.", `key`=".$db->q($key).", `value`=".$db->q($opt['value']).", `display`=".(int)$opt['display'].", `hide`=0"
+                ." ON DUPLICATE KEY UPDATE `value`=VALUES(`value`), `display`=VALUES(`display`)";
             $db->setQuery($query);
             $db->execute();
         }
@@ -764,38 +786,42 @@ class ProductsModel extends BaseadminModel{
             $code_video = (string)$app->input->get('product_video_code_'.$i, '', 'RAW');
             $file_name_video = $post['product_folder_video_'.$i] ?? '';
 
-            $upload2 = new UploadFile($_FILES['product_video_preview_'.$i]);
-            $upload2->setAllowFile($jshopConfig->allow_image_upload);
-            $upload2->setCheckImage($jshopConfig->image_upload_check_content);
-            $upload2->setDir($jshopConfig->video_product_path);
-            $upload2->setFileNameMd5(0);
-            $upload2->setFilterName(1);
-            if ($upload2->upload()){
-                $image_prev_video = $upload2->getName();
-                @chmod($jshopConfig->video_product_path."/".$image_prev_video, 0777);
-            }else{
-                if ($upload2->getError() != 4){
-                    JSError::raiseWarning("", Text::_('JSHOP_ERROR_UPLOADING_VIDEO_PREVIEW'));
-                    Helper::saveToLog("error.log", "SaveProduct - Error upload video preview. code: ".$upload2->getError());
+            if (isset($_FILES['product_video_preview_'.$i])){
+                $upload2 = new UploadFile($_FILES['product_video_preview_'.$i]);
+                $upload2->setAllowFile($jshopConfig->allow_image_upload);
+                $upload2->setCheckImage($jshopConfig->image_upload_check_content);
+                $upload2->setDir($jshopConfig->video_product_path);
+                $upload2->setFileNameMd5(0);
+                $upload2->setFilterName(1);
+                if ($upload2->upload()){
+                    $image_prev_video = $upload2->getName();
+                    @chmod($jshopConfig->video_product_path."/".$image_prev_video, $jshopConfig->upload_file_chmod);
+                }else{
+                    if ($upload2->getError() != 4){
+                        JSError::raiseWarning("", Text::_('JSHOP_ERROR_UPLOADING_VIDEO_PREVIEW'));
+                        Helper::saveToLog("error.log", "SaveProduct - Error upload video preview. code: ".$upload2->getError());
+                    }
                 }
+                unset($upload2);
             }
-            unset($upload2);
 
-            $upload = new UploadFile($_FILES['product_video_'.$i]);
-            $upload->setAllowFile($jshopConfig->allow_video_upload);
-            $upload->setDir($jshopConfig->video_product_path);
-            $upload->setFileNameMd5(0);
-            $upload->setFilterName(1);
-            if ($upload->upload()){
-                $file_video = $upload->getName();
-                @chmod($jshopConfig->video_product_path."/".$file_video, 0777);
-            }else{
-                if ($upload->getError() != 4){
-                    JSError::raiseWarning("", Text::_('JSHOP_ERROR_UPLOADING_VIDEO'));
-                    Helper::saveToLog("error.log", "SaveProduct - Error upload video. code: ".$upload->getError());
+            if (isset($_FILES['product_video_'.$i])){
+                $upload = new UploadFile($_FILES['product_video_'.$i]);
+                $upload->setAllowFile($jshopConfig->allow_video_upload);
+                $upload->setDir($jshopConfig->video_product_path);
+                $upload->setFileNameMd5(0);
+                $upload->setFilterName(1);
+                if ($upload->upload()){
+                    $file_video = $upload->getName();
+                    @chmod($jshopConfig->video_product_path."/".$file_video, $jshopConfig->upload_file_chmod);
+                }else{
+                    if ($upload->getError() != 4){
+                        JSError::raiseWarning("", Text::_('JSHOP_ERROR_UPLOADING_VIDEO'));
+                        Helper::saveToLog("error.log", "SaveProduct - Error upload video. code: ".$upload->getError());
+                    }
                 }
+                unset($upload);
             }
-            unset($upload);
 
             if ($code_video) {
                 $this->addToProductVideoCode($product_id, $code_video, $image_prev_video);
@@ -829,6 +855,9 @@ class ProductsModel extends BaseadminModel{
         $app = Factory::getApplication();
 
         for($i=0; $i<$jshopConfig->product_image_upload_count; $i++){
+            if (!isset($_FILES['product_image_'.$i])){
+                continue;
+            }
             $upload = new UploadFile($_FILES['product_image_'.$i]);
             $upload->setAllowFile($jshopConfig->allow_image_upload);
             $upload->setCheckImage($jshopConfig->image_upload_check_content);
@@ -846,7 +875,7 @@ class ProductsModel extends BaseadminModel{
                 $name_image = $upload->getName();
                 $name_thumb = 'thumb_'.$name_image;
                 $name_full = 'full_'.$name_image;
-                @chmod($jshopConfig->image_product_path."/".$name_image, 0777);
+                @chmod($jshopConfig->image_product_path."/".$name_image, $jshopConfig->upload_file_chmod);
 
                 $path_image = $jshopConfig->image_product_path."/".$name_image;
                 $path_thumb = $jshopConfig->image_product_path."/".$name_thumb;
@@ -857,6 +886,7 @@ class ProductsModel extends BaseadminModel{
                     JSError::raiseNotice("",Text::_('JSHOP_ERROR_UPLOAD_MIN_SIZE_IMAGE'));
                 }
 
+                $error = 0;
 				if ($jshopConfig->image_product_original_width || $jshopConfig->image_product_original_height){
                     if (!ImageLib::resizeImageMagic($path_full, $jshopConfig->image_product_original_width, $jshopConfig->image_product_original_height, $jshopConfig->image_cut, $jshopConfig->image_fill, $path_full, $jshopConfig->image_quality, $jshopConfig->image_fill_color, $jshopConfig->image_interlace)){
                         JSError::raiseWarning("",Text::_('JSHOP_ERROR_CREATE_THUMBAIL'));
@@ -865,12 +895,12 @@ class ProductsModel extends BaseadminModel{
                     }
                 }
 
-                $error = 0;
-                if ($post['size_im_product']==3){
+                $size_im_product = $post['size_im_product'] ?? 1;
+                if ($size_im_product==3){
                     copy($path_full, $path_thumb);
-                    @chmod($path_thumb, 0777);
+                    @chmod($path_thumb, $jshopConfig->upload_file_chmod);
                 }else{
-                    if ($post['size_im_product']==1){
+                    if ($size_im_product==1){
                         $product_width_image = $jshopConfig->image_product_width;
                         $product_height_image = $jshopConfig->image_product_height;
                     }else{
@@ -884,15 +914,16 @@ class ProductsModel extends BaseadminModel{
                             Helper::saveToLog("error.log", "SaveProduct - Error create thumbail");
                             $error = 1;
                         }
-                        @chmod($path_thumb, 0777);
+                        @chmod($path_thumb, $jshopConfig->upload_file_chmod);
                     }
                 }
 
-                if ($post['size_full_product']==3){
+                $size_full_product = $post['size_full_product'] ?? 1;
+                if ($size_full_product==3){
                     copy($path_full, $path_image);
-                    @chmod($path_image, 0777);
+                    @chmod($path_image, $jshopConfig->upload_file_chmod);
                 }else{
-                    if ($post['size_full_product']==1){
+                    if ($size_full_product==1){
                         $product_full_width_image = $jshopConfig->image_product_full_width;
                         $product_full_height_image = $jshopConfig->image_product_full_height;
                     }else{
@@ -905,13 +936,18 @@ class ProductsModel extends BaseadminModel{
                             JSError::raiseWarning("",Text::_('JSHOP_ERROR_CREATE_THUMBAIL'));
                             $error = 1;
                         }
-                        @chmod($path_image, 0777);
+                        @chmod($path_image, $jshopConfig->upload_file_chmod);
                     }
                 }
 
                 if (!$error){
-                    $n_img_id = $this->addToProductImage($product_id, $name_image, $post["product_image_descr_".$i], $post["product_image_title_".$i] ?? null);
+                    $n_img_id = $this->addToProductImage($product_id, $name_image, $post["product_image_descr_".$i] ?? '', $post["product_image_title_".$i] ?? null);
                     $dispatcher->triggerEvent('onAfterSaveProductImage', array($product_id, $name_image, $n_img_id, $i));
+                }else{
+                    // The image is not saved to the product, remove its files
+                    @unlink($path_image);
+                    @unlink($path_thumb);
+                    @unlink($path_full);
                 }
             }else{
                 if ($upload->getError() != 4){
@@ -924,22 +960,20 @@ class ProductsModel extends BaseadminModel{
         }
 
 		for($i=0; $i<$jshopConfig->product_image_upload_count; $i++){
-			if ($post['product_folder_image_'.$i] != '') {
+			if (($post['product_folder_image_'.$i] ?? '') != '') {
 				if (file_exists($jshopConfig->image_product_path .'/'.$post['product_folder_image_'.$i])) {
 					$name_image = $post['product_folder_image_'.$i];
 					$name_thumb = 'thumb_'.$name_image;
 					$name_full = 'full_'.$name_image;
-                    $n_img_id = $this->addToProductImage($product_id, $name_image, $post["product_image_descr_".$i], $post["product_image_title_".$i] ?? null);
+                    $n_img_id = $this->addToProductImage($product_id, $name_image, $post["product_image_descr_".$i] ?? '', $post["product_image_title_".$i] ?? null);
 					$dispatcher->triggerEvent('onAfterSaveProductFolerImage', array($product_id, $name_full, $name_image, $name_thumb, $n_img_id, $i));
 				}
 			}
 		}
-
+        
         if (!$product->image){
             $list_images = $product->getImages();
-            if (count($list_images)){
-                $product = JSFactory::getTable('product');
-                $product->load($product_id);
+            if (count($list_images)){                
                 $product->image = $list_images[0]->image_name;
                 $product->store();
             }
@@ -1047,7 +1081,7 @@ class ProductsModel extends BaseadminModel{
                     $upload->setFilterName(1);
                     if ($upload->upload()){
                         $file_demo = $upload->getName();
-                        @chmod($jshopConfig->demo_product_path."/".$file_demo, 0777);
+                        @chmod($jshopConfig->demo_product_path."/".$file_demo, $jshopConfig->upload_file_chmod);
                     }else{
                         if ($upload->getError() != 4){
                             JSError::raiseWarning("", Text::_('JSHOP_ERROR_UPLOADING_FILE_DEMO'));
@@ -1064,7 +1098,7 @@ class ProductsModel extends BaseadminModel{
                     $upload->setFilterName(1);
                     if ($upload->upload()){
                         $file_sale = $upload->getName();
-                        @chmod($jshopConfig->files_product_path."/".$file_sale, 0777);
+                        @chmod($jshopConfig->files_product_path."/".$file_sale, $jshopConfig->upload_file_chmod);
                     }else{
                         if ($upload->getError() != 4){
                             JSError::raiseWarning("", Text::_('JSHOP_ERROR_UPLOADING_FILE_SALE'));
@@ -1093,7 +1127,7 @@ class ProductsModel extends BaseadminModel{
             }
 
             if ($file_demo!="" || $file_sale!=""){
-                $this->addToProductFiles($product_id, $file_demo, $post['product_demo_descr_'.$i], $file_sale, $post['product_file_descr_'.$i], $post['product_file_sort_'.$i], $i, $post);
+                $this->addToProductFiles($product_id, $file_demo, $post['product_demo_descr_'.$i] ?? '', $file_sale, $post['product_file_descr_'.$i] ?? '', $post['product_file_sort_'.$i] ?? 0, $i, $post);
             }
         }
         //Update description files

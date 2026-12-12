@@ -144,6 +144,7 @@ $config->payment_status_enable_download_sale_file = [5, 6, 7];
 $config->payment_status_return_product_in_stock = [3, 4];
 $config->payment_status_for_cancel_client = 3;
 $config->payment_status_disable_cancel_client = [7];
+$config->payment_status_lock_change_status_by_ps = [];
 $config->payment_status_no_create_order = [3];
 $config->payment_status_no_send_mail_status = [];
 $config->payment_status_paid = 6;
@@ -223,6 +224,8 @@ $config->user_discount_not_apply_prod_old_price = 0;
 $config->ordernumberlength = 8;
 $config->no_fix_brutoprice_to_tax = 0;
 $config->admin_order_edit_more = 0;
+$config->admin_order_not_create_block_sec = 3600;
+$config->upload_file_chmod = 0777;
 $config->return_policy_for_product = 0;
 $config->no_return_all = 0;
 $config->show_return_policy_text_in_email_order = 0;
@@ -241,6 +244,7 @@ $config->hide_from_basic_price = 0;
 $config->ext_menu_checkout_step = 0;
 $config->product_hide_price_null = 0;
 $config->admin_show_weight = 1;
+$config->admin_show_product_options = 0;
 $config->frontend_select_class_css = 'inputbox form-control';
 $config->frontend_attribute_select_class_css = 'inputbox';
 $config->registration_select_class_css = 'inputbox form-control';
@@ -569,6 +573,7 @@ $other_config = array(
     'image_product_max_size_file',
     'product_imagename_lowercase',
     'image_interlace',
+    'upload_file_chmod',
     'allow_image_upload',
     'allow_video_upload',
     'file_extension_video',
@@ -679,6 +684,13 @@ $other_config_checkbox = array(
     'image_interlace'
 );
 $other_config_select = array(
+    'upload_file_chmod'=>array(
+        0777=>'0777',
+        0775=>'0775',
+        0755=>'0755',
+        0664=>'0664',
+        0644=>'0644'
+    ),
     'cart_back_to_shop'=>array(
         'product'=>'product',
         'list'=>'list',

@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_categories` (
 `category_id` int(11) NOT NULL auto_increment,
 `category_image` VARCHAR(255) NOT NULL default '',
 `category_parent_id` int(11) NOT NULL default 0,
-`category_publish` tinyint(1) NOT NULL default 1,
+`category_publish` tinyint(1) NOT NULL default 0,
 `category_template` varchar(64) NOT NULL default '',
 `ordering` int(3) NOT NULL default 0,
 `category_add_date` datetime DEFAULT NULL,
@@ -496,6 +496,7 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_orders`(
 `transaction` text DEFAULT NULL,
 `product_stock_removed` TINYINT(1) NOT NULL default 0,
 `publish` TINYINT(1) NOT NULL default 1,
+`admin_comment` text DEFAULT NULL,
 PRIMARY KEY  (`order_id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 
@@ -754,6 +755,8 @@ CREATE TABLE IF NOT EXISTS `#__jshopping_products_option` (
 `product_id` int(11) NOT NULL default 0,
 `key` varchar(64) NOT NULL default '',
 `value` text DEFAULT NULL,
+`display` tinyint(1) NOT NULL default 0,
+`hide` tinyint(1) NOT NULL default 1,
 PRIMARY KEY (`id`),
 UNIQUE KEY `prodkey` (`product_id`,`key`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;

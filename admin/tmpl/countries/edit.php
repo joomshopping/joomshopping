@@ -28,9 +28,7 @@ defined('_JEXEC') or die();
        <?php echo Text::_('JSHOP_PUBLISH')?>
      </td>
      <td>
-       <?php if ($row->country_publish == -1){?>
-       <input type="hidden" name="country_publish" value="-1" />
-       <?php }?>
+       <input type="hidden" name="country_publish" value="<?php print ($row->country_publish == -1) ? -1 : 0?>" />
        <div class="form-check form-switch">
            <input role="switch" class="form-check-input" type="checkbox" name="country_publish" value="1" <?php if ($row->country_publish == 1) echo 'checked="checked"'?> />
        </div>

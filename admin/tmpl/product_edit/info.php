@@ -20,8 +20,9 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_PUBLISH')?>
        </td>
        <td>
+         <input type="hidden" name="product_publish" value="<?php print ($row->product_publish == -1) ? -1 : 0?>" />
          <div class="form-check form-switch">
-             <input role="switch" class="form-check-input" type="checkbox" name="product_publish" id="product_publish" value="1" <?php if ($row->product_publish) echo 'checked="checked"'?> />
+             <input role="switch" class="form-check-input" type="checkbox" name="product_publish" id="product_publish" value="1" <?php if ($row->product_publish == 1) echo 'checked="checked"'?> />
          </div>
        </td>
     </tr>
@@ -59,14 +60,16 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_PRODUCT_ADD_PRICE')?>
        </td>
        <td>
+         <input type="hidden" name="product_is_add_price" value="0" />
          <div class="form-check form-switch">
-             <input role="switch" class="form-check-input" type="checkbox" name="product_is_add_price"  id="product_is_add_price" value="1" <?php if ($row->product_is_add_price) echo 'checked="checked"';?>  onclick="jshopAdmin.showHideAddPrice()" />
+             <input role="switch" class="form-check-input" type="checkbox" name="product_is_add_price"  id="product_is_add_price" value="1" <?php if ($row->product_is_add_price == 1) echo 'checked="checked"';?>  onclick="jshopAdmin.showHideAddPrice()" />
          </div>
        </td>
     </tr>
     <tr id="tr_add_price">
         <td class="key"><?php echo Text::_('JSHOP_PRODUCT_ADD_PRICE')?></td>
          <td>
+            <input type="hidden" name="product_add_price_send" value="1" />
             <table style="margin-bottom:0" id="table_add_price" class="table table-striped">
             <thead>
                 <tr>
@@ -214,7 +217,8 @@ defined('_JEXEC') or die();
              <?php if ($this->product_with_attribute){ echo HelperAdmin::tooltip(Text::_('JSHOP_INFO_PLEASE_EDIT_AMOUNT_FOR_ATTRIBUTE')); } ?>
          </div>
          <div>         
-            <input class="form-check-input" type="checkbox" name="unlimited"  value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" <?php if ($row->unlimited) print "checked";?> /> <?php print Text::_('JSHOP_UNLIMITED')?>
+            <input type="hidden" name="unlimited" value="0" />
+            <input class="form-check-input" type="checkbox" name="unlimited"  value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" <?php if ($row->unlimited == 1) print "checked";?> /> <?php print Text::_('JSHOP_UNLIMITED')?>
          </div>         
        </td>
     </tr>
@@ -263,6 +267,7 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_CATEGORIES')?>*
        </td>
        <td>
+          <input type="hidden" name="category_id_send" value="1" />
           <?php echo $lists['categories'];?>
        </td>
     </tr>

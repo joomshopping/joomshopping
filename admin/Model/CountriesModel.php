@@ -144,11 +144,22 @@ class CountriesModel extends BaseadminModel{
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeSaveCountry', array(&$post));
 		$country = JSFactory::getTable('country');
-		$country->bind($post);	
-		if (!$country->country_publish){
-			$country->country_publish = 0;
-	    }    
-		$this->_reorderCountry($country);
+		$country->bind($post);
+        $db = $this->getDatabase();
+        $country_id = (int)($post['country_id'] ?? 0);
+        if (isset($post['ordering'])){
+            $old_ordering = null;
+            if ($country_id){
+                $db->setQuery("SELECT `ordering` FROM `#__jshopping_countries` WHERE `country_id` = ".$country_id);
+                $old_ordering = $db->loadResult();
+            }
+            // the passed ordering is "after the item with this ordering"; the own ordering keeps the position
+            if ($old_ordering === null || (int)$old_ordering != (int)$country->ordering){
+                $this->_reorderCountry($country);
+            }
+        } elseif (!$country_id){
+            $country->ordering = $country->getNextOrder();
+        }
 		if (!$country->store()) {
 			$this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE').' '.$country->getError());
 			return 0;
@@ -178,7 +189,7 @@ class CountriesModel extends BaseadminModel{
     
     protected function _reorderCountry(&$country) {
 		$db = $this->getDatabase();
-		$query = "UPDATE `#__jshopping_countries` SET `ordering` = ordering + 1 WHERE `ordering` > ".$db->q($country->ordering);
+		$query = "UPDATE `#__jshopping_countries` SET `ordering` = ordering + 1 WHERE `ordering` > ".(int)$country->ordering;
 		$db->setQuery($query);
 		$db->execute();
 		$country->ordering++;

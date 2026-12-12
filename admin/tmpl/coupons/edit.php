@@ -35,6 +35,7 @@ function selectUserBehaviour(uid){
        <?php echo Text::_('JSHOP_PUBLISH')?>
      </td>
      <td>
+       <input type="hidden" name="coupon_publish" value="<?php print ($row->coupon_publish == -1) ? -1 : 0?>" />
        <div class="form-check form-switch">
            <input role="switch" class="form-check-input" type="checkbox" name="coupon_publish" value="1" <?php if ($row->coupon_publish > 0) echo 'checked="checked"'?> />
        </div>

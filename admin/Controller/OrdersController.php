@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 25.11.2026
+* @version      5.11.2 10.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -109,8 +109,15 @@ class OrdersController extends BaseadminController{
             $rows[$k]->display_info_order = $display_info_order;
             
             $blocked = 0;
-            if (($jshopConfig->shop_mode == 0 && HelperAdmin::orderBlocked($row)) || !$display_info_order) $blocked = 1;
+            $blocked_unlock = 0;
+            if (!$display_info_order){
+                $blocked = 1;
+            }elseif (HelperAdmin::orderBlocked($row)){
+                $blocked = 1;
+                $blocked_unlock = 1;
+            }
             $rows[$k]->blocked = $blocked;
+            $rows[$k]->blocked_unlock = $blocked_unlock;
 			
             $rows[$k]->payment_name = isset($payments_list[$row->payment_method_id]) ? $payments_list[$row->payment_method_id] : '';
             $rows[$k]->shipping_name = isset($shippings_list[$row->shipping_method_id]) ? $shippings_list[$row->shipping_method_id] : '';
@@ -501,6 +508,41 @@ class OrdersController extends BaseadminController{
         }else{
             $this->setRedirect($backurl, Text::_('JSHOP_ERROR_PDF_UPDATE'), 'error');
         }
+    }
+
+    public function saveadmincomment(){
+        if (!Session::checkToken()){
+            print json_encode(['success' => 0, 'message' => Text::_('JINVALID_TOKEN')]);
+            die();
+        }
+        $jshopConfig = JSFactory::getConfig();
+        $order_id = $this->input->getInt("order_id");
+        $admin_comment = $this->input->getRaw("admin_comment", '');
+        $res = ['success' => 0, 'message' => ''];
+        $order = JSFactory::getTable('order');
+        if (!$order->load($order_id)){
+            $res['message'] = Text::_('JSHOP_ERROR_SAVE_DATABASE');
+            print json_encode($res);
+            die();
+        }
+        $id_vendor_cuser = HelperAdmin::getIdVendorForCUser();
+        if ($jshopConfig->admin_show_vendors && $id_vendor_cuser && $order->vendor_id != $id_vendor_cuser){
+            $res['message'] = Text::_('JERROR_ALERTNOAUTHOR');
+            print json_encode($res);
+            die();
+        }
+        $dispatcher = Factory::getApplication();
+        $dispatcher->triggerEvent('onBeforeSaveOrderAdminComment', array(&$order, &$admin_comment));
+        $res['success'] = JSFactory::getModel("orders")->saveAdminComment($order, $admin_comment);
+        if ($res['success']){
+            $res['admin_comment'] = $order->admin_comment;
+            $res['html'] = nl2br(htmlspecialchars($order->admin_comment));
+        }else{
+            $res['message'] = Text::_('JSHOP_ERROR_SAVE_DATABASE');
+        }
+        $dispatcher->triggerEvent('onAfterSaveOrderAdminComment', array(&$order, &$res));
+        print json_encode($res);
+        die();
     }
 
     function transactions(){

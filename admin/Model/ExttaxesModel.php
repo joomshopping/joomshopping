@@ -21,8 +21,12 @@ class ExtTaxesModel extends BaseadminModel{
     
     public function getPrepareDataSave($input){
         $post = $input->post->getArray();
-        $post['tax'] = Helper::saveAsPrice($post['tax']);
-        $post['firma_tax'] = Helper::saveAsPrice($post['firma_tax']);
+        if (isset($post['tax'])){
+            $post['tax'] = Helper::saveAsPrice($post['tax']);
+        }
+        if (isset($post['firma_tax'])){
+            $post['firma_tax'] = Helper::saveAsPrice($post['firma_tax']);
+        }
         return $post;
     }
     
@@ -31,7 +35,9 @@ class ExtTaxesModel extends BaseadminModel{
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeSaveExtTax', array(&$post));
         $tax->bind($post);
-        $tax->setZones($post['countries_id']);
+        if (isset($post['countries_id']) || !empty($post['countries_id_send'])){
+            $tax->setZones($post['countries_id'] ?? []);
+        }
         if (!$tax->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE')." ".$tax->getError());
             return 0; 

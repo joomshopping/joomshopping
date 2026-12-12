@@ -19,6 +19,7 @@ $row = $template->sh_method_price;
     <b><?php echo Text::_('JSHOP_PRICE_DEPENCED_WEIGHT')?></b>
   </td>
   <td>
+    <input type="hidden" name="shipping_price_send" value="1" />
     <table class="adminlist" id="table_shipping_weight_price">
     <thead>
        <tr>

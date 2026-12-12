@@ -34,6 +34,7 @@ $lists = $this->lists;
                                     <?php echo Text::_('JSHOP_PUBLISH') ?>
                                 </td>
                                 <td>
+                                    <input type="hidden" name="payment_publish" value="<?php print ($row->payment_publish == -1) ? -1 : 0?>" />
                                     <div class="form-check form-switch">
                                         <input role="switch" class="form-check-input" type="checkbox" name="payment_publish" value="1" <?php if ($row->payment_publish > 0) echo 'checked="checked"' ?> />
                                     </div>
@@ -177,6 +178,7 @@ $lists = $this->lists;
             <div id="second-tab" class="tab-pane">
                 <?php
                 if ($lists['html'] != "") {
+                    print '<input type="hidden" name="pm_params_send" value="1" />';
                     echo $lists['html'];
                 }
                 ?>

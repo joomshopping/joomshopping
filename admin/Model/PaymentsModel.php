@@ -91,18 +91,17 @@ class PaymentsModel extends BaseadminModel{
     
     public function getPrepareDataSave($input){
         $post = $input->post->getArray();
-        if (!isset($post['payment_publish'])){
-            $post['payment_publish'] = 0;
-        }
         if (!isset($post['show_descr_in_email'])){
             $post['show_descr_in_email'] = 0;
         }
-        $post['price'] = Helper::saveAsPrice($post['price']);
+        if (isset($post['price'])){
+            $post['price'] = Helper::saveAsPrice($post['price']);
+        }
         $post['payment_class'] = $input->getCmd("payment_class");
         if (isset($post['scriptname'])){
             $post['scriptname'] = str_replace(array('.','/','\\'), '', (string)$post['scriptname']);
         }
-        if (!$post['payment_id'] && !$post['payment_type']){
+        if (empty($post['payment_id']) && empty($post['payment_type'])){
             $post['payment_type'] = 1;
         }        
         $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
@@ -120,8 +119,10 @@ class PaymentsModel extends BaseadminModel{
         if (!$payment->payment_id){
             $payment->payment_ordering = $payment->getNextOrder();
         }
-        $payment->setConfigs($post['pm_params'] ?? []);
-        if (!$payment->check()){
+        if (isset($post['pm_params']) || !empty($post['pm_params_send'])){
+            $payment->setConfigs($post['pm_params'] ?? []);
+        }
+        if ((!$payment->payment_id || isset($post['payment_class'])) && !$payment->check()){
             print $payment->getError();
             $this->setError($payment->getError());            
             return 0;

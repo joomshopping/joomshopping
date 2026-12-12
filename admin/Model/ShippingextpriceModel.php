@@ -47,8 +47,12 @@ class ShippingExtPriceModel extends BaseadminModel{
             $post['alias'] = str_replace(array('.','/','\\'), '', (string)$post['alias']);
         }
         $shippingext->bind($post);
-        $shippingext->setShippingMethod($post['shipping']);
-        $shippingext->setParams($post['params']);
+        if (isset($post['shipping'])){
+            $shippingext->setShippingMethod($post['shipping']);
+        }
+        if (isset($post['params']) || !empty($post['params_send'])){
+            $shippingext->setParams($post['params'] ?? []);
+        }
         if (!$shippingext->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE'));
             return 0;

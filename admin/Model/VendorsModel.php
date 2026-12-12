@@ -89,7 +89,9 @@ class VendorsModel extends BaseadminModel{
         $vendor = JSFactory::getTable('vendor');
         $dispatcher = Factory::getApplication();
         $vendor->load($post["id"]);
-        $post['publish'] = (int) $post['publish'];
+        if (isset($post['publish'])){
+            $post['publish'] = (int)$post['publish'];
+        }
         if (isset($post['user_id'])){
             $post['user_id'] = (int)$post['user_id'];
         }

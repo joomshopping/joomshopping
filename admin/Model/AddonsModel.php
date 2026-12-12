@@ -102,7 +102,9 @@ class AddonsModel extends BaseadminModel{
             unset($post[$field]);
         }
         $row->bind($post);
-        $row->setParams($params);
+        if (isset($post['params']) || !empty($post['params_send'])){
+            $row->setParams($params);
+        }
         $row->store();
 		$app->triggerEvent('onAfterSaveAddons', array(&$params, &$post, &$row));
         return $row;
