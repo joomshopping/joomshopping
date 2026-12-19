@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,12 +18,20 @@ defined('_JEXEC') or die();
 class ExtTaxesModel extends BaseadminModel{
     
     protected $nameTable = 'taxext';
+
+    protected $formMarkers = [
+        'countries_id_send' => ['countries_id'],
+    ];
     
     public function getPrepareDataSave($input){
         $post = $input->post->getArray();
-        $post['tax'] = Helper::saveAsPrice($post['tax']);
-        $post['firma_tax'] = Helper::saveAsPrice($post['firma_tax']);
-        return $post;
+        if (isset($post['tax'])){
+            $post['tax'] = Helper::saveAsPrice($post['tax']);
+        }
+        if (isset($post['firma_tax'])){
+            $post['firma_tax'] = Helper::saveAsPrice($post['firma_tax']);
+        }
+        return $this->prepareFormMarkers($post);
     }
     
     public function save(array $post){
@@ -31,7 +39,9 @@ class ExtTaxesModel extends BaseadminModel{
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeSaveExtTax', array(&$post));
         $tax->bind($post);
-        $tax->setZones($post['countries_id']);
+        if (isset($post['countries_id'])){
+            $tax->setZones((array)$post['countries_id']);
+        }
         if (!$tax->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE')." ".$tax->getError());
             return 0; 

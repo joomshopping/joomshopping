@@ -4,7 +4,7 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.2 13.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -20,8 +20,9 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_PUBLISH')?>
        </td>
        <td>
+         <input type="hidden" name="product_publish" value="<?php print ($row->product_publish == -1) ? -1 : 0?>" />
          <div class="form-check form-switch">
-             <input role="switch" class="form-check-input" type="checkbox" name="product_publish" id="product_publish" value="1" <?php if ($row->product_publish) echo 'checked="checked"'?> />
+             <input role="switch" class="form-check-input" type="checkbox" name="product_publish" id="product_publish" value="1" <?php if ($row->product_publish == 1) echo 'checked="checked"'?> />
          </div>
        </td>
     </tr>
@@ -40,6 +41,8 @@ defined('_JEXEC') or die();
        <td>
          <input type="text" name="product_price" class = "form-control" id="product_price" value="<?php echo $row->product_price?>" <?php if (!$this->withouttax){?> onkeyup="jshopAdmin.updatePrice2(<?php print $jshopConfig->display_price_admin;?>)" <?php }?> />
          <?php echo $this->lists['currency'];?>
+         <input type="hidden" name="min_price" id="min_price" value="<?php print floatval($row->min_price)?>" />
+         <input type="hidden" name="different_prices" id="different_prices" value="<?php print (int)$row->different_prices?>" />
        </td>
     </tr>
     <?php if (!$this->withouttax){?>
@@ -59,14 +62,16 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_PRODUCT_ADD_PRICE')?>
        </td>
        <td>
+         <input type="hidden" name="product_is_add_price" value="0" />
          <div class="form-check form-switch">
-             <input role="switch" class="form-check-input" type="checkbox" name="product_is_add_price"  id="product_is_add_price" value="1" <?php if ($row->product_is_add_price) echo 'checked="checked"';?>  onclick="jshopAdmin.showHideAddPrice()" />
+             <input role="switch" class="form-check-input" type="checkbox" name="product_is_add_price"  id="product_is_add_price" value="1" <?php if ($row->product_is_add_price == 1) echo 'checked="checked"';?>  onclick="jshopAdmin.showHideAddPrice()" />
          </div>
        </td>
     </tr>
     <tr id="tr_add_price">
         <td class="key"><?php echo Text::_('JSHOP_PRODUCT_ADD_PRICE')?></td>
          <td>
+            <input type="hidden" name="product_add_price_send" value="1" />
             <table style="margin-bottom:0" id="table_add_price" class="table table-striped">
             <thead>
                 <tr>
@@ -214,7 +219,8 @@ defined('_JEXEC') or die();
              <?php if ($this->product_with_attribute){ echo HelperAdmin::tooltip(Text::_('JSHOP_INFO_PLEASE_EDIT_AMOUNT_FOR_ATTRIBUTE')); } ?>
          </div>
          <div>         
-            <input class="form-check-input" type="checkbox" name="unlimited"  value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" <?php if ($row->unlimited) print "checked";?> /> <?php print Text::_('JSHOP_UNLIMITED')?>
+            <input type="hidden" name="unlimited" value="0" />
+            <input class="form-check-input" type="checkbox" name="unlimited"  value="1" onclick="jshopAdmin.ShowHideEnterProdQty(this.checked)" <?php if ($row->unlimited == 1) print "checked";?> /> <?php print Text::_('JSHOP_UNLIMITED')?>
          </div>         
        </td>
     </tr>
@@ -263,6 +269,7 @@ defined('_JEXEC') or die();
          <?php echo Text::_('JSHOP_CATEGORIES')?>*
        </td>
        <td>
+          <input type="hidden" name="category_id_send" value="1" />
           <?php echo $lists['categories'];?>
        </td>
     </tr>

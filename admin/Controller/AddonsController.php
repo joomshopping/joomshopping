@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -120,11 +120,7 @@ class AddonsController extends BaseadminController{
     
     public function save(){
         $this->checkToken();
-		$post = $this->input->post->getArray();
-        $params = $this->input->post->get('params', null, 'RAW');
-        if (isset($params)) {
-            $post['params'] = $params;
-        }
+        $post = JSFactory::getModel("addons")->getPrepareDataSave($this->input);
 	 	if (isset($post['f-id'])){
 	    	$post['id'] = $post['f-id'];
         	unset($post['f-id']);

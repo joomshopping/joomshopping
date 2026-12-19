@@ -614,6 +614,9 @@ td.reviews{
 .productfull .extra_fields{
     margin-top: 5px;
 }
+.productfull .product_options{
+    margin-top: 5px;
+}
 .productfull .prod_buttons{
     display: flex;
     flex-wrap: wrap;

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.3.2 31.01.2024
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -49,28 +49,46 @@ class CheckoutModel extends BaseModel{
     }
     
     function cancelPayOrder($order_id){
+        $jshopConfig = JSFactory::getConfig();
         $order = JSFactory::getTable('order');
         $order->load($order_id);
+        if (!$order->order_id || !$order->payment_method_id){
+            Helper::saveToLog("payment.log", "cancel error load order ".$order_id);
+            return 0;
+        }
         $pm_method = JSFactory::getTable('paymentMethod');
         $pm_method->load($order->payment_method_id);
         $pmconfigs = $pm_method->getConfigs();
 		$paymentsysdata = $pm_method->getPaymentSystemData();
 		$payment_system = $paymentsysdata->paymentSystem;
-		if ($payment_system) {
-			$payment_system->beforeCancel($pmconfigs, $order, $pm_method);
-		}
 		if (isset($pmconfigs['transaction_cancel_status']) && $pmconfigs['transaction_cancel_status']) {
 			$status = $pmconfigs['transaction_cancel_status'];
 		} else {
-			$status = $pmconfigs['transaction_failed_status'];
+			$status = $pmconfigs['transaction_failed_status'] ?? 0;
 		}
         if ($order->order_created) 
 			$sendmessage = 1; 
 		else 
 			$sendmessage = 0;
-        $this->changeStatusOrder($order_id, $status, $sendmessage, null, $sendmessage);
+
+        $lock_statuses = (array)($jshopConfig->payment_status_lock_change_status_by_session_cancel ?? []);
+        $cancel = !in_array($order->order_status, $lock_statuses);
+        Factory::getApplication()->triggerEvent('onBeforeCancelPayOrderJshopCheckout', array(&$order, &$status, &$sendmessage, &$cancel));
+        if (!$cancel){
+            Helper::saveToLog("payment.log", "cancel locked ".$order_id.", status ".$order->order_status);
+            $this->setError(sprintf(Text::_('JSHOP_ORDER_CANNOT_BE_CANCELED'), $order->order_number));
+            return 0;
+        }
+
+		if ($payment_system) {
+			$payment_system->beforeCancel($pmconfigs, $order, $pm_method);
+		}
+        if ($status && $order->order_status != $status){
+            $this->changeStatusOrder($order_id, $status, $sendmessage, null, $sendmessage);
+        }
         Factory::getApplication()->triggerEvent('onAfterCancelPayOrderJshopCheckout', array(&$order_id, $status, $sendmessage));
-        Helper::saveToLog("payment.log", "cancel ".$order_id);
+        Helper::saveToLog("payment.log", "cancel ".$order_id.", status ".$status);
+        return 1;
     }
     
     function setMaxStep($step){

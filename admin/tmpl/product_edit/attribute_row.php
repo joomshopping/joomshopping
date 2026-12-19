@@ -2,7 +2,7 @@
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.2 13.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -27,6 +27,8 @@ $_cell = function($name, $val) use ($read_mode, $_esc){
 $_publish = (int)($v->publish ?? 1);
 
 print "<tr id='attr_row_".$attr_tmp_row_num."' data-row-num='".$attr_tmp_row_num."' data-product-attr-id='".(int)$v->product_attr_id."'";
+// price / quantity for the min price and quantity recalculation in the form (read mode rows have no inputs)
+print " data-price='".floatval($v->price)."' data-count='".floatval($v->count)."'";
 print " class='".($read_mode ? "attr_row_read" : "attr_row_edit")."'";
 if (!$read_mode && $td_row === null){
     print " data-keep-td-row='1'";

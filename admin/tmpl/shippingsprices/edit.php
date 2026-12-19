@@ -35,6 +35,7 @@ $jshopConfig=JSFactory::getConfig();
 	<?php echo Text::_('JSHOP_COUNTRY')."*"."<br/><br/><span style='font-weight:normal'>".Text::_('JSHOP_MULTISELECT_INFO')."</span>"; ?>
 </td>
 <td>
+	<input type="hidden" name="shipping_countries_id_send" value="1" />
 	<?php echo $lists['countries'];?>
 </td>
 </tr>
@@ -89,6 +90,7 @@ $jshopConfig=JSFactory::getConfig();
 </tr>
 <?php }?>
 
+<input type="hidden" name="sm_params_send" value="1" />
 <?php foreach($this->extensions as $extension){
     $extension->exec->showShippingPriceForm($row->getParams(), $extension, $this);
 }

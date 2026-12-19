@@ -19,6 +19,7 @@ defined('_JEXEC') or die();
             <?php print $this->lists['add_new_related']?>
         </div>
         <?php } ?>
+        <input type="hidden" name="related_products_send" value="1" />
         <div id="list_related">
         <?php
             foreach($this->related_products as $row_related){

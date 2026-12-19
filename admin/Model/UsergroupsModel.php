@@ -108,7 +108,9 @@ class UsergroupsModel extends BaseadminModel{
 		$usergroup = JSFactory::getTable('userGroup');
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeSaveUserGroup', array(&$post));
-        $post['usergroup_discount'] = Helper::saveAsPrice($post['usergroup_discount']);
+        if (isset($post['usergroup_discount'])){
+            $post['usergroup_discount'] = Helper::saveAsPrice($post['usergroup_discount']);
+        }
 		$usergroup->bind($post);
 		if ($usergroup->usergroup_is_default && $usergroup->publish != 1){
             $usergroup->publish = 1;

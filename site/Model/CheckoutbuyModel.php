@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.2.1 08.09.2023
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -107,6 +107,27 @@ class CheckoutBuyModel  extends CheckoutModel{
 
 	public function getCheckHash(){
 		return $this->checkHash;
+	}
+
+	/**
+	* Order for act=cancel: the order of the current checkout session,
+	* or an order from the url only with a matching order_hash.
+	*/
+	public function getCancelOrderId(){
+		$session_order_id = (int)$this->getEndOrderId();
+		$order_id = (int)$this->getOrderId();
+		$hash = (string)$this->getHash();
+		if (!$order_id || $order_id == $session_order_id){
+			$cancel_order_id = $session_order_id;
+		}elseif ($hash !== ''){
+			$order = JSFactory::getTable('order');
+			$order->load($order_id);
+			$cancel_order_id = ($order->order_id && $order->order_hash && hash_equals((string)$order->order_hash, $hash)) ? $order_id : 0;
+		}else{
+			$cancel_order_id = 0;
+		}
+		Factory::getApplication()->triggerEvent('onAfterGetCancelOrderIdCheckoutBuy', array(&$cancel_order_id, $order_id, $session_order_id, $hash));
+		return $cancel_order_id;
 	}
 
 	public function setCheckReturnParams($val){
@@ -252,7 +273,8 @@ class CheckoutBuyModel  extends CheckoutModel{
 
 		if ($status) {
 			$need_create_order = (!in_array($status, $jshopConfig->payment_status_no_create_order));
-			$prev_order_status_data = $order->orderCreateAndSetStatus($status, $need_create_order);
+			$lock_statuses = (array)$jshopConfig->payment_status_lock_change_status_by_ps;
+			$prev_order_status_data = $order->orderCreateAndSetStatus($status, $need_create_order, $lock_statuses);
 			if (!$prev_order_status_data->order_created && $need_create_order) {
 				$order = JSFactory::getTable('order');
         		$order->load($order_id);
@@ -264,7 +286,7 @@ class CheckoutBuyModel  extends CheckoutModel{
 					$this->sendOrderEmail($order->order_id);
 				}
 				$this->changeStatusOrder($order_id, $status, 0, $prev_order_status_data->order_status, 1);
-			} elseif ($prev_order_status_data->order_status != $status) {
+			} elseif ($prev_order_status_data->order_status != $status && !in_array($prev_order_status_data->order_status, $lock_statuses)) {
 				$email_send = $prev_order_status_data->order_created && (!in_array($status, $jshopConfig->payment_status_no_send_mail_status));
 				$this->changeStatusOrder($order_id, $status, $email_send, $prev_order_status_data->order_status, $email_send);
 			}

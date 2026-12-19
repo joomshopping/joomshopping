@@ -90,7 +90,7 @@ class IeSimpleImport extends IeController{
         $upload->setDir($dir);
         if ($upload->upload()){
             $filename = $dir."/".$upload->getName();
-            @chmod($filename, 0777);
+            @chmod($filename, $jshopConfig->upload_file_chmod);
             $csv = new Csv();
             $data = $csv->read($filename);
             if (is_array($data)){                

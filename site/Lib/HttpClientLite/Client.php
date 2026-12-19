@@ -1,6 +1,6 @@
 <?php
 /**
- * @version      5.10.0 25.10.2026
+ * @version      5.11.2 12.12.2026
  * @author       MAXXmarketing GmbH
  * @package      Jshopping
  * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -90,7 +90,7 @@ class Client
             $body = '';
         }
         $info = curl_getinfo($curl);
-        curl_close($curl);
+        if (PHP_VERSION_ID < 80000) curl_close($curl);
 
         $response = new Response();
         $response->setBody($body);

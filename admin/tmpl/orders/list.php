@@ -5,7 +5,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -13,6 +13,7 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 */
 
 defined('_JEXEC') or die();
+Text::script('JSHOP_ORDER_UNLOCK_WARNING');
 $rows = $this->rows;
 $lists = $this->lists;
 $pageNav = $this->pageNav;
@@ -145,7 +146,10 @@ $jshopConfig = $this->config;
                     <?php echo $pageNav->getRowOffset($i);?>
                 </td>
                 <td>
-                    <?php if ($row->blocked){?>
+                    <?php if ($row->blocked && $row->blocked_unlock){?>
+                        <a href="#" class="js-order-unlock" title="<?php print Text::_('JSHOP_ORDER_UNLOCK')?>"><i class="icon-checkedout"></i></a>
+                        <template><?php echo HTMLHelper::_('grid.id', $i, $row->order_id);?></template>
+                    <?php }elseif ($row->blocked){?>
                         <i class="icon-checkedout"></i>
                     <?php }else{?>
                         <?php echo HTMLHelper::_('grid.id', $i, $row->order_id);?>
@@ -179,7 +183,7 @@ $jshopConfig = $this->config;
                     <?php if ($jshopConfig->generate_pdf){?>
                         <?php if ($display_info_order){?>
                             <?php if ($row->pdf_file != ''){?>
-                                <a class="js_window_popup" patch="<?php echo $jshopConfig->pdf_orders_live_path."/".$row->pdf_file?>" title="<?php print Text::_('JSHOP_EMAIL_BILL')?>">
+                                <a class="js_window_popup" patch="<?php echo Helper::getOrderPdfLink($row->order_id, $row->pdf_file, 1)?>" title="<?php print Text::_('JSHOP_EMAIL_BILL')?>">
                                     <i class="icon-print"></i>
                                 </a>
                                 <?php echo $row->_after_order_pdf ?? '';?>
@@ -234,7 +238,7 @@ $jshopConfig = $this->config;
                             onclick="jshopAdmin.verifyStatus(<?php echo $row->order_status; ?>, <?php echo $row->order_id; ?>, '<?php echo addslashes(Text::_('JSHOP_CHANGE_ORDER_STATUS'))?>', 0);" />
                     </div>
                     <?php }?>
-                    <?php if ($display_info_order && !$row->order_created && !$row->blocked){?>
+                    <?php if ($display_info_order && !$row->order_created && (!$row->blocked || $row->blocked_unlock)){?>
                     <div>
                         <a href="index.php?option=com_jshopping&controller=orders&task=finish&order_id=<?php print $row->order_id?>&js_nolang=1"><?php print Text::_('JSHOP_FINISH_ORDER')?></a>
                     </div>

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,6 +18,10 @@ defined('_JEXEC') or die();
 class ShippingsModel extends BaseadminModel{
     
     protected $nameTable = 'shippingmethod';
+
+    protected $formMarkers = [
+        'listpayments_send' => ['listpayments'],
+    ];
     protected $softDelete = ['table' => '#__jshopping_shipping_method', 'key' => 'shipping_id', 'field' => 'published'];
 
     /**
@@ -190,29 +194,27 @@ class ShippingsModel extends BaseadminModel{
 
     public function getPrepareDataSave($input){
         $post = $input->post->getArray();
-        if (!isset($post['published'])){
-            $post['published'] = 0;
-        }
-        if (!$post['listpayments']){
-            $post['listpayments'] = array();
-        }
         $languages = JSFactory::getModel("languages")->getListItems(['publish' => 1]);
         foreach($languages as $lang){
             $post['description_'.$lang->language] = $input->get('description'.$lang->id, '', 'RAW');
         }
-        return $post;
+        return $this->prepareFormMarkers($post);
     }
 
     public function save(array $post){
         $shipping = JSFactory::getTable('shippingMethod');
-        $shipping->setPayments($post['listpayments']);
+        if (isset($post['listpayments'])){
+            $shipping->setPayments((array)$post['listpayments']);
+        }
         $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeSaveShipping', array(&$post));
 		$shipping->bind($post);
         if (!$shipping->shipping_id){
             $shipping->ordering = $this->getMaxOrdering() + 1;
         }
-		$shipping->setParams($post['s_params'] ?? NULL);
+        if (isset($post['s_params'])){
+            $shipping->setParams($post['s_params']);
+        }
 		if (!$shipping->store()){
 			$this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE')." ".$shipping->getError());
 			return 0;

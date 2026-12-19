@@ -4,7 +4,7 @@ use Joomla\CMS\Session\Session;
 use Joomla\Component\Jshopping\Site\Helper\Helper;
 
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.2 13.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -27,6 +27,10 @@ defined('_JEXEC') or die();
         jshopAdmin.use_manufacturer_code="<?php print (int)!$jshopConfig->disable_admin['manufacturer_code']?>";
         jshopAdmin.use_real_ean="<?php print (int)!$jshopConfig->disable_admin['real_ean']?>";
         jshopAdmin.use_product_old_price="<?php print (int)!$jshopConfig->disable_admin['product_old_price']?>";
+        jshopAdmin.attr_ind_required = {};
+        <?php foreach($lists['all_independent_attributes'] as $ind_attr){?>
+        jshopAdmin.attr_ind_required[<?php print (int)$ind_attr->attr_id?>] = <?php print (int)($ind_attr->required ?? 0)?>;
+        <?php }?>
         jshopAdmin.attrib_images=new Object();
         <?php foreach($lists['attribs_values'] as $k=>$v){?>
         jshopAdmin.attrib_images[<?php print $v->value_id?>]="<?php print $v->image?>";
@@ -118,6 +122,11 @@ defined('_JEXEC') or die();
         ?>
         </tbody>
         </table>
+        <?php
+        // min price / different prices of the dependent attributes, recalculated by js only after a change of the rows
+        $dep_prices = array_unique(array_map('floatval', array_column($lists['attribs'], 'price')));
+        ?>
+        <input type="hidden" id="attr_dep_min_price" value="<?php print count($dep_prices) ? min($dep_prices) : ''?>" data-different="<?php print count($dep_prices) > 1 ? 1 : 0?>">
         <?php if ($read_mode){?>
         <script type="text/javascript">
             // rows in the read mode are not sent with the form (addon inputs too)

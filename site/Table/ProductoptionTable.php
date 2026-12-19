@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.2.1 11.08.2023
+* @version      5.11.1 03.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -11,6 +11,9 @@ use Joomla\CMS\Factory;
 defined('_JEXEC') or die();
 
 class ProductOptionTable extends ShopbaseTable{
+
+    const DISPLAY_HIDE = 0;
+    const DISPLAY_FRONT = 1;
 
     function __construct( &$_db ){
         parent::__construct('#__jshopping_products_option', 'id', $_db);
@@ -55,6 +58,24 @@ class ProductOptionTable extends ShopbaseTable{
             }
         }
         return $rows;
-    }    
-   
-} 
+    }
+
+    public function getProductOptionsFull($product_id, $hide = 0){
+        $db = $this->getDatabase();
+        $query = "SELECT `id`, `key`, `value`, `display`, `hide` FROM `#__jshopping_products_option` WHERE `product_id`=".(int)$product_id;
+        if (isset($hide)){
+            $query .= " AND `hide`=".(int)$hide;
+        }
+        $query .= " ORDER BY `id`";
+        $db->setQuery($query);
+        return $db->loadObjectList();
+    }
+
+    public function getProductOptionsDisplay($product_id, $display = self::DISPLAY_FRONT){
+        $db = $this->getDatabase();
+        $query = "SELECT `key`, `value` FROM `#__jshopping_products_option` WHERE `product_id`=".(int)$product_id." AND `display`=".(int)$display." ORDER BY `id`";
+        $db->setQuery($query);
+        return $db->loadObjectList();
+    }
+
+}

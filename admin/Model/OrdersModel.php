@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.1 04.12.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,6 +17,11 @@ defined('_JEXEC') or die();
 class OrdersModel extends BaseadminModel{
 
     protected $softDelete = ['table' => '#__jshopping_orders', 'key' => 'order_id', 'field' => 'publish'];
+
+    protected $formMarkers = [
+        'order_items_send' => ['product_name'],
+        'order_tax_send' => ['tax_percent'],
+    ];
     // orders have no unpublished state
     protected $softDeleteRestorePublish = 1;
 
@@ -156,43 +161,50 @@ class OrdersModel extends BaseadminModel{
         if (!isset($post['product_name'])) $post['product_name'] = array();
 
         $edit_order_items = array();
+        $old_product_ids = array();
+        foreach($old_items as $old_item){
+            $old_product_ids[$old_item->order_item_id] = $old_item->product_id;
+        }        
+        $defaults = ['product_ean' => '', 'manufacturer_code' => '', 'real_ean' => '', 'product_attributes' => '',
+            'product_freeattributes' => '', 'delivery_times_id' => 0];
+        $fields = ['product_id', 'category_id', 'product_ean', 'manufacturer_code', 'real_ean', 'product_name',
+            'product_attributes', 'product_freeattributes', 'weight', 'delivery_times_id', 'vendor_id', 'thumb_image'];
         foreach($post['product_name'] as $k=>$v){
-            $order_item_id = intval($post['order_item_id'][$k]);
+            $order_item_id = intval($post['order_item_id'][$k] ?? 0);
             $edit_order_items[] = $order_item_id;
-            $product = JSFactory::getTable('product');
-            $product->load($post['product_id'][$k]);
             $order_item = JSFactory::getTable('orderItem');
             $order_item->order_item_id = $order_item_id;
             $order_item->order_id = $order_id;
-            $order_item->product_id = $post['product_id'][$k];
-			$order_item->category_id = $post['category_id'][$k];
-            $order_item->product_ean = $post['product_ean'][$k] ?? '';
-            $order_item->manufacturer_code = $post['manufacturer_code'][$k] ?? '';
-            $order_item->real_ean = $post['real_ean'][$k] ?? '';
-            $order_item->product_name = $post['product_name'][$k];
-            $order_item->product_quantity = Helper::saveAsPrice($post['product_quantity'][$k]);
-            $order_item->product_item_price = Helper::saveAsPrice($post['product_item_price'][$k]);
-            $order_item->product_tax = Helper::saveAsPrice($post['product_tax'][$k] ?? 0);
-            $order_item->product_attributes = $post['product_attributes'][$k] ?? '';
-            if (json_decode($post['attributes'][$k])){
-                $attribute = (array)json_decode($post['attributes'][$k]);
-                $order_item->attributes = serialize($attribute);
-            }else{
-                $order_item->attributes = $post['attributes'][$k];
+            foreach($fields as $field){
+                if (isset($post[$field][$k])){
+                    $order_item->$field = $post[$field][$k];
+                }elseif (!$order_item_id && isset($defaults[$field])){
+                    $order_item->$field = $defaults[$field];
+                }
             }
-            $order_item->product_freeattributes = $post['product_freeattributes'][$k] ?? '';
-            $order_item->weight = $post['weight'][$k];
-            if (isset($post['delivery_times_id'][$k])){
-                $order_item->delivery_times_id = $post['delivery_times_id'][$k];
-            }else{
-                $order_item->delivery_times_id = 0;
+            foreach(['product_quantity', 'product_item_price', 'product_tax'] as $field){
+                if (isset($post[$field][$k])){
+                    $order_item->$field = Helper::saveAsPrice($post[$field][$k]);
+                }elseif (!$order_item_id && $field == 'product_tax'){
+                    $order_item->$field = 0;
+                }
             }
-            $order_item->vendor_id = $post['vendor_id'][$k];
-            $order_item->thumb_image = $post['thumb_image'][$k];
+            if (isset($post['attributes'][$k])){
+                if ($post['attributes'][$k] !== '' && json_decode($post['attributes'][$k])){
+                    $attribute = (array)json_decode($post['attributes'][$k]);
+                    $order_item->attributes = serialize($attribute);
+                }else{
+                    $order_item->attributes = $post['attributes'][$k];
+                }
+            }
+            $product_id = $post['product_id'][$k] ?? ($old_product_ids[$order_item_id] ?? 0);
+            $product_changed = !$order_item_id || !isset($old_product_ids[$order_item_id]) || $old_product_ids[$order_item_id] != $product_id;
+            $product = JSFactory::getTable('product');
+            $product->load($product_id);
             if (!$order_item_id){
                 $order_item->files = serialize($product->getSaleFiles());
             }
-			if ($jshopConfig->admin_show_product_extra_field && count($jshopConfig->getCartDisplayExtraFields())>0){
+			if ($product_changed && $jshopConfig->admin_show_product_extra_field && count($jshopConfig->getCartDisplayExtraFields())>0){
                 $extra_fields = $product->getExtraFields(2);
 				$order_item->extra_fields = '';
 				foreach($extra_fields as $extra_field){
@@ -517,12 +529,11 @@ class OrdersModel extends BaseadminModel{
     
     public function deleteList(array $cid, $msg = 1){
         $app = Factory::getApplication();
-        $dispatcher = Factory::getApplication();        
+        $dispatcher = Factory::getApplication();
         $dispatcher->triggerEvent('onBeforeRemoveOrder', array(&$cid));
-		$order = JSFactory::getTable('order');
         $res = array();
 		foreach($cid as $id){
-			$order->delete($id);
+            $this->delete($id);
             $res[$id] = true;
 		}
 		$dispatcher->triggerEvent('onAfterRemoveOrder', array(&$cid));
@@ -533,15 +544,25 @@ class OrdersModel extends BaseadminModel{
         return $res;
     }
 
+    public function delete($id) {
+        $order = JSFactory::getTable('order');
+        $order->load($id);
+        if (JSFactory::getConfig()->stock && $order->order_created && $order->product_stock_removed){
+            $order->changeProductQTYinStock('+');
+        }
+        $order->delete($id);
+    }
+
     public function save(array $post){
         $app = Factory::getApplication();
         $jshopConfig = JSFactory::getConfig();
         $file_generete_pdf_order = $jshopConfig->file_generete_pdf_order;
         $dispatcher = Factory::getApplication();
-        $order_id = intval($post['order_id']);
+        $order_id = intval($post['order_id'] ?? 0);
 		$new_order = !$order_id;
         $order = JSFactory::getTable('order');
         $order->load($order_id);
+        $old_coupon_code = $new_order ? '' : (string)$order->getCouponCode();
         $olang = $post['lang'] ?? $order->getLang();
         JSFactory::loadLanguageFile($olang);
 		$lang = JSFactory::getLang($olang);
@@ -566,29 +587,33 @@ class OrdersModel extends BaseadminModel{
 		$post['d_birthday'] = Helper::prepareDateBirthdayToSaveDb($post['d_birthday'] ?? null);
         $post['invoice_date'] = Helper::prepareDateToSaveDb($post['invoice_date'] ?? null);
 
-        if (!$jshopConfig->hide_tax){
+        if (!$jshopConfig->hide_tax && isset($post['tax_percent'])){
             $post['order_tax'] = 0;
             $order_tax_ext = array();
-            if (isset($post['tax_percent'])){
-                foreach($post['tax_percent'] as $k=>$v){
-                    if ($post['tax_percent'][$k]!="" || $post['tax_value'][$k]!=""){
-                        $order_tax_ext[number_format($post['tax_percent'][$k],2)] = Helper::saveAsPrice($post['tax_value'][$k]);
-                    }
+            foreach((array)$post['tax_percent'] as $k=>$v){
+                if ($post['tax_percent'][$k]!="" || $post['tax_value'][$k]!=""){
+                    $order_tax_ext[number_format($post['tax_percent'][$k],2)] = Helper::saveAsPrice($post['tax_value'][$k]);
                 }
             }
             $post['order_tax_ext'] = serialize($order_tax_ext);
             $post['order_tax'] = number_format(array_sum($order_tax_ext),2);
         }
 
-        $currency = JSFactory::getTable('currency');
-        $currency->load($post['currency_id']);
-        $post['currency_code'] = $currency->currency_code;
-        $post['currency_code_iso'] = $currency->currency_code_iso;
-        $post['currency_exchange'] = $currency->currency_value;
+        if (isset($post['currency_id'])){
+            $currency = JSFactory::getTable('currency');
+            $currency->load($post['currency_id']);
+            $post['currency_code'] = $currency->currency_code;
+            $post['currency_code_iso'] = $currency->currency_code_iso;
+            $post['currency_exchange'] = $currency->currency_value;
+        }
 
         $dispatcher->triggerEvent('onBeforeSaveOrder', array(&$post, &$file_generete_pdf_order, &$order));
 
-        $applyCoupon = $order->applyCoupon($post['coupon_code'] ?? '');
+        // the coupon is applied (and finished) only when its code is changed
+        $applyCoupon = null;
+        if (isset($post['coupon_code']) && trim($post['coupon_code']) != $old_coupon_code){
+            $applyCoupon = $order->applyCoupon(trim($post['coupon_code']));
+        }
 		
 		$fields_float = ['order_subtotal', 'order_discount', 'order_shipping', 'order_package', 'order_payment', 'order_total'];
 		foreach($fields_float as $v) {
@@ -604,7 +629,9 @@ class OrdersModel extends BaseadminModel{
 		}
 
         $order->bind($post);
-		$order->delivery_times_id = $post['order_delivery_times_id'] ?? 0;
+        if (isset($post['order_delivery_times_id'])){
+            $order->delivery_times_id = $post['order_delivery_times_id'];
+        }
         if (isset($post['shipping_method_id']) && isset($post['params'][$post['shipping_method_id']])) {
             $sh_params = $post['params'][$post['shipping_method_id']];
             $order->setShippingParamsByForm($sh_params);
@@ -614,8 +641,10 @@ class OrdersModel extends BaseadminModel{
             return 0;
         }
         $order_id = $order->order_id;
-        $order_items = $order->getAllItems();
-        $this->saveOrderItem($order_id, $post, $order_items);
+        if (isset($post['product_name'])){
+            $order_items = $order->getAllItems();
+            $this->saveOrderItem($order_id, $post, $order_items);
+        }
 
         $order->items = null;
         $vendor_id = $order->getVendorIdForItems();
@@ -650,7 +679,7 @@ class OrdersModel extends BaseadminModel{
 		}
 
         JSFactory::loadAdminLanguageFile();
-        if ($post['coupon_code'] != '' && $applyCoupon == 0){
+        if ($applyCoupon === 0 && trim($post['coupon_code']) != ''){
             $app->enqueueMessage(Text::_('JSHOP_ERROR_COUPON_CODE'), 'warning');
         }
         $dispatcher->triggerEvent('onAfterSaveOrder', array(&$order, &$file_generete_pdf_order));
@@ -673,6 +702,16 @@ class OrdersModel extends BaseadminModel{
         $order->generatePdf($file_generete_pdf_order);
         $dispatcher->triggerEvent('onAfterRegeneratePdfOrder', array(&$order, &$file_generete_pdf_order));
         return $order->pdf_file != '' ? 1 : 0;
+    }
+
+    public function saveAdminComment($order, $admin_comment){
+        $db = $this->getDatabase();
+        $admin_comment = trim((string)$admin_comment);
+        $query = "UPDATE `#__jshopping_orders` SET `admin_comment`=".$db->quote($admin_comment)." WHERE `order_id`=".(int)$order->order_id;
+        $db->setQuery($query);
+        $db->execute();
+        $order->admin_comment = $admin_comment;
+        return 1;
     }
 
 }

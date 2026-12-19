@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 25.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -83,7 +83,10 @@ $labelClass = [1 => 'bg-success', 2 => 'bg-danger', 3 => 'bg-info'];
                 </th>
                 <th>
                     <?php echo HTMLHelper::_( 'grid.sort', Text::_('JSHOP_LATEST')." ".Text::_('JSHOP_VERSION'), 'date', $this->filter_order_Dir, $this->filter_order);?>
-                </th>                
+                </th>
+                <th class="d-none d-lg-table-cell">
+                    <?php echo HTMLHelper::_( 'grid.sort', Text::_('JSHOP_DATE'), 'date', $this->filter_order_Dir, $this->filter_order);?>
+                </th>
                 <th class="center" width="110">
                     <?php echo Text::_($this->config->downloadaddon_disable ? 'JSHOP_INSTALL' : 'JSHOP_DOWNLOAD')?>
                 </th>
@@ -135,10 +138,17 @@ $labelClass = [1 => 'bg-success', 2 => 'bg-danger', 3 => 'bg-info'];
                         <?php if ($row->last_file->j_ver ?? '') {?>
                             <div>Joomla: <?php echo $row->last_file->j_ver;?></div>
                         <?php }?>
-                        <div><?php echo Text::_('JSHOP_DATE')?>: <?php echo Helper::formatdate($row->date);?></div>                    
+                        <?php if ($row->date ?? '') {?>
+                            <div class="d-lg-none"><?php echo Text::_('JSHOP_DATE')?>: <?php echo Helper::formatdate($row->date);?></div>
+                        <?php }?>
                     </div>
                 <?php } ?>
 			</td>
+            <td class="d-none d-lg-table-cell">
+                <?php if ($row->date ?? '') {?>
+                    <?php echo Helper::formatdate($row->date);?>
+                <?php }?>
+            </td>
             <td class="center">
                 <?php if (isset($row->download_url)) {?>
                     <a class="tbody-icon" href="<?php echo $row->download_url;?>" title="<?php echo Text::_('JSHOP_DOWNLOAD')?>"><i class="icon-download"></i></a>

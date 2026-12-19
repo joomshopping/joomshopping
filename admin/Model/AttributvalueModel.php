@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 10.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -148,7 +148,7 @@ class AttributValueModel extends BaseadminModel{
                     @unlink($jshopConfig->image_attributes_path."/".Helper::getSafeFileName($post['old_image']));
                 }
                 $post['image'] = $upload->getName();
-                @chmod($jshopConfig->image_attributes_path."/".$post['image'], 0777);
+                @chmod($jshopConfig->image_attributes_path."/".$post['image'], $jshopConfig->upload_file_chmod);
             }else{
                 if ($upload->getError() != 4){
                     JSError::raiseWarning("", Text::_('JSHOP_ERROR_UPLOADING_IMAGE'));

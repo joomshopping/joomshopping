@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 21.11.2026
+* @version      5.11.2 10.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -157,7 +157,8 @@ class HelperAdmin{
     }
 
     public static function orderBlocked($order){
-        if (!$order->order_created && time()-strtotime($order->order_date)<3600){
+        $block_sec = (int)JSFactory::getConfig()->admin_order_not_create_block_sec;
+        if (!$order->order_created && time()-strtotime($order->order_date) < $block_sec){
             return 1;
         }else{
             return 0;

@@ -128,10 +128,8 @@ class ReviewsModel extends BaseadminModel{
             $this->setError(Text::_('JSHOP_ERROR_DATA'));
             return 0;
         }
-        if (!isset($post['publish'])) {
-            $post['publish'] = 0;
-        } else {
-            $post['publish'] = 1;
+        if (isset($post['publish'])) {
+            $post['publish'] = (int)$post['publish'] ? 1 : 0;
         }
 
         $review->bind($post);

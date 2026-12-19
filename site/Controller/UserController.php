@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 22.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -437,6 +437,26 @@ class UserController extends BaseController{
         $view->display();
     }
     
+    public function orderpdf(){
+        $jshopConfig = JSFactory::getConfig();
+        Helper::checkUserLogin();
+        $user = Factory::getUser();
+        $dispatcher = Factory::getApplication();
+        $order_id = $this->input->getInt('order_id');
+
+        $order = JSFactory::getTable('order');
+        $order->load($order_id);
+        $file = '';
+        if ($user->id && $user->id == $order->user_id && $order->publish >= 0 && $jshopConfig->order_send_pdf_client){
+            $file = $order->getPdfFilePath();
+        }
+        $dispatcher->triggerEvent('onBeforeDownloadOrderPdf', array(&$order, &$file, &$user));
+        if ($file == ''){
+            throw new \Exception(Text::_('JSHOP_PAGE_NOT_FOUND'), 404);
+        }
+        Helper::outputPdfFile($file);
+    }
+
     function cancelorder(){
         $jshopConfig = JSFactory::getConfig();
         Helper::checkUserLogin();

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -21,6 +21,19 @@ defined('_JEXEC') or die();
 class AddonsModel extends BaseadminModel{
 
     protected $nameTable = 'addon';
+
+    protected $formMarkers = [
+        'params_send' => ['params'],
+    ];
+
+    public function getPrepareDataSave($input){
+        $post = $input->post->getArray();
+        $params = $input->post->get('params', null, 'RAW');
+        if (isset($params)){
+            $post['params'] = $params;
+        }
+        return $this->prepareFormMarkers($post);
+    }
 
     /**
      * $filters: text_search, publish
@@ -102,7 +115,9 @@ class AddonsModel extends BaseadminModel{
             unset($post[$field]);
         }
         $row->bind($post);
-        $row->setParams($params);
+        if (isset($post['params'])){
+            $row->setParams($params);
+        }
         $row->store();
 		$app->triggerEvent('onAfterSaveAddons', array(&$params, &$post, &$row));
         return $row;

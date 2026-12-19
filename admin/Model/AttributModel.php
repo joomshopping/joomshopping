@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,6 +17,10 @@ defined('_JEXEC') or die();
 class AttributModel extends BaseadminModel{
     
     protected $tableFieldOrdering = 'attr_ordering';
+
+    protected $formMarkers = [
+        'category_id_send' => ['category_id'],
+    ];
     protected $softDelete = ['table' => '#__jshopping_attr', 'key' => 'attr_id', 'field' => 'publish'];
 
     public function getNameAttribut($attr_id) {
@@ -140,7 +144,7 @@ class AttributModel extends BaseadminModel{
         foreach($languages as $lang){
             $post['description_'.$lang->language] = $input->get('description_'.$lang->language, '', 'RAW');
         }
-        return $post;
+        return $this->prepareFormMarkers($post);
     }
     
     public function save(array $post){
@@ -152,15 +156,13 @@ class AttributModel extends BaseadminModel{
             $post['attr_ordering'] = $attribut->getNextOrder();
         }
         $attribut->bind($post);
-        if (isset($post['category_id'])){ 
+        if (isset($post['category_id'])){
             $categorys = $post['category_id'];
-        }else{
-            $categorys = array();
+            if (!is_array($categorys)){
+                $categorys = array();
+            }
+            $attribut->setCategorys($categorys);
         }
-        if (!is_array($categorys)){
-            $categorys = array();
-        }
-        $attribut->setCategorys($categorys);
         if (!$attribut->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE'));
             return 0;

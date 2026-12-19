@@ -28,6 +28,7 @@ $edit = $this->edit;
                             <?php echo Text::_('JSHOP_PUBLISH') ?>
                         </td>
                         <td>
+                            <input type="hidden" name="published" value="<?php print ($row->published == -1) ? -1 : 0?>" />
                             <div class="form-check form-switch">
                                 <input role="switch" class="form-check-input" type="checkbox" name="published" value="1" <?php if ($row->published > 0) echo 'checked="checked"' ?> />
                             </div>
@@ -67,6 +68,7 @@ $edit = $this->edit;
                             <?php echo Text::_('JSHOP_PAYMENTS') ?>
                         </td>
                         <td>
+                            <input type="hidden" name="listpayments_send" value="1" />
                             <?php print $this->lists['payments'] ?>
                         </td>
                     </tr>

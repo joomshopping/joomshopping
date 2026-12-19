@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.3.2 10.02.2024
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -34,7 +34,7 @@ class TempCartModel{
 	}
 	
 	function getUniqId(){
-		return session_id();
+		return bin2hex(random_bytes(16));
 	}
     
     function insertTempCart($cart){

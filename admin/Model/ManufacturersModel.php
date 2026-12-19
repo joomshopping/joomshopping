@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 27.11.2026
+* @version      5.11.2 10.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -119,14 +119,14 @@ class ManufacturersModel extends BaseadminModel{
             if ($post['old_image'] && $name != $post['old_image']){
                 File::deleteImageWithFull($dir, $post['old_image']);
             }
-            @chmod($dir."/".$name, 0777);
+            @chmod($dir."/".$name, $jshopConfig->upload_file_chmod);
 
             $path_thumb = $dir."/".$name;
             $path_full = $path_thumb;
             if ($jshopConfig->image_manufacturer_save_full){
                 if (copy($path_thumb, $dir."/full_".$name)){
                     $path_full = $dir."/full_".$name;
-                    @chmod($path_full, 0777);
+                    @chmod($path_full, $jshopConfig->upload_file_chmod);
                 }else{
                     Helper::saveToLog("error.log", "SaveManufacturer - Error copy full image");
                 }
@@ -147,7 +147,7 @@ class ManufacturersModel extends BaseadminModel{
                     JSError::raiseWarning("",Text::_('JSHOP_ERROR_CREATE_THUMBAIL'));
                     Helper::saveToLog("error.log", "SaveManufacturer - Error create thumbail");
                 }
-                @chmod($jshopConfig->image_manufs_path."/".$name, 0777);
+                @chmod($jshopConfig->image_manufs_path."/".$name, $jshopConfig->upload_file_chmod);
             }
             return $name;
         }else{
@@ -164,9 +164,6 @@ class ManufacturersModel extends BaseadminModel{
         $dispatcher = Factory::getApplication();
         $man = JSFactory::getTable('manufacturer');
         $man->load($post["manufacturer_id"]);
-        if (!$post['manufacturer_publish']){
-            $post['manufacturer_publish'] = 0;
-        }
         $dispatcher->triggerEvent('onBeforeSaveManufacturer', array(&$post));
         $post['products_page'] = isset($post['products_page']) ? intval($post['products_page']) : null;
         $post['products_row'] = isset($post['products_row']) ? intval($post['products_row']) : null;

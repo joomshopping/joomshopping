@@ -16,7 +16,9 @@ $params=$this->params;
 <form action="index.php?option=com_jshopping&controller=addons" method="post" enctype="multipart/form-data" name="adminForm" id="adminForm">
 <?php print $this->tmp_html_start?>
 <input type="hidden" name="f-id" value="<?php print $this->row->id?>">
-<?php if ($this->config_file_exist){
+<?php if ($this->config_file_exist){?>
+<input type="hidden" name="params_send" value="1" />
+<?php
     include($this->config_file_patch);
 }?>
 <input type="hidden" name="task" value="" />

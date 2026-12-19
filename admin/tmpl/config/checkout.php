@@ -5,7 +5,7 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -109,6 +109,18 @@ $lists=$this->lists;
         <input type="hidden" name="order_send_pdf_admin" value="0">
         <div class="form-check form-switch">
             <input role="switch" class="form-check-input" type="checkbox" name="order_send_pdf_admin" value="1" <?php if ($jshopConfig->order_send_pdf_admin) echo 'checked="checked"';?> />
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="key">
+        <?php echo Text::_('JSHOP_ORDER_PDF_DOWNLOAD_CHECK')?>
+        <?php print HelperAdmin::helpPopup('JSHOP_HELP_ORDER_PDF_DOWNLOAD_CHECK', Text::_('JSHOP_ORDER_PDF_DOWNLOAD_CHECK'))?>
+    </td>
+    <td>
+        <input type="hidden" name="order_pdf_download_check" value="0">
+        <div class="form-check form-switch">
+            <input role="switch" class="form-check-input" type="checkbox" name="order_pdf_download_check" value="1" <?php if ($jshopConfig->order_pdf_download_check) echo 'checked="checked"';?> />
         </div>
     </td>
 </tr>

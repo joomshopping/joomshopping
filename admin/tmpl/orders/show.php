@@ -5,7 +5,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Session\Session;
 
 /**
-* @version      5.11.0 25.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -82,12 +82,35 @@ $print = $this->print;
         </td>
         <td>
           <?php if ($order->pdf_file != ''){?>
-          <a class="js_window_popup" href="#" patch="<?php print $this->config->pdf_orders_live_path."/".$order->pdf_file?>" title="<?php print Text::_('JSHOP_EMAIL_BILL')?>"><i class="icon-print"></i></a>
+          <a class="js_window_popup" href="#" patch="<?php print $order->getPdfLink(1)?>" title="<?php print Text::_('JSHOP_EMAIL_BILL')?>"><i class="icon-print"></i></a>
           <?php }?>
           <?php if ($order->order_created && !$print){?>
           <a class="ms-2" href="index.php?option=com_jshopping&controller=orders&task=regeneratepdf&order_id=<?php print $order->order_id?>&js_nolang=1&<?php print Session::getFormToken()?>=1" title="<?php print Text::_('JSHOP_UPDATE_PDF')?>"><i class="icon-refresh"></i></a>
           <?php }?>
           <?php print $this->tmp_html_order_pdf ?? ''?>
+        </td>
+      </tr>
+      <?php }?>
+      <?php if (!$this->display_info_only_product && (!$print || $order->admin_comment != '')){?>
+      <tr class="order_admin_comment">
+        <td style="vertical-align:top">
+          <b><?php print Text::_('JSHOP_ADMIN_COMMENT')?></b>
+          <?php if (!$print){?>
+          <a href="#" class="ms-2" id="order_admin_comment_edit" title="<?php print Text::_('JSHOP_EDIT')?>" onclick="jshopAdmin.orderAdminCommentEdit(1);return false;"><i class="icon-edit"></i></a>
+          <div class="small text-muted"><?php print Text::_('JSHOP_ADMIN_COMMENT_DESC')?></div>
+          <?php }?>
+        </td>
+        <td>
+          <div id="order_admin_comment_text"><?php print nl2br(htmlspecialchars($order->admin_comment ?? ''))?></div>
+          <?php if (!$print){?>
+          <div id="order_admin_comment_form" style="display:none">
+            <textarea class="form-control mb-2" rows="4" id="order_admin_comment_value" style="display:block;width:100%;max-width:100%"><?php print htmlspecialchars($order->admin_comment ?? '')?></textarea>
+            <div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="jshopAdmin.orderAdminCommentSave(<?php print (int)$order->order_id?>, '<?php print Session::getFormToken()?>')"><?php print Text::_('JAPPLY')?></button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="jshopAdmin.orderAdminCommentEdit(0)"><?php print Text::_('JCANCEL')?></button>
+            </div>
+          </div>
+          <?php }?>
         </td>
       </tr>
       <?php }?>

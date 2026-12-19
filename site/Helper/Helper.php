@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -1653,7 +1653,7 @@ class Helper{
             curl_setopt($ch, CURLOPT_HEADER, false);
             curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
             $str = curl_exec($ch);
-            curl_close($ch);
+            if (PHP_VERSION_ID < 80000) curl_close($ch);
             return $str;
         }else{
             return null;
@@ -1752,5 +1752,44 @@ class Helper{
     public static function get_class_base($class_name) {
         $path = explode('\\', $class_name);
         return array_pop($path);
+    }
+
+    // link to the PDF of the order: direct link to the file, with order_pdf_download_check through the controller (access check)
+    public static function getOrderPdfLink($order_id, $pdf_file, $admin = 0){
+        $jshopConfig = JSFactory::getConfig();
+        if ($pdf_file == ''){
+            $link = '';
+        }elseif ($jshopConfig->order_pdf_download_check){
+            if ($admin){
+                $link = 'index.php?option=com_jshopping&controller=orders&task=pdf&order_id='.(int)$order_id;
+            }else{
+                $link = self::SEFLink('index.php?option=com_jshopping&controller=user&task=orderpdf&order_id='.(int)$order_id, 1, 0, $jshopConfig->use_ssl);
+            }
+        }else{
+            $link = $jshopConfig->pdf_orders_live_path."/".$pdf_file;
+        }
+        Factory::getApplication()->triggerEvent('onAfterGetOrderPdfLink', array(&$link, &$order_id, &$pdf_file, &$admin));
+        return $link;
+    }
+
+    // sends the PDF file to the browser and closes the application, $delete - delete the file after sending
+    public static function outputPdfFile($file, $name = '', $delete = 0){
+        if ($name == ''){
+            $name = basename($file);
+        }
+        while (ob_get_level()){
+            ob_end_clean();
+        }
+        header("Cache-Control: no-cache, no-store, must-revalidate, private");
+        header("Pragma: no-cache");
+        header("Content-Type: application/pdf");
+        header("Content-Length: ".filesize($file));
+        header('Content-Disposition: inline; filename="'.str_replace(['"', "\r", "\n"], '', $name).'"');
+        header("X-Content-Type-Options: nosniff");
+        readfile($file);
+        if ($delete){
+            @unlink($file);
+        }
+        Factory::getApplication()->close();
     }
 }

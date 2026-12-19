@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -987,6 +987,9 @@ class CartModel{
             $lang = JSFactory::getLang();
             $name = $lang->get('name');
             foreach($quantity as $key=>$value){
+                if (!isset($this->products[$key])){
+                    continue;
+                }
                 if ($jshopConfig->use_decimal_qty){
                     $value = floatval(str_replace(",",".",$value));
                     $value = round($value, $jshopConfig->cart_decimal_qty_precision);

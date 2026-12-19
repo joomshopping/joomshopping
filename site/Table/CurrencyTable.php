@@ -13,7 +13,9 @@ defined('_JEXEC') or die();
 
 
 class CurrencyTable extends ShopbaseTable{
-    
+
+    protected $_columnAlias = ['ordering' => 'currency_ordering'];
+
     function __construct(&$_db){
         parent::__construct('#__jshopping_currencies', 'currency_id', $_db);
     }

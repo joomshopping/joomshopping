@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 21.11.2026
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -21,15 +21,35 @@ class BaseadminModel extends BaseDatabaseModel{
     protected $tableFieldOrdering = 'ordering';
     protected $softDelete = [];
     protected $softDeleteRestorePublish = 0;
+    /**
+     * Form markers: marker => keys. An empty select is not sent by the form,
+     * a passed marker gives its missing keys an empty list.
+     */
+    protected $formMarkers = [];
 
     /**
      * Prepares data for saving by retrieving it from the input object.
-     * 
+     *
      * @param \Joomla\Input\Input $input Input object containing POST data.
      * @return array Prepared data as an associative array.
      */
     public function getPrepareDataSave($input){
-        return $input->post->getArray();
+        return $this->prepareFormMarkers($input->post->getArray());
+    }
+
+    /**
+     * Replaces the form markers ($formMarkers) by their keys (empty list when missing) and removes the markers.
+     */
+    protected function prepareFormMarkers(array $post){
+        foreach($this->formMarkers as $marker => $keys){
+            if (!empty($post[$marker])){
+                foreach($keys as $key){
+                    if (!isset($post[$key])) $post[$key] = [];
+                }
+            }
+            unset($post[$marker]);
+        }
+        return $post;
     }
     
     /**

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 21.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -9,6 +9,7 @@
 namespace Joomla\Component\Jshopping\Site\Model;
 use Joomla\Component\Jshopping\Site\Lib\JSFactory;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 defined('_JEXEC') or die();
 
 class UserOrderModel  extends BaseModel{
@@ -47,7 +48,8 @@ class UserOrderModel  extends BaseModel{
         }
         $status = $jshopConfig->payment_status_for_cancel_client;
 		
-		if ($order->order_status==$status || in_array($order->order_status, $jshopConfig->payment_status_disable_cancel_client)){
+		if ($order->order_status==$status || in_array($order->order_status, (array)$jshopConfig->payment_status_disable_cancel_client)){
+            $this->setError(sprintf(Text::_('JSHOP_ORDER_CANNOT_BE_CANCELED'), $order->order_number));
             return 0;
         }
 		

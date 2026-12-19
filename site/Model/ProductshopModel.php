@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 22.11.2026
+* @version      5.11.1 03.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -163,7 +163,12 @@ class ProductShopModel extends BaseModel{
         }else{
             $product->extra_field = null;
         }
-		
+        if ($jshopConfig->admin_show_product_options){
+            $product->product_options_front = JSFactory::getTable('productoption')->getProductOptionsDisplay($product->product_id);
+        }else{
+            $product->product_options_front = [];
+        }
+
 		if ($jshopConfig->admin_show_freeattributes){
             $product->getListFreeAttributes();
             foreach($product->freeattributes as $k=>$v){

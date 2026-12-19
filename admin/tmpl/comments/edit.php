@@ -43,8 +43,9 @@ function clear_product_commentar(){
                         <?php echo Text::_('JSHOP_PUBLISH');?>
                     </td>
                     <td>
+                        <input type="hidden" name="publish" value="0" />
                         <div class="form-check form-switch">
-                            <input role="switch" class="form-check-input" type="checkbox" name="publish" value="<?php echo $this->review->publish; ?>" <?php if ($this->review->publish){ echo 'checked="checked"'; } ?> />
+                            <input role="switch" class="form-check-input" type="checkbox" name="publish" value="1" <?php if ($this->review->publish == 1){ echo 'checked="checked"'; } ?> />
                         </div>
                     </td>
                 </tr>

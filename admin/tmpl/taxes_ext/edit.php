@@ -33,6 +33,7 @@ $row=$this->tax;
         <?php echo Text::_('JSHOP_COUNTRY')."*<br/><br/><span style='font-weight:normal'>".Text::_('JSHOP_MULTISELECT_INFO')."</span>"; ?>
     </td>
     <td>
+        <input type="hidden" name="countries_id_send" value="1" />
         <?php echo $this->lists['countries'];?>
     </td>
    </tr>

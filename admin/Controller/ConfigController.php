@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -348,6 +348,12 @@ class ConfigController extends BaseadminController{
         
         if ($tab == 10){
             $post = $this->checkOtherConfigSelect($post);
+            if (isset($post['noimage'])){
+                $post['noimage'] = basename(str_replace('\\', '/', trim((string)$post['noimage'])));
+                if ($post['noimage'] == '' || $post['noimage'][0] == '.'){
+                    unset($post['noimage']);
+                }
+            }
         }
 
         if ($tab != 4){
@@ -372,7 +378,13 @@ class ConfigController extends BaseadminController{
 			    $this->setRedirect('index.php?option=com_jshopping&controller=config');
 			    return 0;
 		    }
-            
+
+        }
+
+        if ($tab == 7 && isset($post['order_pdf_download_check'])){
+            if (!JSFactory::getTable('Config')->setOrderPdfFolderProtect((int)$post['order_pdf_download_check'])){
+                JSError::raiseWarning("", sprintf(Text::_('JSHOP_ERROR_ORDER_PDF_HTACCESS'), $jshopConfig->pdf_orders_path."/.htaccess"));
+            }
         }
 
         if (!empty($post['delete_pdf_header'])){
@@ -598,6 +610,14 @@ class ConfigController extends BaseadminController{
         }
         $dispatcher->triggerEvent('onBeforeCreateDemoPreviewPdf', array(&$order, &$file_generete_pdf_order));        
 		$order->pdf_file = $file_generete_pdf_order::generatePdf($order, $jshopConfig);
+        if ($jshopConfig->order_pdf_download_check){
+            $file = $order->getPdfFilePath();
+            if ($file == ''){
+                JSFactory::loadLanguageFile();
+                throw new \Exception(Text::_('JSHOP_PAGE_NOT_FOUND'), 404);
+            }
+            Helper::outputPdfFile($file, 'preview.pdf', 1);
+        }
 		header("Location: ".$jshopConfig->pdf_orders_live_path."/".$order->pdf_file);
 		die();
 	}
@@ -637,7 +657,8 @@ class ConfigController extends BaseadminController{
         $list_status = JSFactory::getModel('orderstatus')->getListItems(['with_trash' => 1]);
         foreach(['payment_status_paid', 'payment_status_for_cancel_client', 'payment_status_enable_download_sale_file',
             'payment_status_return_product_in_stock', 'payment_status_disable_cancel_client', 'payment_status_no_create_order',
-            'payment_status_no_send_mail_status'] as $k){
+            'payment_status_no_send_mail_status', 'payment_status_lock_change_status_by_ps',
+            'payment_status_lock_change_status_by_session_cancel'] as $k){
             // published statuses + the current value
             $current = array_map('intval', (array)($jshopConfig->$k ?? []));
             $statuses = [];

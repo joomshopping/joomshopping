@@ -374,6 +374,7 @@ jshopAdmin.userinfo_link = "<?php print "index.php?option=com_jshopping&controll
     <div class="col-md-4"><?php print Text::_('JSHOP_LANGUAGE_NAME')?>: <?php print $this->select_language?></div>
 </div>
 <br/>
+<input type="hidden" name="order_items_send" value="1" />
 <table class="admintable table table-striped" width="100%" id='list_order_items'>
 <thead>
 <tr>
@@ -532,7 +533,7 @@ jshopAdmin.userinfo_link = "<?php print "index.php?option=com_jshopping&controll
   </tr>
 <?php }?>
   <tr class="bold" id='row_button_add_tax'>
-    <td></td>
+    <td><input type="hidden" name="order_tax_send" value="1" /></td>
     <td class="left">
     <input type="button" class="btn btn-primary" style="margin-top:5px" value="<?php print Text::_('JSHOP_TAX_CALCULATE')?>" onclick="jshopAdmin.order_tax_calculate();">
     <input type="button" class="btn btn-primary" style="margin-top:5px" value="<?php print Text::_('JSHOP_ADD')." ".Text::_('JSHOP_TAX')?>" onclick="jshopAdmin.addOrderTaxRow();">

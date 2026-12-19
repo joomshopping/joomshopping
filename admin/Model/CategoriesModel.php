@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 27.11.2026
+* @version      5.11.2 12.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -266,7 +266,7 @@ class CategoriesModel extends BaseadminModel{
             'description' => $lang->get('description'),
             'ordering'    => 'ordering',
         ];
-        return $map[$order] ?? 'ordering';
+        return $map[$order ?? ''] ?? 'ordering';
     }
 
     function _allCategoriesOrder($order = null, $orderDir = null){
@@ -303,14 +303,14 @@ class CategoriesModel extends BaseadminModel{
             if ($post['old_image'] && $name!=$post['old_image']){
                 File::deleteImageWithFull($dir, $post['old_image']);
             }
-            @chmod($dir."/".$name, 0777);
+            @chmod($dir."/".$name, $jshopConfig->upload_file_chmod);
 
             $path_thumb = $dir."/".$name;
             $path_full = $path_thumb;
             if ($jshopConfig->image_category_save_full){
                 if (copy($path_thumb, $dir."/full_".$name)){
                     $path_full = $dir."/full_".$name;
-                    @chmod($path_full, 0777);
+                    @chmod($path_full, $jshopConfig->upload_file_chmod);
                 }else{
                     Helper::saveToLog("error.log", "SaveCategory - Error copy full image");
                 }
@@ -333,7 +333,7 @@ class CategoriesModel extends BaseadminModel{
                         Helper::saveToLog("error.log", "SaveCategory - Error create thumbail");
                     }
                 }
-                @chmod($jshopConfig->image_category_path."/".$name, 0777);
+                @chmod($jshopConfig->image_category_path."/".$name, $jshopConfig->upload_file_chmod);
             }
             $category_image = $name;
             Factory::getApplication()->triggerEvent('onAfterSaveCategoryImage', array(&$post, &$category_image, &$path_full, &$path_thumb));
@@ -378,14 +378,17 @@ class CategoriesModel extends BaseadminModel{
     public function save(array $post, $image = null){
         $jshopConfig = JSFactory::getConfig();
         $category = JSFactory::getTable("category");
-        $category->load($post["category_id"]);
-        if (!$post["category_id"]){
+        $category_id = (int)($post["category_id"] ?? 0);
+        $old_ordering = null;
+        $old_parent_id = null;
+        if ($category_id){
+            $category->load($category_id);
+            $old_ordering = (int)$category->ordering;
+            $old_parent_id = (int)$category->category_parent_id;
+        } else {
             $post['category_add_date'] = Helper::getJsDate();
         }
-        if (!isset($post['category_publish'])){
-            $post['category_publish'] = 0;
-        }
-        if ($post['category_parent_id']==$post['category_id']){
+        if (isset($post['category_parent_id']) && $category_id && $post['category_parent_id']==$category_id){
             $post['category_parent_id'] = 0;
         }
         $fieldsint = ['products_page', 'products_row'];
@@ -404,7 +407,7 @@ class CategoriesModel extends BaseadminModel{
                 $category->category_image = $upload_image;
             }
         }
-        if ((!isset($upload_image) || !$upload_image) && $category->category_image && $post['image_name']) {
+        if ((!isset($upload_image) || !$upload_image) && $category->category_image && !empty($post['image_name'])) {
             $old_category_image = $category->category_image;
             $category->category_image = File::rename(
                 $jshopConfig->image_category_path,
@@ -415,8 +418,16 @@ class CategoriesModel extends BaseadminModel{
                 File::renameFull($jshopConfig->image_category_path, $old_category_image, $category->category_image);
             }
         }
-        $this->_reorderCategory($category);
- 
+        $parent_changed = $category_id && (int)$category->category_parent_id != $old_parent_id;
+        if (isset($post['ordering'])){
+            // the passed ordering is "after the item with this ordering"; the own ordering keeps the position
+            if (!$category_id || $parent_changed || (int)$category->ordering != $old_ordering){
+                $this->_reorderCategory($category);
+            }
+        } elseif (!$category_id || $parent_changed){
+            $category->ordering = $this->getNextOrdering((int)$category->category_parent_id);
+        }
+
         Factory::getApplication()->triggerEvent('onBeforeStoreCategory', array(&$post, &$category));
         if (!$category->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE')." ".$category->getError());
@@ -430,10 +441,15 @@ class CategoriesModel extends BaseadminModel{
     function _reorderCategory(&$category) {
         $db = $this->getDatabase();
         $query = "UPDATE `#__jshopping_categories` SET `ordering` = ordering + 1
-                    WHERE `category_parent_id` = '" . $category->category_parent_id . "' AND `ordering` > '" . $category->ordering . "'";
+                    WHERE `category_parent_id` = " . (int)$category->category_parent_id . " AND `ordering` > " . (int)$category->ordering;
         $db->setQuery($query);
         $db->execute();
         $category->ordering++;
+    }
+
+    // ordering after the last category of the parent
+    public function getNextOrdering($parent_id){
+        return JSFactory::getTable('category')->getNextOrder('`category_parent_id` = '.(int)$parent_id);
     }
     
     function _getAllCategoriesLevel($parentId, $currentOrdering = 0){

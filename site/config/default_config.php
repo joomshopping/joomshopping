@@ -3,7 +3,7 @@ use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.11.0 27.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -144,6 +144,8 @@ $config->payment_status_enable_download_sale_file = [5, 6, 7];
 $config->payment_status_return_product_in_stock = [3, 4];
 $config->payment_status_for_cancel_client = 3;
 $config->payment_status_disable_cancel_client = [7];
+$config->payment_status_lock_change_status_by_ps = [];
+$config->payment_status_lock_change_status_by_session_cancel = [5, 6, 7];
 $config->payment_status_no_create_order = [3];
 $config->payment_status_no_send_mail_status = [];
 $config->payment_status_paid = 6;
@@ -223,6 +225,9 @@ $config->user_discount_not_apply_prod_old_price = 0;
 $config->ordernumberlength = 8;
 $config->no_fix_brutoprice_to_tax = 0;
 $config->admin_order_edit_more = 0;
+$config->admin_order_not_create_block_sec = 3600;
+$config->order_pdf_download_check = 0; // 1 - PDF of the order only through the shop with access check, files/pdf_orders closed by .htaccess
+$config->upload_file_chmod = 0777;
 $config->return_policy_for_product = 0;
 $config->no_return_all = 0;
 $config->show_return_policy_text_in_email_order = 0;
@@ -241,6 +246,7 @@ $config->hide_from_basic_price = 0;
 $config->ext_menu_checkout_step = 0;
 $config->product_hide_price_null = 0;
 $config->admin_show_weight = 1;
+$config->admin_show_product_options = 0;
 $config->frontend_select_class_css = 'inputbox form-control';
 $config->frontend_attribute_select_class_css = 'inputbox';
 $config->registration_select_class_css = 'inputbox form-control';
@@ -344,11 +350,15 @@ $config->install_demo_disable = 0;
 $config->addon_override_disable = 0;
 $config->config_service_disable = 0;
 $config->server_files_select_disable = 0;
-$config->install_url_allowed_hosts = []; // empty - any host, e.g. ["www.webdesigner-profi.de"]
+$config->install_url_allowed_hosts = [];
 $config->install_paid_addon_set_key = 1;
 $config->addons_show_joomla_extensions = 1; // show catalog modules / plugins in the addons list
 $config->soft_delete = 0; // 1 - deleted items get publish = -1 (trash) instead of being deleted
 $config->product_attribute_read_mode = 0; // 1 - product edit: dependent attributes are shown as text, a row is edited by the button
+$config->select_get_order_status_order_field = null;
+$config->select_get_order_status_order_dir = null;
+$config->admin_orders_default_order = 'order_number'; // admin order list: default sort field, e.g. order_date
+$config->admin_orders_default_order_dir = 'desc';
 
 $config->pdf_header_left = 1;
 $config->pdf_header_top = 1;
@@ -487,6 +497,8 @@ $other_config = array(
     'payment_status_disable_cancel_client',
     'payment_status_no_create_order',
     'payment_status_no_send_mail_status',
+    'payment_status_lock_change_status_by_ps',
+    'payment_status_lock_change_status_by_session_cancel',
     'user_registered_download_sale_file',
     'productDownloadFilePart8kb',
     // registration
@@ -548,6 +560,8 @@ $other_config = array(
     // admin
     'adm_prod_list_default_sorting',
     'adm_prod_list_default_sorting_dir',
+    'admin_orders_default_order',
+    'admin_orders_default_order_dir',
     'admin_product_list_manufacture_code',
     'admin_product_list_real_ean',
     'admin_products_search_by_prod_id_range',
@@ -567,8 +581,10 @@ $other_config = array(
     'addons_show_joomla_extensions',
     // files, images
     'image_product_max_size_file',
+    'noimage',
     'product_imagename_lowercase',
     'image_interlace',
+    'upload_file_chmod',
     'allow_image_upload',
     'allow_video_upload',
     'file_extension_video',
@@ -679,6 +695,13 @@ $other_config_checkbox = array(
     'image_interlace'
 );
 $other_config_select = array(
+    'upload_file_chmod'=>array(
+        0777=>'0777',
+        0775=>'0775',
+        0755=>'0755',
+        0664=>'0664',
+        0644=>'0644'
+    ),
     'cart_back_to_shop'=>array(
         'product'=>'product',
         'list'=>'list',
@@ -735,6 +758,19 @@ $other_config_select = array(
         'date'=>'date'
     ),
     'adm_prod_list_default_sorting_dir'=>array(
+        'asc'=>'asc',
+        'desc'=>'desc'
+    ),
+    'admin_orders_default_order'=>array(
+        'order_number'=>'order_number',
+        'order_id'=>'order_id',
+        'order_date'=>'order_date',
+        'order_m_date'=>'order_m_date',
+        'order_status'=>'order_status',
+        'order_total'=>'order_total',
+        'email'=>'email'
+    ),
+    'admin_orders_default_order_dir'=>array(
         'asc'=>'asc',
         'desc'=>'desc'
     ),

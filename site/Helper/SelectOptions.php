@@ -326,8 +326,9 @@ class SelectOptions{
         }
         if ($current){
             $filter['current'] = $current;
-        }
-        $list = JSFactory::getModel("orderstatus")->getListItems($filter);
+        }        
+        $jshopConfig = JSFactory::getConfig();
+        $list = JSFactory::getModel("orderstatus")->getListItems($filter, ['order' => $jshopConfig->select_get_order_status_order_field, 'dir' => $jshopConfig->select_get_order_status_order_dir]);
         return array_merge($first_option, $list);
     }
     

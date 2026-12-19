@@ -1,6 +1,6 @@
 <?php 
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.0 28.11.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -137,12 +137,12 @@ $i=0;
                 <?php }?>
                 <td class="center">
                     <?php if ($row->usekey && $this->config->addonkey_edit_disable){?>
-                    <span class="btn btn-micro text-muted" style="cursor:default">
+                    <span class="btn btn-micro <?php if (trim((string)$row->key) == ''){?>text-danger<?php }else{?>text-muted<?php }?>" style="cursor:default">
                         <i class="icon-key"></i>
                     </span>
                     <?php }elseif ($row->usekey){?>
                     <a class="btn btn-micro" href='index.php?option=com_jshopping&controller=licensekeyaddon&alias=<?php print $row->alias?>&back=<?php print $this->back64?>'>
-                        <i class="icon-key"></i>
+                        <i class="icon-key<?php if (trim((string)$row->key) == ''){?> text-danger<?php }?>"></i>
                     </a>
                     <?php }?>
                 </td>

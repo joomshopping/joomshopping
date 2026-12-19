@@ -30,6 +30,34 @@ var jshopAdminClass = function(){
         });
     };
 
+    this.orderAdminCommentEdit = function(show){
+        jQuery('#order_admin_comment_form').toggle(!!show);
+        jQuery('#order_admin_comment_text, #order_admin_comment_edit').toggle(!show);
+        if (show){
+            jQuery('#order_admin_comment_value').trigger('focus');
+        }
+    };
+
+    this.orderAdminCommentSave = function(orderId, token){
+        let url = 'index.php?option=com_jshopping&controller=orders&task=saveadmincomment&ajax=1';
+        let data = {order_id: orderId, admin_comment: jQuery('#order_admin_comment_value').val()};
+        data[token] = 1;
+        jshopAdmin.ajaxLoadAnimate().show();
+        jQuery.ajax({url: url, type: 'POST', data: data, dataType: 'json', cache: false}).done(function(res){
+            if (res && res.success){
+                jQuery('#order_admin_comment_text').html(res.html);
+                jQuery('#order_admin_comment_value').val(res.admin_comment);
+                that.orderAdminCommentEdit(0);
+            }else{
+                alert(res && res.message ? res.message : 'Error');
+            }
+        }).fail(function(){
+            alert('Error');
+        }).always(function(){
+            jshopAdmin.ajaxLoadAnimate().hide();
+        });
+    };
+
     this.verifyStatus = function(orderStatus, orderId, message, extended){        
         if (extended == 0){
             var statusNewId = $('#select_status_id' + orderId).val();
@@ -101,6 +129,7 @@ var jshopAdminClass = function(){
 
     this.delete_add_price = function(num){
         jQuery("#add_price_"+num).remove();
+        this.recalcMinPriceDelay();
     };
 
     this.productAddPriceupdateValue = function(num){
@@ -145,6 +174,156 @@ var jshopAdminClass = function(){
                 jQuery("#product_add_price_"+i).val(price);
             }
         }
+        this.recalcMinPriceDelay();
+    };
+
+    // ---- min_price / different_prices / product_quantity of the product form ----
+    // calculated only after a change in the form, without the publish state of the combinations
+    // (the exact values are written by the server after the save)
+    // order: dependent attributes (only when changed) -> independent attributes -> quantity discounts
+    this.attr_dep_dirty = false;
+    this.recalc_min_price_timer = null;
+
+    this.attributeDepChanged = function(){
+        this.attr_dep_dirty = true;
+        this.recalcMinPriceDelay();
+    };
+
+    this.recalcMinPriceDelay = function(){
+        if (!document.getElementById('min_price')) return;
+        clearTimeout(this.recalc_min_price_timer);
+        this.recalc_min_price_timer = setTimeout(function(){
+            that.recalcMinPrice();
+        }, 300);
+    };
+
+    // dependent attributes: min price, different prices and sum of the quantity of all rows
+    this.calcAttributeDep = function(){
+        let res = {rows: 0, min_price: null, different: 0, quantity: 0};
+        let tbody = document.querySelector('#list_attr_value tbody');
+        if (!tbody) return res;
+        let prices = new Set();
+        for (let tr of tbody.rows){
+            let inp = tr.querySelector("input[name='attrib_price[]']");
+            let price = this.floatVal(inp ? inp.value : (tr.getAttribute('data-price') || ''));
+            let inp_count = tr.querySelector("input[name='attr_count[]']");
+            let count = this.floatVal(inp_count ? inp_count.value : (tr.getAttribute('data-count') || ''));
+            res.rows++;
+            prices.add(price);
+            if (res.min_price === null || price < res.min_price) res.min_price = price;
+            if (count > 0) res.quantity += count;
+        }
+        res.different = prices.size > 1 ? 1 : 0;
+        return res;
+    };
+
+    // independent attributes: min price from the start price (only required attributes), different prices
+    this.calcAttributeInd = function(startprice){
+        let res = {min_price: startprice, different: 0};
+        let groups = {};
+        let order = [];
+        let mods = new Set();
+        jQuery("input[name='attrib_ind_id[]']").each(function(){
+            let row = jQuery(this).closest('tr');
+            let attr_id = this.value;
+            let mod = row.find("[name='attrib_ind_price_mod[]']").val() || '';
+            let price = that.floatVal(row.find("[name='attrib_ind_price[]']").val());
+            if (!groups[attr_id]){
+                groups[attr_id] = [];
+                order.push(attr_id);
+            }
+            groups[attr_id].push({mod: mod, price: price});
+            mods.add(mod + price);
+        });
+        res.different = mods.size > 1 ? 1 : 0;
+        for (let attr_id of order){
+            if (!this.attr_ind_required || !this.attr_ind_required[attr_id]) continue;
+            let tmp = [];
+            for (let v of groups[attr_id]){
+                if (v.mod == '+') tmp.push(startprice + v.price);
+                else if (v.mod == '-') tmp.push(startprice - v.price);
+                else if (v.mod == '*') tmp.push(startprice * v.price);
+                else if (v.mod == '/') tmp.push(v.price ? startprice / v.price : startprice);
+                else if (v.mod == '%') tmp.push(startprice * v.price / 100);
+                else if (v.mod == '=') tmp.push(v.price);
+            }
+            if (tmp.length) startprice = Math.min.apply(null, tmp);
+        }
+        res.min_price = startprice;
+        return res;
+    };
+
+    // quantity discounts: the max discount of the rows that are saved (start or finish quantity is set)
+    this.calcAddPriceDiscount = function(price){
+        let res = {min_price: price, is_add_price: 0};
+        let checkbox = document.getElementById('product_is_add_price');
+        if (!checkbox || !checkbox.checked) return res;
+        let discounts = [];
+        jQuery("#table_add_price input[name='product_add_discount[]']").each(function(){
+            let row = jQuery(this).closest('tr');
+            let start = parseInt(row.find("input[name='quantity_start[]']").val()) || 0;
+            let finish = parseInt(row.find("input[name='quantity_finish[]']").val()) || 0;
+            if (!start && !finish) return;
+            discounts.push(that.floatVal(this.value));
+        });
+        if (!discounts.length) return res;
+        res.is_add_price = 1;
+        let max_discount = Math.max.apply(null, discounts);
+        if (this.config_product_price_qty_discount == 1){
+            res.min_price = price - max_discount;
+        }else{
+            res.min_price = price - (price * max_discount / 100);
+        }
+        return res;
+    };
+
+    this.recalcMinPrice = function(){
+        let min_price_input = document.getElementById('min_price');
+        if (!min_price_input) return;
+        let dep_input = document.getElementById('attr_dep_min_price');
+        let product_quantity = null;
+        if (dep_input && this.attr_dep_dirty){
+            let dep = this.calcAttributeDep();
+            dep_input.value = dep.rows ? dep.min_price : '';
+            dep_input.setAttribute('data-different', dep.different);
+            if (dep.rows && this.use_stock == "1" && !jQuery("input[type='checkbox'][name='unlimited']").prop('checked')){
+                product_quantity = dep.quantity;
+            }
+            this.attr_dep_dirty = false;
+        }
+        let price = this.floatVal(jQuery('#product_price').val());
+        let different = 0;
+        if (dep_input && dep_input.value !== ''){
+            price = this.floatVal(dep_input.value);
+            different = parseInt(dep_input.getAttribute('data-different')) || 0;
+        }
+        let ind = this.calcAttributeInd(price);
+        let add = this.calcAddPriceDiscount(ind.min_price);
+        let res = {
+            min_price: add.min_price,
+            different_prices: (different || ind.different || add.is_add_price) ? 1 : 0,
+            product_quantity: product_quantity
+        };
+        // addons can change the result
+        jQuery(document).trigger('jshopAdminRecalcMinPrice', [res]);
+        min_price_input.value = parseFloat(res.min_price.toFixed(6));
+        jQuery('#different_prices').val(res.different_prices);
+        if (res.product_quantity !== null){
+            jQuery('#product_quantity').val(parseFloat(res.product_quantity.toFixed(6)));
+        }
+    };
+
+    this.recalcMinPriceEvents = function(){
+        jQuery(document)
+            .on('change', "#list_attr_value input[name='attrib_price[]'], #list_attr_value input[name='attr_count[]']", function(){
+                that.attributeDepChanged();
+            })
+            .on('change', "[name='attrib_ind_price_mod[]'], [name='attrib_ind_price[]'], #product_price, #product_is_add_price, #table_add_price input", function(){
+                that.recalcMinPriceDelay();
+            })
+            .on('change', "input[type='checkbox'][name='unlimited']", function(){
+                that.attributeDepChanged();
+            });
     };
 
     this.updateEanForAttrib = function(){
@@ -234,6 +413,7 @@ var jshopAdminClass = function(){
         jQuery.each(this.jstriggers.addAttributValue2Events, function(key, handler){
             handler.call(this, id);
         });
+        this.recalcMinPriceDelay();
     };
 
     this.addAttributValue = function(){
@@ -475,6 +655,7 @@ var jshopAdminClass = function(){
         jQuery.each(this.jstriggers.addAttributValueEvents, function(key, handler){
             handler.call(this, count_added_rows);
         });
+        this.attributeDepChanged();
         jshopAdmin.ajaxLoadAnimate().hide();
         return 1;
     };
@@ -569,6 +750,7 @@ var jshopAdminClass = function(){
         let row = jQuery(btn).closest('tr');
         this.addDeleteId('delete_attr2_id', row.find("input[name='attrib_ind_row_id[]']").val());
         row.remove();
+        this.recalcMinPriceDelay();
     };
 
     // saved rows removed in the form are sent as hidden ids, only they are deleted on save
@@ -646,6 +828,7 @@ var jshopAdminClass = function(){
             this.attribs_dep_active = [];
             this.updateDisplayControllDepAttrs();
         }
+        this.attributeDepChanged();
         this.attributeCheckDuplicates();
         this.attributeColumnControls();
     };
@@ -832,6 +1015,7 @@ var jshopAdminClass = function(){
 
     this.productEditFormLoaded = function() {
         this.updateDisplayControllDepAttrs();
+        this.recalcMinPriceEvents();
     }
 
     this.deleteFotoCategory = function(catid){
@@ -1685,6 +1869,14 @@ jQuery(document).ready(function(){
 	jQuery(document).on('change', '.shop-list-order select[name^=select_status_id]', function(){
 		jQuery(this).closest('td').find('.update_status_panel').removeClass('d-none');
 	});
+
+    jQuery(document).on('click', '.shop-list-order .js-order-unlock', function(e){
+        e.preventDefault();
+        if (!confirm(Joomla.Text._('JSHOP_ORDER_UNLOCK_WARNING'))) return;
+        var tpl = jQuery(this).next('template');
+        jQuery(this).replaceWith(tpl[0].content.cloneNode(true));
+        tpl.remove();
+    });
 
     jQuery(document).on('click', '.jshop_edit .extrafields_btn_add', function(){
         jshopAdmin.productExtrafieldOptionPopup(this, 'add');

@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.1 04.12.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -177,6 +177,21 @@ class OrderTable extends ShopbaseTable{
         $db->execute();
     }
     
+    // full path to the PDF file of the order, '' - no file
+    public function getPdfFilePath(){
+        $name = basename(str_replace('\\', '/', (string)$this->pdf_file));
+        if ($name == '' || $name[0] == '.' || strtolower(pathinfo($name, PATHINFO_EXTENSION)) != 'pdf'){
+            return '';
+        }
+        $file = JSFactory::getConfig()->pdf_orders_path."/".$name;
+        return is_file($file) ? $file : '';
+    }
+
+    // link to the PDF of the order (Helper::getOrderPdfLink())
+    public function getPdfLink($admin = 0){
+        return Helper::getOrderPdfLink($this->order_id, $this->pdf_file, $admin);
+    }
+
 	function setInvoiceDate(){
         if (Helper::datenull($this->invoice_date)){
             $db = $this->getDatabase();
@@ -891,16 +906,22 @@ class OrderTable extends ShopbaseTable{
         $db->setQuery($query);
         return $db->loadObject();
 	}
-
-    public function orderCreateAndSetStatus($status, $need_create_order) {
+    
+    public function orderCreateAndSetStatus($status, $need_create_order, $lock_statuses = []) {
         $db = $this->getDatabase();
 		$db->lockTable('#__jshopping_orders');
-        $prev_order_status_data = $this->getCurrentOrderStatus();
-		$adv_query = $need_create_order ? ", order_created=1" : '';
-        $query = "UPDATE `#__jshopping_orders` SET order_status=".$db->q($status)." ".$adv_query." WHERE order_id=".$db->q($this->order_id);
-        $db->setQuery($query);
-        $db->execute();
-        $db->unlockTables();
+        try {
+            $prev_order_status_data = $this->getCurrentOrderStatus();
+            $locked = $prev_order_status_data->order_created && in_array($prev_order_status_data->order_status, $lock_statuses);
+            if (!$locked) {
+                $adv_query = $need_create_order ? ", order_created=1" : '';
+                $query = "UPDATE `#__jshopping_orders` SET order_status=".$db->q($status)." ".$adv_query." WHERE order_id=".$db->q($this->order_id);
+                $db->setQuery($query);
+                $db->execute();
+            }
+        } finally {
+            $db->unlockTables();
+        }
         $app = Factory::getApplication();
         $app->triggerEvent('onOrderCreateAndSetStatus', array(&$this->order_id, &$status, &$prev_order_status_data));
         return $prev_order_status_data;

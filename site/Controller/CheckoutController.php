@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.10.0 27.10.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -526,7 +526,13 @@ class CheckoutController extends BaseController{
 		}
 
         if ($act == "cancel"){
-            $this->cancelPayOrder($checkout->getOrderId());
+            $order_id = $checkout->getCancelOrderId();
+            if (!$order_id){
+                Helper::saveToLog("payment.log", "#006 - Cancel: order not in session. Order id ".$checkout->getOrderId());
+                $this->cancelPayOrderRedirect(Text::_('JSHOP_SESSION_FINISH'));
+                return 0;
+            }
+            $this->cancelPayOrder($order_id);
             return 0;
         }
 
@@ -597,33 +603,38 @@ class CheckoutController extends BaseController{
     }
 
     function cancelPayOrder($order_id=""){
-        $jshopConfig = JSFactory::getConfig();
         $checkout = JSFactory::getModel('checkout', 'Site');
-		$checkoutStep = JSFactory::getModel('checkoutStep', 'Site');
-        $wmiframe = $this->input->getInt("wmiframe");
 
         if (!$order_id){
 			$order_id = $checkout->getEndOrderId();
 		}
         if (!$order_id){
-            JSError::raiseWarning("", Text::_('JSHOP_SESSION_FINISH'));
-            if (!$wmiframe){
-                $this->setRedirect($checkoutStep->getCheckoutUrl('5'));
-            }else{
-                $this->iframeRedirect($checkoutStep->getCheckoutUrl('5'));
-            }
+            $this->cancelPayOrderRedirect(Text::_('JSHOP_SESSION_FINISH'));
             return 0;
         }
 
-        $checkout->cancelPayOrder($order_id);
+        if ($checkout->cancelPayOrder($order_id)){
+            $this->cancelPayOrderRedirect(Text::_('JSHOP_PAYMENT_CANCELED'));
+        }else{
+            $this->cancelPayOrderRedirect((string)$checkout->getError(), 'notice');
+        }
+        return 0;
+    }
 
-        JSError::raiseWarning("", Text::_('JSHOP_PAYMENT_CANCELED'));
-        if (!$wmiframe){
+    protected function cancelPayOrderRedirect($message = '', $type = 'warning'){
+		$checkoutStep = JSFactory::getModel('checkoutStep', 'Site');
+        if ($message != ''){
+            if ($type == 'notice'){
+                JSError::raiseNotice("", $message);
+            }else{
+                JSError::raiseWarning("", $message);
+            }
+        }
+        if (!$this->input->getInt("wmiframe")){
             $this->setRedirect($checkoutStep->getCheckoutUrl('5'));
         }else{
             $this->iframeRedirect($checkoutStep->getCheckoutUrl('5'));
         }
-        return 0;
     }
 
     function iframeRedirect($url){

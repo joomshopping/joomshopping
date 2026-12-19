@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.0.6 25.07.2022
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -18,26 +18,37 @@ class ShippingsPricesModel extends BaseadminModel{
     
     protected $nameTable = 'shippingmethodprice';
 
+    protected $formMarkers = [
+        'shipping_countries_id_send' => ['shipping_countries_id'],
+        'sm_params_send' => ['sm_params'],
+        'shipping_price_send' => ['shipping_price'],
+    ];
+
     function save(array $post){
         $dispatcher = Factory::getApplication();
         $shippings = JSFactory::getModel('shippings');
 		$shipping_pr = JSFactory::getTable('shippingMethodPrice');
-        $post['shipping_stand_price'] = Helper::saveAsPrice($post['shipping_stand_price']);
-        $post['package_stand_price'] = Helper::saveAsPrice($post['package_stand_price']);
+        foreach(['shipping_stand_price', 'package_stand_price'] as $key){
+            if (isset($post[$key])){
+                $post[$key] = Helper::saveAsPrice($post[$key]);
+            }
+        }
         $dispatcher->triggerEvent('onBeforeSaveShippingPrice', array(&$post));
-        $countries = $post['shipping_countries_id'] ?? [];
+        $is_new = empty($post['sh_pr_method_id']);
 		$shipping_pr->bind($post);
-        if (isset($post['sm_params'])) {
-            $shipping_pr->setParams($post['sm_params']);
-        } else {
-            $shipping_pr->setParams(array());
+        if (isset($post['sm_params']) || $is_new) {
+            $shipping_pr->setParams($post['sm_params'] ?? []);
 		}
 		if (!$shipping_pr->store()) {
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE').' '.$shipping_pr->getError());
 			return 0;
 		}
-		$shippings->savePrices($shipping_pr->sh_pr_method_id, $post);
-		$shippings->saveCountries($shipping_pr->sh_pr_method_id, $countries);
+        if (isset($post['shipping_price'])){
+            $shippings->savePrices($shipping_pr->sh_pr_method_id, $post);
+        }
+        if (isset($post['shipping_countries_id'])){
+            $shippings->saveCountries($shipping_pr->sh_pr_method_id, (array)$post['shipping_countries_id']);
+        }
         $dispatcher->triggerEvent('onAfterSaveShippingPrice', array(&$shipping_pr));
         return $shipping_pr;
     }

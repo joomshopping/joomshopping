@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 21.11.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -76,6 +76,8 @@ class ConfigTable{
             'payment_status_disable_cancel_client',
             'payment_status_no_create_order',
             'payment_status_no_send_mail_status',
+            'payment_status_lock_change_status_by_ps',
+            'payment_status_lock_change_status_by_session_cancel',
             'allow_limit_request_cart_to',
             'allow_image_upload',
             'allow_video_upload',
@@ -239,6 +241,32 @@ class ConfigTable{
             ->values(implode(',', [$db->q($key), $db->q($value), $db->q($config_id)]));
         $db->setQuery($query);
         $db->execute();
+    }
+
+    // closes / opens files/pdf_orders for direct access (.htaccess copied from files/files_products)
+    public function setOrderPdfFolderProtect($protect){
+        $jshopConfig = JSFactory::getConfig();
+        $htaccess = $jshopConfig->pdf_orders_path."/.htaccess";
+        if ($protect){
+            if (!file_exists($htaccess)){
+                $src = $jshopConfig->files_product_path."/.htaccess";
+                if (file_exists($src)){
+                    $res = @copy($src, $htaccess);
+                }else{
+                    $res = @file_put_contents($htaccess, "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Order deny,allow\n    Deny from all\n</IfModule>\n");
+                }
+                if (!$res){
+                    Helper::saveToLog('error.log', 'Error create '.$htaccess);
+                    return 0;
+                }
+            }
+        }elseif (file_exists($htaccess)){
+            if (!@unlink($htaccess)){
+                Helper::saveToLog('error.log', 'Error delete '.$htaccess);
+                return 0;
+            }
+        }
+        return 1;
     }
 
     function transformPdfParameters() {

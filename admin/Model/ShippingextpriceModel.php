@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 14.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -17,6 +17,10 @@ defined('_JEXEC') or die;
 class ShippingExtPriceModel extends BaseadminModel{
     
     protected $nameTable = 'shippingext';
+
+    protected $formMarkers = [
+        'params_send' => ['params'],
+    ];
 
     public function getListItems(array $filters = [], array $orderBy = [], array $limit = [], array $params = []){
         $active = $filters['active'] ?? 0;
@@ -47,8 +51,12 @@ class ShippingExtPriceModel extends BaseadminModel{
             $post['alias'] = str_replace(array('.','/','\\'), '', (string)$post['alias']);
         }
         $shippingext->bind($post);
-        $shippingext->setShippingMethod($post['shipping']);
-        $shippingext->setParams($post['params']);
+        if (isset($post['shipping'])){
+            $shippingext->setShippingMethod($post['shipping']);
+        }
+        if (isset($post['params'])){
+            $shippingext->setParams((array)$post['params']);
+        }
         if (!$shippingext->store()){
             $this->setError(Text::_('JSHOP_ERROR_SAVE_DATABASE'));
             return 0;

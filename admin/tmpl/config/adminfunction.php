@@ -5,7 +5,7 @@ use Joomla\Component\Jshopping\Administrator\Helper\HelperAdmin;
 use Joomla\CMS\Language\Text;
 
 /**
-* @version      5.11.0 24.11.2026
+* @version      5.11.1 03.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -273,6 +273,18 @@ $lists=$this->lists;
         <input type="hidden" name="admin_show_product_files" value="0">
         <div class="form-check form-switch">
             <input role="switch" class="form-check-input" type="checkbox" name="admin_show_product_files" value="1" <?php if ($jshopConfig->admin_show_product_files) echo 'checked="checked"';?> />
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="key">
+        <?php echo Text::_('JSHOP_OPTIONS')?>
+        <?php print HelperAdmin::helpPopup('JSHOP_HELP_ADMIN_SHOW_PRODUCT_OPTIONS', Text::_('JSHOP_OPTIONS'))?>
+    </td>
+    <td>
+        <input type="hidden" name="admin_show_product_options" value="0">
+        <div class="form-check form-switch">
+            <input role="switch" class="form-check-input" type="checkbox" name="admin_show_product_options" value="1" <?php if ($jshopConfig->admin_show_product_options) echo 'checked="checked"';?> />
         </div>
     </td>
 </tr>

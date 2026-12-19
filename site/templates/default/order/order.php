@@ -4,7 +4,7 @@ use Joomla\Component\Jshopping\Site\Helper\Helper;
 use Joomla\CMS\Uri\Uri;
 
 /**
-* @version      5.10.0 10.10.2026
+* @version      5.11.2 19.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -23,9 +23,9 @@ $order=$this->order;
     
     <?php print $this->_tmp_html_start;?>
         
-    <?php if ($this->config->order_send_pdf_client && $order->pdf_file && file_exists($this->config->pdf_orders_path."/".$order->pdf_file)) : ?>
+    <?php if ($this->config->order_send_pdf_client && $order->getPdfFilePath() != '') : ?>
         <div class="downlod_order_invoice">
-            <a class="btn btn-secondary" target="_blank" href="<?php print $this->config->pdf_orders_live_path."/".$order->pdf_file;?>">
+            <a class="btn btn-secondary" target="_blank" href="<?php print $order->getPdfLink();?>">
                 <span class="fas fa-file-pdf" aria-hidden="true"></span>
                 <?php print Text::_('JSHOP_DOWNLOAD_INVOICE')?>
             </a>

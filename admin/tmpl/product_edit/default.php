@@ -5,7 +5,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\HTML\HTMLHelper;
 
 /**
-* @version      5.0.0 15.09.2018
+* @version      5.11.1 03.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -60,6 +60,9 @@ $dispatcher = Factory::getApplication();
     <?php if ($jshopConfig->admin_show_product_extra_field && ($this->product->parent_id==0 || isset($this->ptab_extra_field))){?>
         <li class="nav-item"><a href="#product_extra_fields" class="nav-link" data-toggle="tab"><?php echo Text::_('JSHOP_EXTRA_FIELDS')?></a></li>
     <?php }?>
+    <?php if ($jshopConfig->admin_show_product_options && ($this->product->parent_id==0 || isset($this->ptab_options))){?>
+        <li class="nav-item"><a href="#product_options" class="nav-link" data-toggle="tab"><?php echo Text::_('JSHOP_OPTIONS')?></a></li>
+    <?php }?>
 	<?php if ($this->product->parent_id==0){
        $dispatcher->triggerEvent('onDisplayProductEditTabsEndTab', array(&$row, &$lists, &$tax_value));	
     }else{
@@ -96,7 +99,10 @@ $dispatcher = Factory::getApplication();
 	}
 	if ($jshopConfig->admin_show_product_extra_field && ($this->product->parent_id==0 || isset($this->ptab_extra_field))){
 		include(dirname(__FILE__)."/extrafields.php");
-	}	
+	}
+	if ($jshopConfig->admin_show_product_options && ($this->product->parent_id==0 || isset($this->ptab_options))){
+		include(dirname(__FILE__)."/options.php");
+	}
 	if ($this->product->parent_id==0){
 		$dispatcher->triggerEvent('onDisplayProductEditTabsEnd', array(&$pane, &$row, &$lists, &$tax_value, &$currency));
 	}else{

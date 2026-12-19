@@ -1,6 +1,6 @@
 <?php
 /**
-* @version      5.11.0 23.11.2026
+* @version      5.11.2 12.12.2026
 * @author       MAXXmarketing GmbH
 * @package      Jshopping
 * @copyright    Copyright (C) 2010 webdesigner-profi.de. All rights reserved.
@@ -321,15 +321,16 @@ class JSFactory{
     public static function getAllAttributes($resformat = 0, $publish = null){
         static $list;
         $list = $list ?? [];
-        if (!isset($list[$publish])){
+        $key = $publish ?? '';
+        if (!isset($list[$key])){
             $_attrib = JSFactory::getTable("attribut");
             $filter = [];
             if (isset($publish)) {
                 $filter['publish'] = $publish;
             }
-            $list[$publish] = $_attrib->getAllAttributes(1, $filter);
+            $list[$key] = $_attrib->getAllAttributes(1, $filter);
         }
-        $attributes = $list[$publish];
+        $attributes = $list[$key];
         if ($resformat==0){
             return $attributes;
         }
@@ -355,10 +356,11 @@ class JSFactory{
     public static function getAllAttributeValues($publish = null){
         static $list;
         $list = $list ?? [];
-        if (!isset($list[$publish])){
-            $list[$publish] = JSFactory::getModel('attributvalue')->getAllAttributeValues(2, $publish);
+        $key = $publish ?? '';
+        if (!isset($list[$key])){
+            $list[$key] = JSFactory::getModel('attributvalue')->getAllAttributeValues(2, $publish);
         }
-        return $list[$publish];
+        return $list[$key];
     }
 
     public static function getAllUnits(){
@@ -517,48 +519,53 @@ class JSFactory{
     public static function getAllProductExtraField($publish = null){
         static $list;
         $list = $list ?? [];
-        if (!isset($list[$publish])){
+        $key = $publish ?? '';
+        if (!isset($list[$key])){
             $productfield = JSFactory::getTable('productfield');
             $filter = [];
             if (isset($publish)) {
                 $filter['publish'] = $publish;
             }
-            $list[$publish] = $productfield->getList(1, $filter);
+            $list[$key] = $productfield->getList(1, $filter);
         }
-    return $list[$publish];
+    return $list[$key];
     }
 
     public static function getAllProductExtraFieldValue($publish = null){
         static $list;
         $list = $list ?? [];
-        if (!isset($list[$publish])){
+        $key = $publish ?? '';
+        if (!isset($list[$key])){
             $productfieldvalue = JSFactory::getTable('productfieldvalue');
             $filter = [];
             if (isset($publish)) {
                 $filter['publish'] = $publish;
             }
-            $list[$publish] = $productfieldvalue->getAllList(1, $filter);
+            $list[$key] = $productfieldvalue->getAllList(1, $filter);
         }
-    return $list[$publish];
+    return $list[$key];
     }
 
     public static function getAllProductExtraFieldValueDetail($publish = null){
         static $list;
         $list = $list ?? [];
-        if (!isset($list[$publish])){
+        $key = $publish ?? '';
+        if (!isset($list[$key])){
             $productfieldvalue = JSFactory::getTable('productfieldvalue');
             $filter = [];
             if (isset($publish)) {
                 $filter['publish'] = $publish;
             }
-            $list[$publish] = $productfieldvalue->getAllList(2, $filter);
+            $list[$key] = $productfieldvalue->getAllList(2, $filter);
         }
-    return $list[$publish];
+    return $list[$key];
     }
 
     public static function getDisplayListProductExtraFieldForCategory($cat_id, $publish = null){
     static $listforcat;
-        if (!isset($listforcat[$cat_id][$publish])){
+        $cat_key = $cat_id ?? '';
+        $publish_key = $publish ?? '';
+        if (!isset($listforcat[$cat_key][$publish_key])){
             $fields = [];
             $list = JSFactory::getAllProductExtraField($publish);
             foreach($list as $val){
@@ -574,14 +581,16 @@ class JSFactory{
             foreach($fields as $k=>$val){
                 if (!in_array($val, $config_list)) unset($fields[$k]);
             }
-            $listforcat[$cat_id][$publish] = $fields;
+            $listforcat[$cat_key][$publish_key] = $fields;
         }
-    return $listforcat[$cat_id][$publish];
+    return $listforcat[$cat_key][$publish_key];
     }
 
     public static function getDisplayFilterExtraFieldForCategory($cat_id, $publish = null){
     static $listforcat;
-        if (!isset($listforcat[$cat_id][$publish])){
+        $cat_key = $cat_id ?? '';
+        $publish_key = $publish ?? '';
+        if (!isset($listforcat[$cat_key][$publish_key])){
             $fields = [];
             $list = JSFactory::getAllProductExtraField($publish);
             foreach($list as $val){
@@ -597,9 +606,9 @@ class JSFactory{
             foreach($fields as $k=>$val){
                 if (!in_array($val, $config_list)) unset($fields[$k]);
             }
-            $listforcat[$cat_id][$publish] = $fields;
+            $listforcat[$cat_key][$publish_key] = $fields;
         }
-    return $listforcat[$cat_id][$publish];
+    return $listforcat[$cat_key][$publish_key];
     }
 
     public static function getAllCurrency(){
